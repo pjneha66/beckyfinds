@@ -1,0 +1,1 @@
+{"name":"boxoffice-flock","private":true,"type":"module","scripts":{"dev":"node preview.mjs","deploy":"wrangler deploy"},"dependencies":{"json5":"^2.2.3","linkedom":"^0.18.12"}}

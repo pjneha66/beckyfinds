@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101412">
+<title>Boxoffice Flock</title>
+<link rel="stylesheet" href="/styles.css?v=3">
+<script type="module" src="/app.js?v=4"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="shell mast">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">▥</span>Boxoffice Flock</a>
+    <div class="search"><label class="sr-only" for="search">Find a film or actor</label><input id="search" type="search" placeholder="Find a film or actor" autocomplete="off"><div id="results" hidden></div></div>
+    <label class="theme"><span class="sr-only">Color theme</span><select id="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="grey">Grey</option></select></label>
+  </div>
+  <nav class="shell nav" aria-label="Main navigation">
+    <a href="/">Dashboard</a><a href="/india-box-office">India</a><a href="/us-box-office">US</a><a href="/uk-box-office">UK</a><a href="/box-office-records">Records</a><a href="/advance-booking">Advance</a><a href="/weekend-box-office">Weekend</a><a href="/movie/bollywood-box-office-2026">Bollywood</a><a href="/articles">Articles</a><a href="/analysis">Analysis</a>
+  </nav>
+</header>
+<main class="shell" id="main">
+  <div class="hero"><h1 id="title">Global box office</h1><p id="status" role="status">Checking the latest report…</p></div>
+  <div id="content"></div>
+</main>
+<footer class="shell footer"><strong>Boxoffice Flock</strong><a href="https://sacnic.com/" id="source">Box office data source</a></footer>
+</body>
+</html>

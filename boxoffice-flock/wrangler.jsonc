@@ -1,0 +1,14 @@
+{
+  "name": "boxoffice-flock",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-02",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "SNAPSHOTS", "class_name": "Snapshot" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Snapshot"] }],
+  "vars": { "REFRESH_SECONDS": "3600" }
+}
