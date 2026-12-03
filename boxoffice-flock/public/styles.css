@@ -122,3 +122,4 @@ button{cursor:pointer}button[aria-pressed=true]{background:var(--accent);color:v
 .post-controls canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:#101412;border:1px solid var(--line);border-radius:.5rem}
 .post-controls button{justify-self:start;background:var(--accent);color:var(--ink);font-weight:700}
 .post-controls p:empty{display:none}
+.story-recap-text{margin-bottom:.9rem;line-height:1.65}

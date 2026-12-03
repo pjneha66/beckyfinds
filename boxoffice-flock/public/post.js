@@ -35,6 +35,26 @@ export function postData(film) {
   }
 }
 
+export function articlePostData(article, film) {
+  const number = article.title.match(/\bDay\s+(\d+)\b/i)?.[1]
+  const data = postData(film)
+  const dayLabel = number ? 'Day ' + Number(number) : ''
+  const selectedIndex = data?.days.findIndex(day => day.label === dayLabel) ?? -1
+  const day = data?.days[selectedIndex]
+  const stats = article.story.stats
+  const worldwide = stats.find(stat => /^worldwide(?: box office)? gross\*?$/i.test(stat.title))?.total || ''
+  if (!day) return { worldwide, selectedIndex, dayLabel }
+
+  // A dated article can preserve the numbers reported then, before later revisions.
+  const daily = stats.find(stat => new RegExp('^Day ' + Number(number) + ' (?:Add|India Net|US Domestic|Net|Gross)$', 'i').test(stat.title))?.total
+  const market = data.country === 'India' ? 'India' : data.country === 'United States' ? 'US(?: Domestic)?' : 'UK(?: Domestic)?'
+  const total = stats.find(stat => new RegExp('^(?:Lifetime |Total )' + market + '(?: ' + data.domesticMetric + ')?$', 'i').test(stat.title))?.total
+  return {
+    data, selectedIndex, dayLabel, worldwide,
+    day: { ...day, net: /\d/.test(daily || '') ? daily : day.net, total: /\d/.test(total || '') ? total : day.total }
+  }
+}
+
 function fit(context, text, x, y, width, size, weight = 700) {
   do {
     context.font = weight + ' ' + size + 'px sans-serif'
@@ -106,8 +126,8 @@ function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
   })
 }
 
-export function createPost(film, element) {
-  const data = postData(film)
+export function createPost(film, element, preset) {
+  const data = preset?.data || postData(film)
   if (!data) return null
   const panel = element('details', null, 'post-maker surface')
   const toggle = element('summary', 'Create a square post')
@@ -118,7 +138,7 @@ export function createPost(film, element) {
     option.value = index
     select.append(option)
   })
-  select.selectedIndex = data.days.length - 1
+  select.selectedIndex = preset?.selectedIndex >= 0 ? preset.selectedIndex : data.days.length - 1
   const dayLabel = element('label', 'Collection day')
   dayLabel.append(select)
   const override = element('input')
@@ -135,11 +155,13 @@ export function createPost(film, element) {
   status.setAttribute('role', 'status')
   const amounts = new Map()
   const reports = new Map()
+  if (preset?.day && /\d/.test(preset.worldwide)) reports.set(String(preset.selectedIndex), preset.worldwide)
   let articleIndex
   const poster = film.poster ? new Image() : null
 
   function render() {
-    const day = data.days[Number(select.value)]
+    const index = Number(select.value)
+    const day = index === preset?.selectedIndex ? preset.day : data.days[index]
     const amount = override.value.trim()
     const reported = reports.get(select.value)
     const worldwide = amount || reported || data.worldwide
@@ -153,7 +175,7 @@ export function createPost(film, element) {
     const day = data.days[Number(selected)]
     const number = day.label.match(/\d+/)?.[0]
     if (!number) return
-    const filmPath = location.pathname.replace(/\/$/, '')
+    const filmPath = new URL(film.source).pathname.replace(/\/$/, '')
     if (!filmPath.startsWith('/movie/')) return
     const get = path => fetch('/api/box-office?path=' + encodeURIComponent(path)).then(response => {
       if (!response.ok) throw new Error('Report unavailable')

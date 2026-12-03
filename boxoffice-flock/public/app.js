@@ -1,4 +1,4 @@
-import { createPost } from './post.js?v=2'
+import { articlePostData, createPost } from './post.js?v=3'
 
 const content = document.querySelector('#content')
 const status = document.querySelector('#status')
@@ -159,17 +159,49 @@ function drawStory(data) {
   if (story.poster) lead.append(image(story.poster, 'story-poster', story.posterFallback))
   const details = element('div', null, 'story-details')
   if (story.date) details.append(element('time', story.date, 'muted'))
-  if (story.stats.length) details.append(section('Box office figures', list(story.stats)))
-  else if (story.figures.length) {
+
+  const report = element('div', null, 'story-recap')
+  if (story.stats.length) {
+    report.append(section('Box office figures', list(story.stats)))
+  } else if (story.figures.length) {
     const figures = element('ul', null, 'figures')
     for (const value of story.figures) figures.append(element('li', value))
-    details.append(section('Figures cited in the report', figures))
+    report.append(section('Figures cited in the report', figures))
   }
-  details.append(link('Read the full source report', data.source))
+  details.append(report)
   lead.append(details)
   article.append(lead)
   if (story.related.length) article.append(section('Related films', list(story.related)))
+
+  if (path.startsWith('/article/') && story.related.length) {
+    const postSlot = element('div')
+    lead.after(postSlot)
+    addArticlePost(data, report, postSlot)
+  }
   return article
+}
+
+async function addArticlePost(article, report, target) {
+  const { story } = article
+  const { path } = story.related[0]
+  try {
+    const response = await fetch('/api/box-office?path=' + encodeURIComponent(path))
+    if (!response.ok) throw new Error('Film figures unavailable')
+    const film = await response.json()
+    const preset = articlePostData(article, film)
+    const post = createPost({ ...film, poster: story.poster || film.poster }, element, preset.day ? preset : undefined)
+    if (post) target.append(post)
+    if (preset.day) {
+      const { day, data, worldwide } = preset
+      const market = data.country ? ' in ' + data.country : ' domestically'
+      const recap = day.label + ' (' + day.date + ') brought in ' + day.net + ' ' + data.domesticMetric + market +
+        ', bringing the domestic ' + data.domesticMetric + ' total through that day to ' + day.total + '.' +
+        (worldwide ? ' The reported worldwide gross reached ' + worldwide + '.' : '')
+      report.prepend(element('p', recap, 'story-recap-text'))
+    }
+  } catch {
+    // The article figures remain available if the film page cannot be fetched.
+  }
 }
 
 function reportCell(cell) {
