@@ -134,7 +134,7 @@ async function postImage(value) {
   }
 
   try {
-    const upstream = await fetch(image, {
+    const upstream = await fetch(image.href, {
       redirect: 'error',
       headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif' },
       signal: AbortSignal.timeout(7500),
@@ -146,18 +146,31 @@ async function postImage(value) {
       return new Response(null, { status: 404 });
     }
 
+    const reader = upstream.body.getReader();
+    const chunks = [];
     let bytes = 0;
-    const imageStream = upstream.body.pipeThrough(new TransformStream({
-      transform(chunk, controller) {
+    try {
+      while (true) {
+        const { done, value: chunk } = await reader.read();
+        if (done) break;
         bytes += chunk.byteLength;
-        if (bytes > maxImageSize) controller.error(new Error('Image exceeds size limit'));
-        else controller.enqueue(chunk);
-      },
-    }));
-    return new Response(imageStream, {
+        if (bytes > maxImageSize) return new Response(null, { status: 413 });
+        chunks.push(chunk);
+      }
+    } finally {
+      await reader.cancel();
+    }
+    const imageBytes = new Uint8Array(bytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      imageBytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return new Response(imageBytes, {
       headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' },
     });
-  } catch {
+  } catch (error) {
+    console.warn('Post image failed for', image.hostname, error.message);
     return new Response(null, { status: 502 });
   }
 }
