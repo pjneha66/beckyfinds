@@ -1,0 +1,232 @@
+[
+  {
+    "category": "Indian Cinema",
+    "name": "Bollywood Hungama",
+    "url": "https://www.bollywoodhungama.com/rss/news.xml"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "Koimoi",
+    "url": "https://www.koimoi.com/feed/"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "Filmfare",
+    "url": "https://www.filmfare.com/feeds/feeds.xml"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "The Indian Express",
+    "url": "https://indianexpress.com/section/entertainment/feed/"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "NDTV Movies",
+    "url": "https://feeds.feedburner.com/ndtvmovies-latest"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "Times of India",
+    "url": "https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "123telugu",
+    "url": "https://www.123telugu.com/feed"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "Mirchi9",
+    "url": "https://www.m9.news/feed/"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "Track Tollywood",
+    "url": "https://tracktollywood.com/feed/"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "Telugu360",
+    "url": "https://www.telugu360.com/feed/"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "Telugu Cinema",
+    "url": "https://telugucinema.com/feed"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "Sakshi Post",
+    "url": "https://www.sakshipost.com/rss.xml"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "BollyMovieReviewz",
+    "url": "https://www.bollymoviereviewz.com/feed"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "The Hindu",
+    "url": "https://www.thehindu.com/entertainment/movies/feeder/default.rss"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "News18",
+    "url": "https://www.news18.com/commonfeeds/v1/eng/rss/movies.xml"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "India Today",
+    "url": "https://www.indiatoday.in/rss/1206533"
+  },
+  {
+    "category": "Indian Cinema",
+    "name": "Firstpost",
+    "url": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/entertainment.xml"
+  },
+  {
+    "category": "Hollywood",
+    "name": "Deadline",
+    "url": "https://deadline.com/v/film/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "Variety",
+    "url": "https://variety.com/v/film/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "The Hollywood Reporter",
+    "url": "https://www.hollywoodreporter.com/c/movies/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "IndieWire",
+    "url": "https://www.indiewire.com/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "TheWrap",
+    "url": "https://www.thewrap.com/creative-content/movies/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "Collider",
+    "url": "https://collider.com/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "Screen Rant",
+    "url": "https://screenrant.com/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "SlashFilm",
+    "url": "https://www.slashfilm.com/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "MovieWeb",
+    "url": "https://movieweb.com/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "CinemaBlend",
+    "url": "https://www.cinemablend.com/feeds.xml"
+  },
+  {
+    "category": "Hollywood",
+    "name": "ComingSoon",
+    "url": "https://www.comingsoon.net/feed"
+  },
+  {
+    "category": "Hollywood",
+    "name": "JoBlo",
+    "url": "https://www.joblo.com/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "AwardsWatch",
+    "url": "https://awardswatch.com/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "The Film Stage",
+    "url": "https://thefilmstage.com/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "FirstShowing",
+    "url": "https://www.firstshowing.net/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "The Playlist",
+    "url": "https://theplaylist.net/feed/"
+  },
+  {
+    "category": "Hollywood",
+    "name": "RogerEbert.com",
+    "url": "https://www.rogerebert.com/feed"
+  },
+  {
+    "category": "Hollywood",
+    "name": "The Guardian Film",
+    "url": "https://www.theguardian.com/uk/film/rss"
+  },
+  {
+    "category": "Hollywood",
+    "name": "Bloody Disgusting",
+    "url": "https://bloody-disgusting.com/feed/"
+  },
+  {
+    "category": "Superheroes",
+    "name": "The Direct",
+    "url": "https://thedirect.com/rss/"
+  },
+  {
+    "category": "Superheroes",
+    "name": "ComicBook.com",
+    "url": "https://comicbook.com/feed/"
+  },
+  {
+    "category": "Superheroes",
+    "name": "CBR",
+    "url": "https://www.cbr.com/feed/"
+  },
+  {
+    "category": "Superheroes",
+    "name": "SuperHeroHype",
+    "url": "https://www.superherohype.com/feed"
+  },
+  {
+    "category": "Superheroes",
+    "name": "ComicBookMovie",
+    "url": "https://comicbookmovie.com/rss/"
+  },
+  {
+    "category": "Superheroes",
+    "name": "Heroic Hollywood",
+    "url": "https://heroichollywood.com/feed/"
+  },
+  {
+    "category": "Superheroes",
+    "name": "The Mary Sue",
+    "url": "https://www.themarysue.com/feed/"
+  },
+  {
+    "category": "Superheroes",
+    "name": "The Beat",
+    "url": "https://www.comicsbeat.com/feed/"
+  },
+  {
+    "category": "Superheroes",
+    "name": "Bleeding Cool",
+    "url": "https://bleedingcool.com/comics/feed/"
+  },
+  {
+    "category": "Superheroes",
+    "name": "AIPT",
+    "url": "https://aiptcomics.com/feed/"
+  }
+]

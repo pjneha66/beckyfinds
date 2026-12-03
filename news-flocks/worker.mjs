@@ -1,0 +1,140 @@
+import feeds from './feeds.json' with { type: 'json' };
+
+const categories = {
+  india: 'Indian Cinema',
+  hollywood: 'Hollywood',
+  superheroes: 'Superheroes',
+};
+
+const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+function decode(value) {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (entity, code) => {
+    if (code[0] !== '#') return entities[code.toLowerCase()] ?? entity;
+    const number = /^#x/i.test(code) ? Number.parseInt(code.slice(2), 16) : Number(code.slice(1));
+    return number > 0 && number <= 0x10ffff ? String.fromCodePoint(number) : entity;
+  });
+}
+
+function tag(xml, name) {
+  return xml.match(new RegExp('<' + name + '\\b[^>]*>([\\s\\S]*?)</' + name + '>', 'i'))?.[1]
+    ?.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').trim() ?? '';
+}
+
+function attribute(element, key) {
+  return element?.match(new RegExp('(?:^|\\s)' + key + '\\s*=\\s*(["\'])(.*?)\\1', 'i'))?.[2] ?? '';
+}
+
+function httpUrl(value, base) {
+  if (!value) return null;
+  try {
+    const url = new URL(decode(value), base);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+export function parseFeed(xml, source, limit = 8) {
+  const stories = [];
+  for (const [, , body] of xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    if (stories.length === limit) break;
+    const title = decode(tag(body, 'title')).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    const link = [...body.matchAll(/<link\b[^>]*>/gi)].map(([element]) => element)
+      .find(element => !attribute(element, 'rel') || attribute(element, 'rel') === 'alternate');
+    const url = httpUrl(attribute(link, 'href') || tag(body, 'link'), source.url);
+    if (!title || !url) continue;
+    url.hash = '';
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(utm_|fbclid$|gclid$)/i.test(key)) url.searchParams.delete(key);
+    }
+    const imageTag = body.match(/<media:thumbnail\b[^>]*>/i)?.[0]
+      ?? body.match(/<media:content\b[^>]*(?:medium=["']image|type=["']image\/)[^>]*>/i)?.[0]
+      ?? body.match(/<enclosure\b[^>]*type=["']image\/[^>]*>/i)?.[0];
+    const image = httpUrl(attribute(imageTag, 'url'), source.url);
+    const date = Date.parse(decode(tag(body, 'pubDate') || tag(body, 'published') || tag(body, 'updated') || tag(body, 'dc:date')));
+    stories.push({
+      title: title.slice(0, 350),
+      url: url.href,
+      image: image?.protocol === 'https:' ? image.href : null,
+      published: Number.isFinite(date) ? new Date(date).toISOString() : null,
+      source: source.name,
+      category: source.category,
+    });
+  }
+  return stories;
+}
+
+async function fetchFeed(source) {
+  const response = await fetch(source.url, {
+    headers: { 'User-Agent': 'News Flocks RSS Reader/1.0', Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.2' },
+    signal: AbortSignal.timeout(6500),
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error('Publisher returned ' + response.status);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let xml = '';
+  let bytes = 0;
+  try {
+    while (bytes < 524288) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      xml += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    await reader.cancel();
+  }
+  const items = parseFeed(xml + decoder.decode(), { ...source, url: response.url || source.url });
+  if (!items.length) throw new Error('Feed currently has no readable articles');
+  return items;
+}
+
+export default {
+  async fetch(request, _env, ctx) {
+    const url = new URL(request.url);
+    if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+    const group = url.pathname.match(/^\/api\/news\/(india|hollywood|superheroes)$/)?.[1];
+    if (!group) return new Response('Not found', { status: 404 });
+
+    const cache = globalThis.caches?.default;
+    const cacheKey = new Request(url.origin + url.pathname);
+    const cached = await cache?.match(cacheKey);
+    if (cached) return cached;
+
+    const sources = feeds.filter(source => source.category === categories[group]);
+    const items = [];
+    const unavailable = [];
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(5, sources.length) }, async () => {
+      while (next < sources.length) {
+        const source = sources[next++];
+        try {
+          items.push(...await fetchFeed(source));
+        } catch {
+          unavailable.push(source.name);
+        }
+      }
+    }));
+    const unique = [...new Map(items.map(item => [item.url, item])).values()];
+    unique.sort((a, b) => (b.published ?? '').localeCompare(a.published ?? ''));
+    const status = unique.length ? 200 : 503;
+    const response = Response.json({
+      items: unique,
+      sources: sources.map(source => source.name),
+      unavailable: unavailable.sort(),
+      updated: new Date().toISOString(),
+    }, {
+      status,
+      headers: {
+        'Cache-Control': status === 200 ? 'public, max-age=' + (unavailable.length ? 180 : 600) : 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+    if (cache && status === 200) ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
+    return response;
+  },
+};

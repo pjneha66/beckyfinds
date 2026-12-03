@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="The latest headlines from Indian cinema, Hollywood and superhero news in one place.">
+  <title>News Flocks | BeckyFinds</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap bar"><a class="brand" href="./"><span aria-hidden="true">NF</span> News Flocks</a><a href="#publishers">Publishers</a></div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">News <em>Flocks.</em></h1>
+      <p>The latest from Indian cinema, Hollywood and the world of superheroes.</p>
+    </section>
+    <section aria-labelledby="headlines-title">
+      <div class="toolbar">
+        <div class="tabs" role="group" aria-label="Filter by category">
+          <button type="button" data-category="" aria-pressed="true">All news</button>
+          <button type="button" data-category="Indian Cinema" aria-pressed="false">Indian cinema</button>
+          <button type="button" data-category="Hollywood" aria-pressed="false">Hollywood</button>
+          <button type="button" data-category="Superheroes" aria-pressed="false">Superheroes</button>
+        </div>
+        <label class="search"><span>Search headlines</span><input type="search" id="search" placeholder="Title or publisher"></label>
+      </div>
+      <div class="section-heading">
+        <h2 id="headlines-title">Latest headlines</h2>
+        <label>Publisher <select id="source"><option value="">All publishers</option></select></label>
+      </div>
+      <p id="status" role="status">Loading headlines…</p>
+      <button type="button" id="retry" hidden>Retry feeds</button>
+      <div class="stories" id="stories"></div>
+      <button type="button" id="more" hidden>Load more headlines</button>
+    </section>
+    <details id="publishers"><summary>Publishers and feed status</summary><ul id="publisher-list"></ul></details>
+  </main>
+  <footer class="wrap">News Flocks by BeckyFinds · Headlines link to the original coverage.</footer>
+</body>
+</html>

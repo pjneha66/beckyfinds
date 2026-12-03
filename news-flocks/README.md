@@ -1,0 +1,28 @@
+# News Flocks
+
+A standalone news reader for Indian cinema, Hollywood and superheroes. The Cloudflare Worker reads 46 publisher RSS feeds, including [The Direct](https://thedirect.com/rss/). The HTML page combines the three categories, links each headline to its publisher, and supports headline search and publisher filters.
+
+## Run locally
+
+From the repository root:
+
+```sh
+cd news-flocks
+npx wrangler dev
+```
+
+Open the local URL Wrangler prints. Use the Worker URL to see live headlines.
+
+## Deploy
+
+```sh
+cd news-flocks
+npx wrangler login
+npx wrangler deploy
+```
+
+Wrangler publishes the site and API together and prints the Worker URL. For Cloudflare's Git integration, select the BeckyFinds repository and set the root directory to `news-flocks` and the deploy command to `npx wrangler deploy`.
+
+## Feeds
+
+Edit `feeds.json` to add or update a publisher. Its category must be `Indian Cinema`, `Hollywood` or `Superheroes`. The three category endpoints are `/api/news/india`, `/api/news/hollywood`, and `/api/news/superheroes`. The Worker caches successful results for ten minutes and retries partially unavailable feeds after a shorter cache period. A publisher can temporarily fail without hiding headlines from other publishers.
