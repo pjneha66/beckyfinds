@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Cric Flocks",
+  "short_name": "Cric Flocks",
+  "description": "Cricket scores, fixtures, match charts, and Fantasy XI",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#101c28",
+  "background_color": "#edf2ef",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

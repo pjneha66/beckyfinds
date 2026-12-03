@@ -1,0 +1,1609 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cric Flocks | Cricket scores and fixtures</title>
+<meta name="description" content="Follow live cricket, browse fixtures and squads, and build your Fantasy XI on Cric Flocks.">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#121620;--raised:#1a202e;--ink:#f8fafc;--muted:#a2adc0;--line:#ffffff16;--violet:#a78bfa;--accent:#8b5cf6;--green:#34d399;--red:#fb7185;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:5rem;background:#050609}
+body{margin:0;color:var(--ink);font:1rem/1.5 'Plus Jakarta Sans',system-ui,sans-serif}
+#app{width:min(100%,430px);margin:auto;min-height:100svh;background:var(--bg);border-inline:1px solid #ffffff0c}
+main{padding:.95rem .9rem calc(6rem + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}
+h1{font-size:1rem;letter-spacing:-.025em}
+h2{font-size:1.12rem;letter-spacing:-.025em}
+h3{font-size:1rem}
+button,a,input,select,summary{-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;font:inherit;font-size:.875rem;font-weight:700;color:var(--ink);padding:.45rem .7rem;border:1px solid var(--line);background:var(--panel);border-radius:.6rem}
+button:hover{background:var(--raised)}
+button:disabled{opacity:.55}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+button[aria-pressed=true],.check:has(input:checked){background:#8b5cf626;border-color:#a78bfa70;color:#d7caff}
+a,summary{color:#c6b5ff}
+summary{cursor:pointer}
+.glass{background:#090b10e0;backdrop-filter:blur(16px)}
+.app-header{position:sticky;top:0;z-index:10;padding:.65rem .9rem;display:flex;align-items:center;justify-content:space-between;gap:.45rem;border-bottom:1px solid var(--line)}
+.brand,.header-actions{display:flex;gap:.5rem;align-items:center;min-width:0}
+.brand-mark{display:grid;place-items:center;flex:none;width:2.2rem;height:2.2rem;border-radius:.7rem;background:linear-gradient(145deg,#8b5cf6,#6657df,#a78bfa);border:1px solid #ffffff30;font-size:.85rem;font-weight:800;box-shadow:0 .25rem .8rem #8b5cf64b}
+.brand small,.meta,.muted,.app-date,#status{font-size:.8rem;color:var(--muted)}
+.brand small{display:block}
+#feed-status{display:flex;align-items:center;gap:.4rem;color:var(--green);background:var(--panel);border:1px solid var(--line);border-radius:100vw;padding:.32rem .5rem;white-space:nowrap;font-size:.75rem}
+#feed-status::before{content:'';width:.4rem;height:.4rem;background:currentColor;border-radius:50%}
+#feed-status[data-state=offline]{color:var(--red)}
+#feed-status[data-state=loading]{color:var(--muted)}
+#refresh{font-size:1.2rem;border-radius:50%;width:2.1rem;height:2.1rem;padding:0;line-height:1}
+.feed-announcement:empty{display:none}
+.feed-announcement{margin:.45rem 0;color:#c6b5ff;font-size:.85rem}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
+.hero .toolbar{margin-bottom:.65rem}
+.app-date,.score,.spot-score,#feed-status time{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.chips,.filters,.card-actions{display:flex;gap:.45rem;align-items:center;overflow-x:auto;scrollbar-width:none}
+.chips{margin-bottom:.7rem}
+.chips button,.filters button{flex:none;white-space:nowrap;border-radius:100vw;font-size:.8rem}
+.chips .live-chip{background:#f43f5e19;color:var(--red);border-color:#f43f5e50}
+#spotlight{background:radial-gradient(125% 100% at 100% 0%,#8b5cf639 0%,var(--panel) 62%);border:1px solid #a78bfa40;box-shadow:0 .65rem 1.5rem #0004;border-radius:1rem;padding:.85rem}
+.spot-heading,.card-head,.spot-row,.team,.spot-footer{display:flex;align-items:center;justify-content:space-between;gap:.55rem}
+.spot-heading{margin-bottom:.45rem}
+.spot-series{min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:var(--muted);font-size:.78rem}
+.spot-row{padding:.35rem 0}
+.spot-score,.score{font-weight:700;font-size:.83rem;text-align:right}
+.spot-footer{border-top:1px solid var(--line);margin-top:.35rem;padding-top:.6rem}
+.spot-footer p{font-size:.77rem;color:#c6b5ff}
+.primary,.spot-footer button,.card-actions button:first-child{background:#7547df;color:white;border-color:#a78bfa66;flex:none}
+.workspace{margin-top:1.2rem}
+#dashboard .toolbar{margin-bottom:.4rem}
+#results-count{font: .77rem var(--mono);color:var(--muted)}
+.filters{margin:.6rem 0}
+.search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.45rem;margin:.65rem 0}
+input,select{width:100%;min-width:0;border-radius:.6rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;padding:.5rem .55rem}
+input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.check{display:flex;align-items:center;gap:.28rem;background:var(--panel);border:1px solid var(--line);padding:.45rem;border-radius:.6rem;font-size:.78rem;font-weight:650}
+#matches,.sidebar{display:grid;gap:.7rem}
+.sidebar{margin-top:1rem}
+.card,.empty,.side-panel{background:var(--panel);border:1px solid var(--line);border-radius:.9rem;padding:.75rem}
+.empty{text-align:center;color:var(--muted)}
+.card-head{margin-bottom:.35rem;color:var(--muted);font-size:.76rem}
+.badge,.format{font-size:.7rem;font-weight:800;letter-spacing:.035em;text-transform:uppercase;border-radius:.3rem;background:#ffffff11;border:1px solid var(--line);padding:.13rem .4rem;white-space:nowrap}
+.badge[data-state=in]{color:var(--red);background:#f43f5e1d;border-color:#f43f5e45}
+.badge[data-state=post]{color:var(--green);background:#10b98119;border-color:#10b98138}
+.card h3{font-size:.83rem;color:#c5ccda;margin-bottom:.32rem}
+.team{padding:.22rem 0}
+.team-identity{display:flex;align-items:center;gap:.4rem;min-width:0}
+.team-logo,.team-initial{width:1.55rem;height:1.55rem;flex:none;border-radius:50%;object-fit:contain}
+.team-initial{display:grid;place-items:center;background:#403267;color:#e6dcff;font-size:.63rem;font-weight:800}
+.team:nth-of-type(even) .team-initial,.spot-row:nth-of-type(even) .team-initial{background:#293d68}
+.team-button,.favorite{border:0;background:transparent;text-align:left;padding:.25rem 0;font-size:.84rem}
+.favorite{color:#f3c966;padding:.3rem}
+.card-actions{padding-top:.5rem;margin-top:.45rem;border-top:1px solid var(--line)}
+.detail{margin:.5rem 0 0;overflow-wrap:anywhere;font-size:.85rem}
+.card .detail.muted{font-size:.76rem}
+.card > .meta{font-size:.72rem;margin-top:.3rem}
+.app-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,430px);z-index:15;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);padding:.34rem .34rem calc(.34rem + env(safe-area-inset-bottom))}
+.app-nav button{display:grid;justify-items:center;gap:.1rem;background:transparent;border:0;font-size:.7rem;font-weight:700;color:var(--muted);padding:.2rem}
+.app-nav svg{width:1.65rem;height:1.3rem}
+.app-nav button[aria-current=page]{color:#c7b3ff}
+.app-nav button[aria-current=page] svg{background:#8b5cf637;border-radius:1rem}
+dialog{width:min(100%,430px);max-height:88dvh;margin:auto auto 0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:1rem 1rem 0 0;padding:.65rem .9rem calc(1.1rem + env(safe-area-inset-bottom));overscroll-behavior:contain}
+dialog::backdrop{background:#000a;backdrop-filter:blur(3px)}
+dialog::before{content:'';display:block;width:2.1rem;height:.23rem;background:#ffffff30;margin:0 auto .7rem;border-radius:1rem}
+dialog .toolbar{margin-bottom:.65rem}
+#tool-actions{display:flex;gap:.35rem;flex-wrap:wrap;margin:.55rem 0}
+.controls{display:grid;gap:.5rem}
+.controls label{display:grid;font-size:.83rem;gap:.2rem}
+.calendar-fields{grid-template-columns:repeat(2,minmax(0,1fr));margin:.55rem 0}
+.table-scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.82rem}
+td,th{padding:.4rem;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted)}
+.player-list{padding-left:1.15rem}
+.player-list li{margin:.35rem 0}
+.draft-players{display:grid;gap:.3rem;max-height:14rem;overflow:auto;margin:.65rem 0}
+.draft-players label{display:flex;gap:.45rem}
+.trend-chart{width:100%;height:auto;background:#e7e8f2;border-radius:.4rem;margin:.6rem 0}
+.story-list,.series-list{display:grid;gap:.45rem;margin-top:.5rem}
+.series-list button{text-align:left}
+.story-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.4rem}
+.story-link{display:flex;align-items:center;gap:.45rem;color:var(--ink);text-decoration:none;font-size:.83rem;font-weight:700;overflow-wrap:anywhere}
+.story-preview{font-size:.74rem}
+.story-thumb{width:3.6rem;height:2.7rem;object-fit:cover;border-radius:.4rem;flex:none}
+.story-cover{width:100%;max-height:20rem;object-fit:cover;border-radius:.6rem;margin:.5rem 0}
+.story-summary{margin:.4rem 0}
+.article-link{display:inline-block;margin-top:.6rem}
+footer{margin-top:1.1rem;color:var(--muted);font-size:.8rem}
+footer button{display:block;margin-top:.5rem}
+@media(max-width:340px){.brand small{display:none}.brand-mark{width:1.8rem;height:1.8rem}.score,.spot-score{font-size:.76rem}}
+
+.comment-filters{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin:.65rem 0}
+.comment-ball{display:grid;grid-template-columns:2rem 2rem minmax(0,1fr);align-items:start;gap:.5rem;padding:.7rem 0;border-bottom:1px solid var(--line);font-size:.86rem}
+.delivery-number{font: .76rem var(--mono);padding-top:.3rem;color:var(--muted)}
+.ball-outcome{display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;width:1.75rem;height:1.75rem;font: .75rem var(--mono)}
+.ball-outcome.wicket{background:#f43f5e22;color:var(--red)}
+.ball-outcome.boundary{background:#8b5cf638;color:#d7caff}
+.over-summary,.comment-update{background:var(--raised);border-radius:.35rem;padding:.45rem;margin:.45rem 0;font-size:.8rem}
+.over-summary{color:#d7caff;font-weight:700}
+</style>
+<meta name="theme-color" content="#101c28">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+</head>
+<body>
+<div id="app">
+  <header class="app-header glass">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">CF</span><div><h1>Cric Flocks</h1><small>Live Cricket Hub</small></div></div>
+    <div class="header-actions"><span id="feed-status" data-state="loading" title="Connecting to the score feed">Connecting</span><button id="refresh" type="button" aria-label="Refresh scores">↻</button></div>
+  </header>
+  <main id="top">
+    <p id="alert-status" class="feed-announcement" role="status"></p>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="toolbar"><h2 id="page-title">Today in cricket</h2><time id="app-date" class="app-date"></time></div>
+      <div class="chips">
+        <button class="live-chip" type="button" data-jump="in" id="count-live">Live</button>
+        <button type="button" data-jump="pre" id="count-upcoming">Upcoming</button>
+        <button type="button" id="count-series">Series</button>
+      </div>
+      <div id="spotlight" aria-label="Featured match"><p class="muted">Loading the latest matches…</p></div>
+    </section>
+    <div class="workspace">
+      <section id="dashboard" aria-labelledby="heading">
+        <div class="toolbar"><h2 id="heading">Match centre</h2><span id="results-count"></span></div>
+        <p id="status" role="status">Connecting to the cricket feed…</p>
+        <nav class="filters" aria-label="Filter matches">
+          <button type="button" data-state="all" aria-pressed="true">All</button>
+          <button type="button" data-state="in" aria-pressed="false">Live</button>
+          <button type="button" data-state="pre" aria-pressed="false">Upcoming</button>
+          <button type="button" data-state="post" aria-pressed="false">Results</button>
+          <button type="button" data-state="calendar" aria-pressed="false">Calendar</button>
+        </nav>
+        <div class="search-row">
+          <input type="search" id="match-search" aria-label="Search matches" placeholder="Search team, series, or venue">
+          <label class="check"><input type="checkbox" id="favorite-filter"> Favorites</label>
+        </div>
+        <div id="calendar" hidden>
+          <div class="controls calendar-fields">
+            <label>Date <input id="calendar-date" type="date"></label>
+            <label>Team <select id="calendar-team"><option value="">All teams</option></select></label>
+            <label>Series <select id="calendar-series"><option value="">All series</option></select></label>
+            <label>Format <select id="calendar-format"><option value="">All formats</option></select></label>
+          </div>
+        </div>
+        <div id="matches"></div>
+      </section>
+      <aside class="sidebar">
+        <section class="side-panel"><h2>Active series</h2><div id="series-list" class="series-list"></div></section>
+        <section class="side-panel"><h2>Cricket headlines</h2><div id="news-list" class="story-list"><p class="muted">Loading headlines…</p></div></section>
+      </aside>
+    </div>
+    <footer>Scores, squads, and news from ESPN.
+      <button id="install-app" type="button">Install Cric Flocks</button>
+    </footer>
+  </main>
+  <nav class="app-nav glass" aria-label="Primary navigation"><button type="button" data-jump="all" aria-current="page"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M8.5 5.5c3.5 2.5 3.5 10.5 0 13" />
+              <path d="M15.5 5.5c-3.5 2.5-3.5 10.5 0 13" />
+            </svg><span>Scores</span></button><button type="button" id="open-series"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+              <path d="M4 22h16" />
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+            </svg><span>Series</span></button><button type="button" id="fantasy"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg><span>Fantasy</span></button><button type="button" id="open-news"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+              <path d="M18 14h-8" />
+              <path d="M15 18h-5" />
+              <path d="M10 6h8v4h-8V6Z" />
+            </svg><span>News</span></button><button type="button" id="open-alerts"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+            </svg><span>Alerts</span></button></nav>
+</div>
+<dialog id="browse" aria-labelledby="browse-title">
+  <div class="toolbar"><h2 id="browse-title"></h2><form method="dialog"><button>Close</button></form></div>
+  <div id="browse-results"></div>
+</dialog>
+<dialog id="players" aria-labelledby="players-title">
+  <div class="toolbar"><h2 id="players-title">Match players</h2><form method="dialog"><button>Close</button></form></div>
+  <div class="controls">
+    <label>Fixture <select id="player-fixture"></select></label>
+    <label>Team <select id="player-team"></select></label>
+    <label>Search players <input id="player-search" type="search" placeholder="Player name or role"></label>
+  </div>
+  <p id="player-status" role="status"></p>
+  <button type="button" id="saved-drafts">Saved Fantasy XI drafts</button>
+  <div id="player-results"></div>
+</dialog>
+<dialog id="match-tools" aria-labelledby="tool-title">
+  <div class="toolbar"><h2 id="tool-title">Match tools</h2><form method="dialog"><button>Close</button></form></div>
+  <nav class="filters" aria-label="Match tools">
+    <button type="button" data-tool="scorecard">Scorecard</button>
+    <button type="button" data-tool="balls">Commentary</button>
+    <button type="button" data-tool="chart">Match chart</button>
+    <button type="button" data-tool="tracker">Chase tracker</button>
+    <button type="button" data-tool="standings">Standings</button>
+    <button type="button" data-tool="compare">Compare players</button>
+    <button type="button" data-tool="xi">Fantasy XI</button>
+    <button type="button" data-tool="points">Fantasy points</button>
+  </nav>
+  <div id="tool-actions"></div>
+  <div id="tool-body"></div>
+</dialog>
+<script>
+const endpoint = 'https://site.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket&region=in&lang=en&limit=100';
+const matches = document.querySelector('#matches');
+const statusLine = document.querySelector('#status');
+const refresh = document.querySelector('#refresh');
+const filters = document.querySelectorAll('[data-state]');
+const labels = {in: 'Live', pre: 'Upcoming', post: 'Final'};
+const order = {in: 0, pre: 1, post: 2};
+let events = [];
+let selected = 'all';
+let lastUpdate;
+let lastSnapshot;
+
+function element(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value != null) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+
+function readEvents(data) {
+  const leagues = data.sports?.find(sport => sport.name.toLowerCase() === 'cricket')?.leagues;
+  if (!Array.isArray(data.sports)) throw new Error('Unexpected scoreboard data');
+  const unique = new Map();
+  for (const league of leagues ?? []) {
+    for (const event of league.events ?? []) {
+      const state = event.fullStatus?.type?.state || event.status;
+      if (event.id && state in labels && event.competitors?.length >= 2) {
+        unique.set(event.id, {...event, state, series: league.name, leagueId: league.id});
+      }
+    }
+  }
+  return [...unique.values()].sort((a, b) => order[a.state] - order[b.state] ||
+    (Date.parse(a.date) - Date.parse(b.date)) * (a.state === 'post' ? -1 : 1));
+}
+
+function renderCard(event) {
+  const card = element('article', null, 'card');
+  card.dataset.match = event.id;
+  card.dataset.status = event.state;
+  const head = element('div', null, 'card-head');
+  head.append(element('span', event.eventType || event.title, 'format'), statusBadge(event.state));
+  card.append(head, element('h3', event.series || event.name));
+  for (const team of event.competitors) {
+    const row = element('div', null, 'team');
+    const name = team.displayName || team.name;
+    const teamButton = element('button', name, 'team-button');
+    teamButton.type = 'button';
+    teamButton.setAttribute('aria-label', 'View ' + name + ' players');
+    teamButton.addEventListener('click', () => openPlayers(event.id, String(team.id)));
+    const identity = element('div', null, 'team-identity');
+    identity.append(favoriteButton(team));
+    identity.append(teamEmblem(team));
+    identity.append(teamButton);
+    row.append(identity, element('span', team.score || '—', 'score'));
+    card.append(row);
+  }
+  const date = new Date(event.date);
+  const status = event.fullStatus;
+  const detail = event.state === 'pre' && event.timeValid !== false && Number.isFinite(date.getTime())
+    ? date.toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})
+    : status?.longSummary || status?.type?.detail || event.summary;
+  if (detail) card.append(element('p', detail, 'detail'));
+  if (event.location) card.append(element('p', event.location, 'detail muted'));
+  const notes = (event.notes ?? []).filter(note => note.text &&
+    ['toss', 'closeofplay', 'matchdays'].includes(note.type));
+  if (notes.length) {
+    const details = element('details', null, 'detail');
+    details.open = matches.querySelector('[data-match="' + CSS.escape(event.id) + '"] details')?.open ?? false;
+    details.append(element('summary', 'Match details'));
+    const list = element('ul');
+    for (const note of notes) list.append(element('li', note.text));
+    details.append(list);
+    card.append(details);
+  }
+  const actions = element('div', null, 'card-actions');
+  actions.append(action('Match Centre', () => openTools(event, event.state === 'pre' ? 'xi' : 'scorecard')));
+  card.append(scoreAge(event), actions);
+  return card;
+}
+
+function render() {
+  if (!lastUpdate) return;
+  calendar.hidden = selected !== 'calendar';
+  if (selected === 'calendar') updateCalendarOptions(events.filter(event => event.state === 'pre'));
+  const query = matchSearch.value.trim().toLowerCase();
+  const visible = events.filter(event => {
+    if (query && ![event.name, event.series, event.location, event.eventType,
+      ...event.competitors.map(team => team.displayName || team.name)]
+      .some(value => value?.toLowerCase().includes(query))) return false;
+    if (favoriteFilter.checked && !favoriteMatch(event)) return false;
+    if (selected === 'calendar') return event.state === 'pre' && calendarMatches(event);
+    return selected === 'all' || event.state === selected;
+  }).sort((a,b) => Number(favoriteMatch(b)) - Number(favoriteMatch(a)));
+  const emptyMessages = {
+    calendar: 'No upcoming fixtures match these filters.',
+    all: 'The feed has no matches to display right now.',
+    in: 'No matches are live in the feed right now.',
+    pre: 'No upcoming matches are listed in the feed.',
+    post: 'No recent results are listed in the feed.'
+  };
+  document.querySelector('#results-count').textContent = visible.length + (visible.length === 1 ? ' match' : ' matches');
+  matches.replaceChildren(...(visible.length ? visible.map(renderCard) : [element('div',
+    query || favoriteFilter.checked ? 'No matches fit your search or filters.' : emptyMessages[selected], 'empty')]));
+}
+
+async function update() {
+  if (refresh.disabled) return;
+  refresh.disabled = true;
+  try {
+    const response = await fetch(endpoint, {cache: 'no-store', signal: AbortSignal.timeout(10000)});
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const nextEvents = readEvents(await response.json());
+    const snapshot = JSON.stringify(nextEvents.map(({id, state, series, eventType, title, date, timeValid, location, competitors, fullStatus, summary, notes}) => [
+      id, state, series, eventType, title, date, timeValid, location,
+      competitors.map(({id, displayName, name, score}) => [id, displayName, name, score]),
+      fullStatus?.longSummary, fullStatus?.type?.detail, summary, notes
+    ]));
+    matchFeedState(nextEvents);
+    events = nextEvents;
+    lastUpdate = new Date().toLocaleTimeString();
+    if (snapshot !== lastSnapshot) {
+      render();
+      lastSnapshot = snapshot;
+      renderOverview();
+      saveLocal('cricket-offline-events', {events, checkedAt: lastUpdate});
+    }
+    openSharedMatch();
+    const live = events.filter(event => event.state === 'in').length;
+    loadHeadlines();
+    const message = live ? live + (live === 1 ? ' match live' : ' matches live') : 'No matches live right now';
+    if (statusLine.textContent !== message) statusLine.textContent = message;
+  } catch {
+    if (!lastUpdate) {
+      const saved = loadLocal('cricket-offline-events', null);
+      if (saved?.events?.length) {
+        events = saved.events;
+        lastUpdate = saved.checkedAt;
+        render();
+        renderOverview();
+      }
+    }
+    const feedStatus = document.querySelector('#feed-status');
+    feedStatus.dataset.state = 'offline';
+    feedStatus.textContent = 'Offline';
+    feedStatus.title = lastUpdate ? 'Last successful check ' + lastUpdate : 'Score feed unavailable';
+    openSharedMatch();
+    statusLine.textContent = lastUpdate
+      ? 'Score feed unavailable. Showing data checked at ' + lastUpdate + '.'
+      : 'Could not load scores. Use Refresh scores to try again.';
+  } finally {
+    refresh.disabled = false;
+  }
+}
+
+const playersDialog = document.querySelector('#players');
+const fixtureSelect = document.querySelector('#player-fixture');
+const teamSelect = document.querySelector('#player-team');
+const search = document.querySelector('#player-search');
+const playerStatus = document.querySelector('#player-status');
+const playerResults = document.querySelector('#player-results');
+const playerCache = new Map();
+let playerEvents = [];
+let playerGroups = [];
+let loadVersion = 0;
+
+function option(label, value) {
+  const node = element('option', label);
+  node.value = value;
+  return node;
+}
+
+function openPlayers(matchId, teamId = '') {
+  playerEvents = [...events].sort((a, b) => Number(b.state === 'pre') - Number(a.state === 'pre'));
+  fixtureSelect.replaceChildren(...playerEvents.map(event =>
+    option((event.shortName || event.name) + ' · ' + event.series + ' · ' + labels[event.state], event.id)));
+  if (matchId) fixtureSelect.value = matchId;
+  search.value = '';
+  if (!playersDialog.open) playersDialog.showModal();
+  loadPlayers(teamId);
+}
+
+function groupPlayers(event, summary) {
+  return event.competitors.map(team => {
+    const id = String(team.id);
+    const roster = summary.rosters?.find(group => String(group.team?.id) === id)?.roster ?? [];
+    const squad = summary.squads?.find(group => String(group.team?.id) === id)?.athletes ?? [];
+    const lineupPublished = event.state !== 'pre' && roster.filter(player => player.starter).length === 11;
+    const unique = new Map();
+    for (const entry of [...squad, ...roster]) {
+      const athlete = entry.athlete ?? entry;
+      const name = athlete.displayName || athlete.fullName || athlete.name;
+      if (!name) continue;
+      const key = athlete.id || name;
+      const previous = unique.get(key);
+      const role = athlete.position?.name || entry.position?.name;
+      unique.set(key, {
+        id: String(key),
+        name,
+        role: role && role !== 'Unknown' ? role : previous?.role,
+        captain: Boolean(entry.captain || athlete.captain || previous?.captain),
+        keeper: Boolean(entry.keeper || athlete.keeper || previous?.keeper),
+        starting: Boolean(lineupPublished && entry.starter)
+      });
+    }
+    const source = squad.length ? 'Squad' : lineupPublished ? 'Match lineup' : 'Players listed by the feed';
+    return {id, name: team.displayName || team.name, source, players: [...unique.values()]};
+  });
+}
+
+async function loadPlayers(teamId = '') {
+  const version = ++loadVersion;
+  const event = playerEvents.find(item => item.id === fixtureSelect.value);
+  playerGroups = [];
+  playerResults.replaceChildren();
+  teamSelect.replaceChildren(option('Both teams', ''));
+  if (!event) {
+    playerStatus.textContent = 'No fixtures available. Try refreshing scores.';
+    return;
+  }
+  teamSelect.append(...event.competitors.map(team => option(team.displayName || team.name, String(team.id))));
+  teamSelect.value = teamId;
+  if (teamSelect.selectedIndex < 0) teamSelect.value = '';
+  playerStatus.textContent = 'Loading players…';
+  try {
+    const data = await getSummary(event);
+    if (version !== loadVersion) return;
+    playerGroups = groupPlayers(event, data);
+    playerStatus.textContent = event.state === 'pre' ? 'Playing XIs may be announced closer to the match.' : '';
+    renderPlayers();
+  } catch {
+    if (version === loadVersion) playerStatus.textContent = 'Could not load player data. Reopen this fixture to retry.';
+  }
+}
+
+function renderPlayers() {
+  const query = search.value.trim().toLowerCase();
+  playerResults.replaceChildren();
+  for (const group of playerGroups.filter(team => !teamSelect.value || team.id === teamSelect.value)) {
+    const section = element('section', null, 'detail');
+    section.append(element('h3', group.name));
+    const fixture = playerEvents.find(event => event.id === fixtureSelect.value);
+    const team = fixture?.competitors.find(team => String(team.id) === group.id);
+    const openProfile = player => { playersDialog.close(); profile(fixture, team, player); };
+    if (team) section.append(action('Team profile', () => openProfile()));
+    const shown = group.players.filter(player => [player.name, player.role].filter(Boolean).join(' ').toLowerCase().includes(query));
+    if (!shown.length) {
+      section.append(element('p', group.players.length ? 'No players match your search.' : 'Player list unavailable for this team.', 'muted'));
+    } else {
+      section.append(element('p', group.source + ' · ' + shown.length + ' of ' + group.players.length + ' players', 'muted'));
+      const list = element('ul', null, 'player-list');
+      for (const player of shown) {
+        const attributes = [player.role, player.captain && 'Captain', player.keeper && 'Wicketkeeper', player.starting && 'Playing XI'].filter(Boolean);
+        const row = element('li');
+        row.append(team ? action(player.name, () => openProfile(player)) : element('strong', player.name));
+        if (attributes.length) row.append(element('span', ' · ' + attributes.join(' · '), 'muted'));
+        list.append(row);
+      }
+      section.append(list);
+    }
+    playerResults.append(section);
+  }
+}
+
+document.querySelector('#fantasy').addEventListener('click', () => openPlayers());
+fixtureSelect.addEventListener('change', () => loadPlayers());
+teamSelect.addEventListener('change', renderPlayers);
+search.addEventListener('input', renderPlayers);
+
+const calendar = document.querySelector('#calendar');
+const favoriteFilter = document.querySelector('#favorite-filter');
+const favorites = new Set(loadLocal('cricket-favorites', []));
+const drafts = loadLocal('cricket-fantasy', {});
+const workspace = document.querySelector('#match-tools');
+const toolTitle = document.querySelector('#tool-title');
+const toolBody = document.querySelector('#tool-body');
+const toolTabs = document.querySelectorAll('[data-tool]');
+let toolMatch;
+let toolData;
+let toolMode;
+let commentInnings;
+let commentMode = 'all';
+let toolRequest = 0;
+let comparison = [];
+let toolTimer;
+let failedToolFetch = false;
+
+function loadLocal(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+
+function saveLocal(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch { return false; }
+}
+
+function favoriteMatch(event) {
+  return event.competitors.some(team => favorites.has(String(team.id)));
+}
+
+function favoriteButton(team) {
+  const id = String(team.id);
+  const button = element('button', favorites.has(id) ? '★' : '☆', 'favorite');
+  button.type = 'button';
+  const updateLabel = () => {
+    button.textContent = favorites.has(id) ? '★' : '☆';
+    button.setAttribute('aria-pressed', String(favorites.has(id)));
+    button.setAttribute('aria-label', 'Favorite ' + (team.displayName || team.name));
+  };
+  updateLabel();
+  button.onclick = () => {
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    saveLocal('cricket-favorites', [...favorites]);
+    render();
+    renderOverview();
+    [...matches.querySelectorAll('.favorite')].find(item => item.getAttribute('aria-label') === button.getAttribute('aria-label'))?.focus();
+  };
+  return button;
+}
+
+const calendarFields = ['date', 'team', 'series', 'format'].map(name => document.querySelector('#calendar-' + name));
+function localDate(date) {
+  const value = new Date(date);
+  return Number.isFinite(value.getTime()) ?
+    [value.getFullYear(), value.getMonth() + 1, value.getDate()].map(n => String(n).padStart(2, '0')).join('-') : '';
+}
+
+function updateCalendarOptions(upcoming) {
+  const fieldData = [
+    [calendarFields[1], 'All teams', upcoming.flatMap(event => event.competitors.map(team => [String(team.id), team.displayName || team.name]))],
+    [calendarFields[2], 'All series', upcoming.map(event => [event.series, event.series])],
+    [calendarFields[3], 'All formats', upcoming.filter(event => event.eventType).map(event => [event.eventType, event.eventType])]
+  ];
+  for (const [field, label, items] of fieldData) {
+    const previous = field.value;
+    const options = [...new Map(items)].sort((a, b) => a[1].localeCompare(b[1]));
+    const signature = JSON.stringify(options);
+    if (field.dataset.options === signature) continue;
+    field.dataset.options = signature;
+    field.replaceChildren(option(label, ''), ...options.map(([value, title]) => option(title, value)));
+    field.value = options.some(([value]) => value === previous) ? previous : '';
+  }
+}
+
+function calendarMatches(event) {
+  const [date, team, series, format] = calendarFields.map(field => field.value);
+  return (!date || localDate(event.date) === date) &&
+    (!team || event.competitors.some(item => String(item.id) === team)) &&
+    (!series || event.series === series) && (!format || event.eventType === format);
+}
+
+function reminder(event) {
+  const start = new Date(event.date);
+  const stamp = date => date.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const escape = value => String(value ?? '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/[;,]/g, '\\$&');
+  const data = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//World Cricket Scores//Fixtures//EN',
+    'BEGIN:VEVENT','UID:' + escape(event.id) + '@world-cricket-scores',
+    'DTSTAMP:' + stamp(new Date()),'DTSTART:' + stamp(start),
+    'SUMMARY:' + escape(event.name), 'LOCATION:' + escape(event.location),
+    'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Cricket match starts in 30 minutes',
+    'END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+  const url = URL.createObjectURL(new Blob([data], {type:'text/calendar;charset=utf-8'}));
+  const link = element('a');
+  link.href = url;
+  link.download = 'cricket-' + event.id + '.ics';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function action(label, callback) {
+  const button = element('button', label);
+  button.type = 'button';
+  button.onclick = callback;
+  return button;
+}
+
+function table(headers, rows) {
+  const wrapper = element('div', null, 'table-scroll');
+  const result = element('table');
+  const head = element('thead');
+  const headings = element('tr');
+  for (const title of headers) {
+    const cell = element('th', title);
+    cell.scope = 'col';
+    headings.append(cell);
+  }
+  head.append(headings);
+  const body = element('tbody');
+  for (const row of rows) {
+    const tr = element('tr');
+    for (const value of row) tr.append(element('td', value ?? '—'));
+    body.append(tr);
+  }
+  result.append(head, body);
+  wrapper.append(result);
+  return wrapper;
+}
+
+async function getSummary(event, maxAge = 60000) {
+  let cached = playerCache.get(event.id);
+  if (cached && Date.now() - cached.loadedAt <= maxAge) return cached.data;
+  async function fetchSummary(host) {
+    const url = new URL('https://' + host + '/apis/site/v2/sports/cricket/' + encodeURIComponent(event.leagueId) + '/summary');
+    url.search = new URLSearchParams({event: event.id, lang: 'en', region: 'in'});
+    const response = await fetch(url, {signal: AbortSignal.timeout(6000)});
+    if (!response.ok) throw new Error('Match data unavailable');
+    const result = await response.json();
+    if (String(result.header?.id) !== String(event.id)) throw new Error('Unexpected match data');
+    return result;
+  }
+  const primary = await fetchSummary('site.web.api.espn.com').catch(() => null);
+  const competition = primary?.header?.competitions?.[0];
+  const state = competition?.status?.type?.state || event.state;
+  const supplemental = !primary || (state === 'in' && deliveries(competition ?? {}).length === 0)
+    ? await fetchSummary('site.api.espn.com').catch(() => null) : null;
+  const extraCompetition = supplemental?.header?.competitions?.[0];
+  const data = extraCompetition && (!competition || deliveries(extraCompetition).length) ? supplemental : primary || supplemental;
+  if (!data) throw new Error('Match data unavailable');
+  playerCache.set(event.id, {data, loadedAt: Date.now()});
+  return data;
+}
+
+function openTools(event, mode) {
+  if (toolMatch?.id !== event.id) { commentInnings = undefined; commentMode = 'all'; }
+  toolMatch = event;
+  toolMode = mode;
+  toolData = null;
+  failedToolFetch = false;
+  comparison = [];
+  toolTitle.textContent = event.shortName || event.name;
+  const follow = action(following.has(event.id) ? 'Unfollow match' : 'Follow match', () => followMatch(event, follow));
+  follow.setAttribute('aria-pressed', String(following.has(event.id)));
+  const toolActions = document.querySelector('#tool-actions');
+  toolActions.replaceChildren(action('Share', () => { workspace.close(); shareMatch(event); }), follow);
+  if (event.state === 'pre' && event.timeValid !== false && Number.isFinite(Date.parse(event.date))) {
+    toolActions.append(action('Calendar reminder', () => reminder(event)));
+  }
+  if (!workspace.open) workspace.showModal();
+  renderTools();
+  refreshTools();
+  clearInterval(toolTimer);
+  toolTimer = setInterval(() => {
+    if (!document.hidden && events.find(item => item.id === event.id)?.state === 'in' &&
+      ['scorecard', 'balls', 'tracker', 'chart', 'points'].includes(toolMode)) refreshTools();
+  }, 15000);
+}
+
+let refreshingMatch;
+async function refreshTools() {
+  const event = toolMatch;
+  if (!event || refreshingMatch === event.id) return;
+  refreshingMatch = event.id;
+  const request = ++toolRequest;
+  try {
+    const data = await getSummary(event, 10000);
+    if (request !== toolRequest || !workspace.open) return;
+    toolData = data;
+    failedToolFetch = false;
+    renderTools();
+  } catch {
+    if (request === toolRequest && workspace.open) {
+      failedToolFetch = true;
+      renderTools();
+    }
+  } finally {
+    if (refreshingMatch === event.id) refreshingMatch = null;
+  }
+}
+
+function playerInnings(summary) {
+  return (summary.rosters ?? []).flatMap(group => (group.roster ?? []).flatMap(player =>
+    (player.linescores ?? []).map(line => ({
+      name: player.athlete?.displayName || player.athlete?.name || 'Player',
+      id: String(player.athlete?.id ?? ''),
+      team: group.team?.displayName,
+      period: line.period,
+      stats: Object.fromEntries((line.statistics?.categories ?? []).flatMap(category =>
+        (category.stats ?? []).map(stat => [stat.name, stat.displayValue ?? stat.value]))),
+      dismissal: line.statistics?.batting?.outDetails?.shortText
+    }))));
+}
+
+function scorecard(body, summary, competition) {
+  const lines = playerInnings(summary);
+  const periods = new Set(lines.map(line => line.period));
+  for (const team of competition.competitors ?? []) {
+    for (const inning of team.linescores ?? []) if (inning.score || inning.fow?.length) periods.add(inning.period);
+  }
+  for (const period of [...periods].sort((a, b) => a - b)) {
+    const entries = lines.filter(line => line.period === period);
+    const batting = entries.filter(line => Number(line.stats.batted) || Number(line.stats.ballsFaced))
+      .sort((a,b) => Number(a.stats.battingPosition) - Number(b.stats.battingPosition));
+    const bowling = entries.filter(line => Number(line.stats.bowled) || Number(line.stats.balls));
+    const totals = (competition.competitors ?? []).flatMap(team =>
+      (team.linescores ?? []).filter(inning => inning.period === period && (inning.score || inning.fow?.length))
+        .map(inning => ({inning, name: team.team?.displayName})));
+    if (!batting.length && !bowling.length && !totals.length) continue;
+    body.append(element('h3', 'Innings ' + period));
+    for (const {inning, name} of totals) {
+      body.append(element('p', [name, inning.score, inning.overs != null ? inning.overs + ' ov' : null].filter(Boolean).join(' · ')));
+      if (inning.fow?.length) {
+        const wickets = inning.fow.map(wicket => [wicket.runs + '/' + wicket.wicketNumber, wicket.athlete?.displayName,
+          wicket.wicketOver ? wicket.wicketOver + ' ov' : ''].filter(Boolean).join(' '));
+        body.append(element('p', 'Fall of wickets · ' + wickets.join(', '), 'muted'));
+      }
+    }
+    if (batting.length) {
+      body.append(element('h4', 'Batting'), table(['Batter','R','B','4s','6s','SR'],
+        batting.map(({name, stats, dismissal}) => [[name, dismissal].filter(Boolean).join(' · '),
+          stats.runs, stats.ballsFaced, stats.fours, stats.sixes, stats.strikeRate])));
+    }
+    if (bowling.length) {
+      body.append(element('h4', 'Bowling'), table(['Bowler','O','M','R','W','Econ'],
+        bowling.map(({name, stats}) => [name, stats.overs, stats.maidens, stats.conceded, stats.wickets, stats.economyRate])));
+    }
+  }
+}
+
+function deliveries(competition) {
+  return Object.values(competition.commentaries ?? {}).flatMap(item => Array.isArray(item) ? item : [item])
+    .filter(item => item?.shortText || item?.text)
+    .sort((a,b) => Number(b.period) - Number(a.period) || Number(b.sequence) - Number(a.sequence));
+}
+
+function oversToBalls(value) {
+  if (value == null || value === '') return null;
+  const match = String(value).match(/^(\d+)(?:\.([0-6]))?$/);
+  return match ? Number(match[1]) * 6 + Number(match[2] || 0) : null;
+}
+
+function inningsMilestones(competition) {
+  return (competition.competitors ?? []).flatMap(team => (team.linescores ?? []).flatMap(inning => {
+    if (!inning.score) return [];
+    const name = team.team?.abbreviation || team.team?.displayName || 'Team';
+    const period = inning.period;
+    const wickets = (inning.fow ?? []).flatMap(wicket => {
+      const balls = oversToBalls(wicket.wicketOver);
+      return balls > 0 && Number.isFinite(wicket.runs) ? [{name, period, balls, runs:wicket.runs, wicket:true,
+        text:[name, wicket.runs + '/' + wicket.wicketNumber, wicket.athlete?.displayName].filter(Boolean).join(' · ')}] : [];
+    });
+    const balls = oversToBalls(inning.overs);
+    return [...wickets, ...(balls > 0 && Number.isFinite(inning.runs) ? [{name, period, balls, runs:inning.runs, wicket:false,
+      text:name + ' · ' + inning.score + ' · ' + inning.overs + ' overs'}] : [])];
+  }));
+}
+
+function renderCommentary(body, summary, competition) {
+  const balls = deliveries(competition);
+  if (!balls.length) {
+    body.append(element('p', 'Ball-by-ball commentary is not available yet. Showing published match updates.', 'muted'));
+    const entries = inningsMilestones(competition).sort((a,b) => b.period - a.period || b.balls - a.balls);
+    for (const update of entries) body.append(element('p', update.text, 'comment-update'));
+    const notes = (summary.notes ?? []).filter(note => ['toss','closeofplay','result'].includes(note.type) && note.text);
+    for (const note of notes.reverse()) body.append(element('p', note.text, 'comment-update'));
+    return;
+  }
+  const filters = element('div', null, 'comment-filters');
+  const innings = element('select');
+  innings.setAttribute('aria-label','Commentary innings');
+  const modes = element('select');
+  modes.setAttribute('aria-label','Commentary filter');
+  const periods = [...new Set(balls.map(ball => String(ball.period ?? ball.innings?.number ?? '')))];
+  for (const period of periods) {
+    const team = balls.find(ball => String(ball.period ?? ball.innings?.number ?? '') === period)?.team;
+    innings.append(option([team?.abbreviation, period ? 'Innings ' + period : 'All innings'].filter(Boolean).join(' · '),period));
+  }
+  innings.value = periods.includes(commentInnings) ? commentInnings : periods[0];
+  modes.append(option('Full commentary','all'),option('Wickets and boundaries','highlights'));
+  modes.value = commentMode;
+  filters.append(innings,modes);
+  const list = element('div');
+  body.append(filters,list);
+  const wicket = ball => ball.wicket || ball.dismissal?.dismissal === true;
+  function paint() {
+    commentInnings = innings.value;
+    commentMode = modes.value;
+    const shown = balls.filter(ball => String(ball.period ?? ball.innings?.number ?? '') === commentInnings &&
+      (commentMode === 'all' || wicket(ball) || ball.boundary));
+    list.replaceChildren();
+    if (!shown.length) list.append(element('p','No highlights in the available deliveries.','muted'));
+    for (const ball of shown) {
+      const over = ball.over;
+      if (over?.complete && commentMode === 'all') {
+        const score = ball.innings && Number.isFinite(ball.innings.runs) ? ball.innings.runs + '/' + ball.innings.wickets : '';
+        list.append(element('p',['End of over ' + over.number,over.maiden ? 'Maiden' : '',score].filter(Boolean).join(' · '),'over-summary'));
+      }
+      const row = element('div',null,'comment-ball');
+      const number = over?.number && over.ball != null ? (over.number - 1) + '.' + over.ball : over?.overs;
+      const value = wicket(ball) ? 'W' : over?.wide ? 'Wd' : over?.noBall ? 'Nb' : ball.scoreValue ?? '·';
+      const marker = element('span',value,'ball-outcome' + (wicket(ball) ? ' wicket' : ball.boundary ? ' boundary' : ''));
+      const words = element('div');
+      if (ball.shortText) words.append(element('strong',ball.shortText));
+      const message = [ball.preText,ball.text,ball.postText].filter(text => text && text !== ball.shortText).join(' ');
+      if (message) words.append(element('p',message,'muted'));
+      row.append(element('span',number ?? '—','delivery-number'),marker,words);
+      list.append(row);
+    }
+  }
+  innings.onchange = modes.onchange = paint;
+  paint();
+}
+
+function tracker(body, competition, event) {
+  const latest = deliveries(competition)[0];
+  const current = (competition.competitors ?? []).flatMap(team => (team.linescores ?? [])
+    .map(inning => ({...inning, teamName: team.team?.displayName})))
+    .filter(inning => inning.isCurrent || inning.isBatting || inning.target > 0)
+    .sort((a,b) => Number(b.isCurrent) - Number(a.isCurrent) || Number(b.period) - Number(a.period) || Number(b.isBatting) - Number(a.isBatting))[0];
+  const data = latest?.innings;
+  const target = current?.target > 0 ? current.target : data?.target > 0 ? data.target : null;
+  const runs = Number.isFinite(current?.runs) ? current.runs : data?.runs;
+  const ballLimit = data?.ballLimit;
+  const overs = String(current?.overs ?? '').match(/^(\d+)(?:\.([0-5]))?$/);
+  const balls = Number.isFinite(ballLimit) && overs
+    ? Math.max(0, ballLimit - Number(overs[1]) * 6 - Number(overs[2] || 0))
+    : data?.remainingBalls;
+  const required = target != null && Number.isFinite(runs) ? Math.max(0, target - runs) : data?.remainingRuns;
+  const rate = required === 0 ? '0.00' : Number.isFinite(required) && balls > 0 ? (required * 6 / balls).toFixed(2) : data?.requiredRunRate;
+  if (current?.teamName || latest?.team?.name) body.append(element('h3', current?.teamName || latest.team.name));
+  if (target != null || Number.isFinite(required)) {
+    body.append(table(['Target','Runs needed','Balls left','Required run rate'], [[target,required,balls,rate]]));
+  } else {
+    body.append(element('p', 'A chase target and required rate will appear when the feed publishes them.', 'muted'));
+  }
+  body.append(element('p', competition.status?.summary || event.summary));
+  for (const team of event.competitors) body.append(element('p', (team.displayName || team.name) + ' · ' + (team.score || '—')));
+}
+
+function standings(body, summary) {
+  const sections = [summary.standings, ...(summary.standings?.children ?? [])].filter(Boolean);
+  for (const group of sections) {
+    const entries = group.standings?.entries ?? group.entries;
+    if (!entries?.length) continue;
+    body.append(element('h3', group.name || group.standings?.displayName || 'Standings'));
+    body.append(table(['Team','P','W','L','Pts','NRR','Status'], entries.map(entry => {
+      const stats = Object.fromEntries((entry.stats ?? []).map(stat => [stat.name.toLowerCase(), stat.displayValue ?? stat.value]));
+      return [entry.team?.displayName || entry.team?.name, stats.matchesplayed, stats.matcheswon, stats.matcheslost,
+        stats.points ?? stats.matchpoints, stats.netrunrate ?? stats.netrr, entry.clincher?.displayName || stats.qualificationstatus];
+    })));
+  }
+}
+
+function fantasyPlayers(event, summary) {
+  return groupPlayers(event, summary).flatMap(team => team.players.map(player => ({...player, team: team.name})));
+}
+
+function draftXI(body, event, players) {
+  const saved = drafts[event.id] ?? {picks: [], captain: '', vice: ''};
+  const picked = new Set(saved.picks);
+  const status = element('p', picked.size + ' / 11 selected', 'muted');
+  body.append(status);
+  const list = element('div', null, 'draft-players');
+  const choices = [...new Map([...players, ...saved.picks.filter(id => !players.some(player => player.id === id))
+    .map(id => ({id, name: saved.names?.[id] || id, team: 'Previously saved'}))].map(player => [player.id, player])).values()];
+  const captain = element('select');
+  const vice = element('select');
+  function setLeaders() {
+    const eligible = choices.filter(player => picked.has(player.id));
+    for (const [field, label, current] of [[captain,'Select captain',saved.captain],[vice,'Select vice-captain',saved.vice]]) {
+      field.replaceChildren(option(label, ''), ...eligible.map(player => option(player.name, player.id)));
+      field.value = picked.has(current) ? current : '';
+    }
+  }
+  for (const player of choices) {
+    const label = element('label');
+    const input = element('input');
+    input.type = 'checkbox';
+    input.checked = picked.has(player.id);
+    input.onchange = () => {
+      if (input.checked && picked.size >= 11) {
+        input.checked = false;
+        status.textContent = '11 / 11 selected. Remove a player to add another.';
+        return;
+      }
+      if (input.checked) picked.add(player.id);
+      else picked.delete(player.id);
+      saved.captain = captain.value;
+      saved.vice = vice.value;
+      status.textContent = picked.size + ' / 11 selected';
+      setLeaders();
+    };
+    label.append(input, element('span', player.name + ' · ' + player.team));
+    list.append(label);
+  }
+  body.append(list);
+  const controls = element('div', null, 'controls');
+  for (const [name, field] of [['Captain',captain],['Vice-captain',vice]]) {
+    const label = element('label', name);
+    label.append(field);
+    controls.append(label);
+  }
+  body.append(controls, action('Save XI draft', () => {
+    if (captain.value && captain.value === vice.value) {
+      status.textContent = 'Choose different players as captain and vice-captain.';
+      return;
+    }
+    drafts[event.id] = {picks: [...picked], captain: captain.value, vice: vice.value,
+      match: event.name || event.shortName || event.id, names: Object.fromEntries(choices.filter(player => picked.has(player.id)).map(player => [player.id, player.name]))};
+    status.textContent = saveLocal('cricket-fantasy', drafts) ? 'Draft saved on this device · ' + picked.size + ' / 11 selected' : 'This browser could not save the draft.';
+  }));
+  setLeaders();
+}
+
+function comparePlayers(body, event, players) {
+  const currentSummary = toolData;
+  const fields = [element('select'),element('select')];
+  const results = element('div');
+  fields.forEach((field, index) => {
+    field.append(option('Choose player ' + (index + 1), ''), ...players.map(player => option(player.name + ' · ' + player.team, player.id)));
+    field.value = comparison[index] || '';
+    field.onchange = () => { comparison = fields.map(select => select.value); results.replaceChildren(); };
+    const label = element('label', 'Player ' + (index + 1));
+    label.append(field);
+    body.append(label);
+  });
+  body.append(action('Compare players', async () => {
+    const chosen = fields.map(field => players.find(player => player.id === field.value));
+    if (!chosen[0] || !chosen[1] || chosen[0].id === chosen[1].id) {
+      results.textContent = 'Select two different players.';
+      return;
+    }
+    results.textContent = 'Loading recent matches…';
+    const related = event.eventType ? events.filter(item => item.id !== event.id && item.state === 'post' &&
+      item.eventType === event.eventType && item.competitors.some(team =>
+        chosen.some(player => (team.displayName || team.name) === player.team)))
+      .sort((a,b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 8) : [];
+    const summaries = await Promise.allSettled(related.map(item => getSummary(item)));
+    const history = [{event, data: currentSummary}, ...summaries.flatMap((result, index) =>
+      result.status === 'fulfilled' ? [{event: related[index], data: result.value}] : [])];
+    const rows = [['Role', ...chosen.map(player => player.role || '—')]];
+    for (const match of history) {
+      const lines = playerInnings(match.data);
+      const figures = chosen.map(player => {
+        const innings = lines.filter(line => line.id === player.id);
+        if (!innings.length) return '—';
+        return innings.map(({stats}) => [
+          Number(stats.batted) ? stats.runs + ' runs (' + stats.ballsFaced + ' balls)' : '',
+          Number(stats.bowled) ? stats.wickets + '/' + stats.conceded + ' bowling' : ''
+        ].filter(Boolean).join(', ')).filter(Boolean).join(' · ') || '—';
+      });
+      if (figures.some(value => value !== '—')) rows.push([match.event.shortName || match.event.name, ...figures]);
+    }
+    results.replaceChildren(table([event.eventType || 'Match', ...chosen.map(player => player.name)], rows));
+    if (rows.length === 1) results.append(element('p', 'No match figures for these players in the available fixtures.', 'muted'));
+  }), results);
+}
+
+function renderTools() {
+  for (const tab of toolTabs) tab.setAttribute('aria-pressed', String(tab.dataset.tool === toolMode));
+  toolBody.replaceChildren();
+  if (!toolData) {
+    toolBody.append(element('p', failedToolFetch ? 'Match data is temporarily unavailable.' : 'Loading match data…'));
+    if (failedToolFetch) toolBody.append(action('Retry', refreshTools));
+    return;
+  }
+  const event = events.find(item => item.id === toolMatch.id) || toolMatch;
+  const competition = toolData.header?.competitions?.[0] ?? {};
+  if (toolMode === 'scorecard') scorecard(toolBody, toolData, competition);
+  if (toolMode === 'chart') matchChart(toolBody, competition);
+  if (toolMode === 'points') fantasyPoints(toolBody, event, toolData);
+  if (toolMode === 'balls') renderCommentary(toolBody, toolData, competition);
+  if (toolMode === 'tracker') tracker(toolBody, competition, event);
+  if (toolMode === 'standings') standings(toolBody, toolData);
+  if (toolMode === 'compare' || toolMode === 'xi') {
+    const players = fantasyPlayers(event, toolData);
+    if (players.length || (toolMode === 'xi' && drafts[event.id]?.picks.length)) {
+      if (toolMode === 'compare') comparePlayers(toolBody, event, players);
+      else draftXI(toolBody, event, players);
+    }
+  }
+  if (!toolBody.childElementCount) toolBody.append(element('p', 'The feed has not published this data for the match.', 'muted'));
+}
+
+for (const tab of toolTabs) tab.onclick = () => {
+  toolMode = tab.dataset.tool;
+  renderTools();
+};
+workspace.addEventListener('close', () => {
+  toolRequest++;
+  refreshingMatch = null;
+  clearInterval(toolTimer);
+});
+for (const field of calendarFields) field.addEventListener('change', render);
+favoriteFilter.addEventListener('change', render);
+
+const matchSearch = document.querySelector('#match-search');
+const spotlight = document.querySelector('#spotlight');
+const seriesList = document.querySelector('#series-list');
+const newsList = document.querySelector('#news-list');
+const browse = document.querySelector('#browse');
+const browseTitle = document.querySelector('#browse-title');
+const browseResults = document.querySelector('#browse-results');
+let headlines = [];
+let newsLoadedAt = 0;
+let newsPending = false;
+
+function chooseMatches(state, query = '') {
+  selected = state;
+  matchSearch.value = query;
+  for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.state === state));
+  render();
+}
+
+function showBrowse(title, content) {
+  browseTitle.textContent = title;
+  browseResults.replaceChildren(...content);
+  if (!browse.open) browse.showModal();
+}
+
+function groupSeries() {
+  const grouped = new Map();
+  for (const event of events) {
+    if (!grouped.has(event.leagueId)) grouped.set(event.leagueId, []);
+    grouped.get(event.leagueId).push(event);
+  }
+  return [...grouped.values()];
+}
+
+function showSeries(group) {
+  const items = group.map(event => {
+    const row = element('div', null, 'side-panel detail');
+    const title = event.name || event.shortName;
+    row.append(element('h3', title), element('p', labels[event.state] + ' · ' +
+      (event.state === 'pre' && event.timeValid !== false && localDate(event.date)
+        ? new Date(event.date).toLocaleString() : event.summary || event.eventType || event.series), 'meta'));
+    row.append(action('Match tools', () => { browse.close(); openTools(event, event.state === 'pre' ? 'xi' : 'scorecard'); }));
+    return row;
+  });
+  showBrowse(group[0].series, [action('Series standings', () => {
+    browse.close();
+    openTools(group[0], 'standings');
+  }), ...items]);
+}
+
+function statusBadge(state) {
+  const badge = element('span', labels[state] || 'Match', 'badge');
+  badge.dataset.state = state;
+  return badge;
+}
+
+function teamEmblem(team) {
+  const fallback = () => element('span', team.abbreviation?.slice(0, 3) ||
+    String(team.displayName || team.name || 'Team').split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase(), 'team-initial');
+  if (typeof team.logo !== 'string' || !team.logo.startsWith('https://a.espncdn.com/')) return fallback();
+  const logo = element('img', null, 'team-logo');
+  logo.alt = '';
+  logo.loading = 'lazy';
+  logo.src = team.logo;
+  logo.onerror = () => logo.replaceWith(fallback());
+  return logo;
+}
+
+function renderOverview() {
+  const live = events.filter(event => event.state === 'in').length;
+  const upcoming = events.filter(event => event.state === 'pre').length;
+  const groups = groupSeries();
+  document.querySelector('#count-live').textContent = live + ' Live';
+  document.querySelector('#count-upcoming').textContent = upcoming + ' Upcoming';
+  document.querySelector('#count-series').textContent = groups.length + ' Series';
+  const date = new Date();
+  document.querySelector('#app-date').textContent = date.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'});
+  const featured = events.find(event => event.state === 'in' && favoriteMatch(event)) ||
+    events.find(event => event.state === 'in') || events.find(favoriteMatch) || events[0];
+  spotlight.replaceChildren();
+  if (!featured) spotlight.append(element('p', 'No matches listed right now.'));
+  else {
+    const heading = element('div', null, 'spot-heading');
+    heading.append(statusBadge(featured.state));
+    if (featured.eventType) heading.append(element('span', featured.eventType, 'format'));
+    heading.append(element('span', featured.series, 'spot-series'));
+    spotlight.append(heading);
+    for (const team of featured.competitors) {
+      const row = element('div', null, 'spot-row');
+      const name = element('div', null, 'team-identity');
+      name.append(teamEmblem(team), element('strong', team.displayName || team.name));
+      row.append(name, element('span', team.score || '—', 'spot-score'));
+      spotlight.append(row);
+    }
+    const footer = element('div', null, 'spot-footer');
+    footer.append(element('p', featured.state === 'pre' && featured.timeValid !== false && Number.isFinite(Date.parse(featured.date))
+      ? new Date(featured.date).toLocaleString()
+      : featured.fullStatus?.longSummary || featured.fullStatus?.type?.detail || featured.summary || ''),
+      action('Match Centre', () => openTools(featured, featured.state === 'pre' ? 'xi' : 'scorecard')));
+    spotlight.append(footer);
+  }
+  seriesList.replaceChildren(...(groups.length ? groups.slice(0, 7).map(group =>
+    action(group[0].series, () => showSeries(group))) : [element('p', 'No active series in the feed.', 'muted')]));
+}
+
+function newsImage(story, className) {
+  const image = story.images?.find(item => /^https:\/\/a\.espncdn\.com\//.test(item.url ?? ''));
+  if (!image) return null;
+  const node = element('img', null, className);
+  node.src = image.url;
+  node.alt = '';
+  node.loading = 'lazy';
+  node.onerror = () => node.remove();
+  return node;
+}
+
+function articleUrl(story) {
+  try {
+    const url = new URL(story.links?.web?.href);
+    const host = url.hostname.toLowerCase();
+    const publisher = ['espn.com', 'espn.in', 'espncricinfo.com', 'cricinfo.com'].some(domain =>
+      host === domain || host.endsWith('.' + domain));
+    return url.protocol === 'https:' && publisher ? url.href : null;
+  } catch { return null; }
+}
+
+function openStory(story) {
+  const page = element('article', null, 'story-paper');
+  const date = new Date(story.published);
+  page.append(element('p', [story.byline || 'ESPN', Number.isFinite(date.getTime()) ? date.toLocaleDateString() : ''].filter(Boolean).join(' · '), 'meta'));
+  const cover = newsImage(story, 'story-cover');
+  if (cover) page.append(cover);
+  if (story.description) page.append(element('p', story.description, 'story-summary'));
+  const url = articleUrl(story);
+  if (url) {
+    const full = element('a', 'Read full article on ESPN', 'article-link');
+    full.href = url;
+    full.target = '_blank';
+    full.rel = 'noopener noreferrer';
+    page.append(full);
+  } else {
+    page.append(element('p', 'The publisher did not include a full article link.', 'muted'));
+  }
+  showBrowse(story.headline, [page]);
+}
+
+function storyButton(story) {
+  const url = articleUrl(story);
+  const tile = element('div', null, 'story-card');
+  const headline = url ? element('a') : action('', () => openStory(story));
+  if (url) {
+    headline.href = url;
+    headline.target = '_blank';
+    headline.rel = 'noopener noreferrer';
+  }
+  const image = newsImage(story, 'story-thumb');
+  headline.className = 'story-link' + (image ? '' : ' no-image');
+  if (image) headline.append(image);
+  headline.append(element('span', story.headline));
+  tile.append(headline);
+  if (url) {
+    const preview = action('Preview', () => openStory(story));
+    preview.className = 'story-preview';
+    preview.setAttribute('aria-label', 'Preview ' + story.headline);
+    tile.append(preview);
+  }
+  return tile;
+}
+
+function renderNewsDialog() {
+  const list = element('div', null, 'story-list');
+  list.append(...(headlines.length ? headlines.map(storyButton) :
+    [element('p', newsPending ? 'Loading headlines…' : 'Headlines are unavailable right now.', 'muted')]));
+  showBrowse('Cricket headlines', [list]);
+}
+
+async function loadHeadlines() {
+  if (newsPending || Date.now() - newsLoadedAt < 300000) return;
+  newsPending = true;
+  try {
+    // Cricket news is exposed through series routes. The feed may return the same headlines for several series.
+    const leagues = [...new Set(['8043', ...groupSeries().map(group => group[0].leagueId)])].filter(id => /^\d+$/.test(id)).slice(0, 4);
+    const feeds = await Promise.allSettled(leagues.map(async id => {
+      const response = await fetch('https://site.api.espn.com/apis/site/v2/sports/cricket/' + id + '/news?limit=12&region=in',
+        {signal: AbortSignal.timeout(8000)});
+      if (!response.ok) throw new Error('News unavailable');
+      return (await response.json()).articles ?? [];
+    }));
+    const articles = feeds.flatMap(feed => feed.status === 'fulfilled' ? feed.value : []).filter(story => story.headline);
+    if (articles.length) {
+      headlines = [...new Map(articles.map(story => [story.id || story.headline, story])).values()]
+        .sort((a,b) => Date.parse(b.published) - Date.parse(a.published));
+    }
+    newsLoadedAt = Date.now();
+    newsList.replaceChildren(...(headlines.length ? headlines.slice(0, 5).map(storyButton) :
+      [element('p', 'Cricket headlines are unavailable right now.', 'muted')]));
+  } finally {
+    newsPending = false;
+    if (browse.open && browseTitle.textContent === 'Cricket headlines') renderNewsDialog();
+  }
+}
+
+matchSearch.addEventListener('input', render);
+for (const button of document.querySelectorAll('[data-jump]')) {
+  button.onclick = () => {
+    chooseMatches(button.dataset.jump);
+    document.querySelector('#dashboard').scrollIntoView();
+  };
+}
+document.querySelector('#open-series').onclick = () => {
+  const groups = groupSeries();
+  showBrowse('Active series', groups.length ? groups.map(group =>
+    element('div')).map((row,index) => {
+      row.className = 'detail';
+      row.append(action(groups[index][0].series, () => showSeries(groups[index])));
+      return row;
+    }) : [element('p', 'No series are available yet.', 'muted')]);
+};
+document.querySelector('#count-series').onclick = () => document.querySelector('#open-series').click();
+document.querySelector('#open-news').onclick = renderNewsDialog;
+
+const following = new Map(loadLocal('cricket-following', []).map(match => [match.id, match]));
+const alertHistory = loadLocal('cricket-alert-history', []);
+const deliveryState = new Map();
+const followBusy = new Set();
+const scoreboardTimes = new Map();
+let deferredInstall;
+let requestedMatchOpened = false;
+
+function shareUrl(event) {
+  const url = new URL(location.pathname, location.origin);
+  url.search = new URLSearchParams({match: event.id, series: event.leagueId});
+  return url.href;
+}
+
+function shareMatch(event) {
+  if (location.protocol === 'file:') {
+    showBrowse('Share match', [element('p', 'Open the hosted scoreboard to create a public match link.')]);
+    return;
+  }
+  const url = shareUrl(event);
+  const field = element('input');
+  field.value = url;
+  field.readOnly = true;
+  field.setAttribute('aria-label', 'Match URL');
+  const feedback = element('p');
+  feedback.setAttribute('role', 'status');
+  showBrowse('Share match', [element('p', event.name || event.shortName), field, action('Copy link', async () => {
+    try { await navigator.clipboard.writeText(url); feedback.textContent = 'Link copied.'; }
+    catch { field.select(); feedback.textContent = 'The URL is selected. Copy it from the field.'; }
+  }), feedback, action('Open match page', () => location.assign(url))]);
+}
+
+async function openSharedMatch() {
+  if (requestedMatchOpened) return;
+  const params = new URLSearchParams(location.search);
+  const id = params.get('match');
+  const leagueId = params.get('series');
+  if (!/^\d+$/.test(id ?? '') || !/^\d+$/.test(leagueId ?? '')) return;
+  requestedMatchOpened = true;
+  const current = events.find(event => event.id === id && event.leagueId === leagueId);
+  if (current) { openTools(current, 'scorecard'); return; }
+  try {
+    const data = await getSummary({id, leagueId});
+    const header = data.header;
+    const competition = header.competitions?.[0];
+    if (!competition || !competition.competitors?.length) throw Error('Match unavailable');
+    const event = {
+      id, leagueId, name: header.name, shortName: header.shortName,
+      series: header.leagues?.[0]?.name || header.league?.name,
+      date: competition.date, state: competition.status?.type?.state,
+      eventType: competition.class?.eventType, summary: competition.status?.summary,
+      competitors: competition.competitors.map(team => ({
+        id: String(team.team?.id ?? team.id), displayName: team.team?.displayName, score: team.score
+      }))
+    };
+    openTools(event, 'scorecard');
+  } catch {
+    showBrowse('Match unavailable', [element('p', 'The feed could not load this match. You can still browse the scoreboard.')]);
+  }
+}
+
+function trendPoints(competition) {
+  return deliveries(competition).slice().reverse().flatMap(ball => {
+    const innings = ball.innings;
+    return Number.isFinite(innings?.balls) && Number.isFinite(innings?.runs)
+      ? [{runs: innings.runs, balls: innings.balls, period: ball.period, wicket: Boolean(ball.wicket || ball.dismissal?.dismissal === true),
+          rate: Number.isFinite(innings.runRate) ? innings.runRate : innings.balls ? innings.runs * 6 / innings.balls : 0}]
+      : [];
+  });
+}
+
+function matchChart(body, competition) {
+  const deliveryPoints = trendPoints(competition);
+  const milestoneMode = deliveryPoints.length < 2;
+  const points = milestoneMode ? inningsMilestones(competition)
+    .map(point => ({...point, rate: point.runs * 6 / point.balls}))
+    .sort((a,b) => a.period - b.period || a.balls - b.balls) : deliveryPoints;
+  if (!points.length) {
+    body.append(element('p','The chart will appear once the feed publishes a score with overs.','muted'));
+    return;
+  }
+  const periods = [...new Set(points.map(point => point.period))];
+  const periodSelect = element('select');
+  periodSelect.setAttribute('aria-label', 'Chart innings');
+  periodSelect.append(...periods.map(period => option('Innings ' + period, period)));
+  periodSelect.value = String(periods.at(-1));
+  const chart = element('canvas', null, 'trend-chart');
+  chart.width = 720;
+  chart.height = 320;
+  chart.setAttribute('role', 'img');
+  const values = element('details', null, 'detail');
+  body.append(element('p', milestoneMode ? 'Published score milestones. Delivery-by-delivery chart data is unavailable.' : 'Score and run rate for deliveries published by the feed.', 'muted'), periodSelect, chart, values);
+  function draw() {
+    const shown = points.filter(point => String(point.period) === periodSelect.value);
+    const ctx = chart.getContext('2d');
+    const minBall = shown[0].balls;
+    const maxBall = shown.at(-1).balls;
+    const maxRuns = Math.max(1, ...shown.map(point => point.runs));
+    const maxRate = Math.max(1, ...shown.map(point => point.rate));
+    const range = Math.max(1, maxBall - minBall);
+    const x = n => 62 + (n - minBall) / range * 590;
+    const y = (n, max) => 255 - n / max * 205;
+    const latest = shown.at(-1);
+    chart.setAttribute('aria-label', 'Innings ' + periodSelect.value + ', ' + latest.runs + ' runs at ' + latest.rate.toFixed(2) + ' runs per over');
+    ctx.clearRect(0, 0, 720, 320);
+    ctx.font = '15px system-ui';
+    ctx.fillStyle = '#142733';
+    ctx.fillText('Runs', 16, 28);
+    ctx.fillText('Run rate', 637, 28);
+    for (let i = 0; i <= 4; i++) {
+      const height = y(i, 4);
+      ctx.strokeStyle = '#d7e1dc';
+      ctx.beginPath(); ctx.moveTo(62, height); ctx.lineTo(652, height); ctx.stroke();
+      ctx.fillText(String(Math.round(maxRuns * i / 4)), 16, height + 5);
+      ctx.fillText((maxRate * i / 4).toFixed(1), 659, height + 5);
+    }
+    for (const [field, max, color] of [['runs', maxRuns, '#075949'], ['rate', maxRate, '#405cc1']]) {
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      shown.forEach((point, i) => i ? ctx.lineTo(x(point.balls), y(point[field], max)) : ctx.moveTo(x(point.balls), y(point[field], max)));
+      ctx.stroke();
+      if (milestoneMode || shown.length === 1) {
+        ctx.fillStyle = color;
+        for (const point of shown) {
+          ctx.beginPath(); ctx.arc(x(point.balls), y(point[field], max), 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    for (const point of shown.filter(point => point.wicket)) {
+      ctx.fillStyle = '#aa263b';
+      ctx.beginPath(); ctx.arc(x(point.balls), y(point.runs, maxRuns), 5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#142733';
+    ctx.fillText('Balls ' + minBall + '–' + maxBall + ' · Green runs · Blue run rate · Red wickets', 62, 289);
+    values.replaceChildren(element('summary', 'Chart data'), table(['Ball','Runs','Run rate','Wicket'], shown.map(point =>
+      [point.balls, point.runs, point.rate.toFixed(2), point.wicket ? 'Yes' : ''])));
+  }
+  periodSelect.onchange = draw;
+  draw();
+}
+
+function matchFeedState(nextEvents) {
+  const now = Date.now();
+  for (const event of nextEvents) {
+    const state = JSON.stringify([event.state, ...event.competitors.map(team => team.score)]);
+    if (scoreboardTimes.get(event.id)?.state !== state) scoreboardTimes.set(event.id, {state, time: now});
+  }
+  const feedStatus = document.querySelector('#feed-status');
+  feedStatus.dataset.state = 'connected';
+  feedStatus.title = 'Feed connected · Last successful check ' + new Date(now).toLocaleTimeString();
+  const clock = element('time', new Date(now).toLocaleTimeString(undefined, {hour:'2-digit', minute:'2-digit'}));
+  clock.dateTime = new Date(now).toISOString();
+  const text = 'Live · ' + clock.textContent;
+  if (feedStatus.textContent !== text) feedStatus.replaceChildren(element('span', 'Live · '), clock);
+}
+
+function scoreAge(event) {
+  const node = element('p', null, 'meta');
+  const entry = scoreboardTimes.get(event.id);
+  if (entry) node.textContent = 'Score last changed here at ' + new Date(entry.time).toLocaleTimeString();
+  return node;
+}
+
+function announce(event, text) {
+  const item = {title: event.shortName || event.name || 'Match update', text, time: new Date().toISOString()};
+  alertHistory.unshift(item);
+  alertHistory.splice(30);
+  saveLocal('cricket-alert-history', alertHistory);
+  document.querySelector('#alert-status').textContent = item.title + ' · ' + text;
+  if (globalThis.Notification?.permission === 'granted') {
+    if (navigator.serviceWorker?.controller) {
+      navigator.serviceWorker.getRegistration().then(registration => registration?.showNotification(item.title, {
+        body: text, tag: event.id + '-' + item.time, data: {url: shareUrl(event)}
+      })).catch(() => {});
+    } else {
+      try { new Notification(item.title, {body: text}); } catch {}
+    }
+  }
+}
+
+function followMatch(event, button) {
+  if (following.has(event.id)) {
+    following.delete(event.id);
+    deliveryState.delete(event.id);
+  } else {
+    following.set(event.id, {id:event.id, leagueId:event.leagueId, name:event.name || event.shortName});
+    if (globalThis.Notification?.permission === 'default') Notification.requestPermission().catch(() => {});
+    checkAlerts();
+  }
+  saveLocal('cricket-following', [...following.values()]);
+  button.textContent = following.has(event.id) ? 'Unfollow match' : 'Follow match';
+  button.setAttribute('aria-pressed', String(following.has(event.id)));
+}
+
+async function checkAlerts() {
+  for (const saved of following.values()) {
+    const event = events.find(match => match.id === saved.id) || saved;
+    if (followBusy.has(saved.id)) continue;
+    followBusy.add(saved.id);
+    try {
+      const summary = await getSummary(event, 12000);
+      if (following.get(saved.id) !== saved) continue;
+      const competition = summary.header.competitions?.[0];
+      const state = event.state || competition?.status?.type?.state;
+      const toss = (summary.notes ?? []).find(note => note.type === 'toss')?.text;
+      const supplied = deliveries(competition ?? {});
+      const count = supplied[0]?.innings?.wickets;
+      const scores = (competition?.competitors ?? []).flatMap(team => (team.linescores ?? [])
+        .filter(inning => inning.score).map(inning => [String(team.team?.id ?? team.id) + '-' + inning.period, inning.wickets]));
+      const wickets = Object.fromEntries(scores);
+      const previous = deliveryState.get(saved.id);
+      if (previous) {
+        if (toss && !previous.toss) announce(event, toss);
+        if (state === 'in' && previous.state === 'pre') announce(event, 'Match started.');
+        if (state === 'post' && previous.state !== 'post') announce(event, competition?.status?.summary || 'Match finished.');
+        const changed = Object.entries(wickets).some(([key, value]) => value > (previous.wickets[key] ?? 0));
+        if (state === 'in' && (changed || (supplied[0]?.period === previous.period && count > previous.count))) announce(event, 'Wicket fallen.');
+      }
+      deliveryState.set(saved.id, {state, toss, wickets, period:supplied[0]?.period, count});
+    } catch {} finally { followBusy.delete(saved.id); }
+  }
+}
+
+function profile(event, team, player) {
+  const name = player?.name || team.displayName || team.name;
+  const gameFormat = event.eventType;
+  const related = events.filter(item => (!gameFormat || item.eventType === gameFormat) &&
+    item.competitors.some(item => String(item.id) === String(team.id)));
+  const fixtures = related.filter(item => item.state === 'pre').slice(0, 6);
+  const recent = related.filter(item => item.state === 'post').slice(0, 6);
+  const content = [];
+  if (player?.role) content.push(element('p', player.role));
+  if (gameFormat) content.push(element('p', gameFormat + ' · ' + (team.displayName || team.name), 'meta'));
+  content.push(element('h3', 'Upcoming team fixtures'));
+  for (const item of fixtures) {
+    content.push(element('p', (item.shortName || item.name) + ' · ' + new Date(item.date).toLocaleString()));
+  }
+  if (!fixtures.length) content.push(element('p', 'No upcoming fixtures in this feed.', 'muted'));
+  content.push(element('h3', player ? 'Recent player figures' : 'Recent team results'));
+  const results = element('div');
+  content.push(results);
+  showBrowse(name, content);
+  if (!player) {
+    for (const item of recent) results.append(element('p', (item.shortName || item.name) + ' · ' + (item.fullStatus?.longSummary || item.summary || 'Final')));
+    if (!recent.length) results.append(element('p', 'No recent results in this feed.', 'muted'));
+    return;
+  }
+  results.textContent = 'Loading recent figures…';
+  Promise.allSettled([...new Map([event, ...recent].map(item => [item.id,item])).values()].map(async item => {
+    const summary = await getSummary(item);
+    return playerInnings(summary).filter(line => line.id === player.id).flatMap(line => {
+      const stats = line.stats;
+      return Number(stats.batted) || Number(stats.bowled) ? [[item.shortName || item.name, line.period,
+        Number(stats.batted) ? stats.runs + ' (' + stats.ballsFaced + ')' : '',
+        Number(stats.bowled) ? stats.wickets + '/' + stats.conceded : '']] : [];
+    });
+  })).then(items => {
+    const rows = items.flatMap(item => item.status === 'fulfilled' ? item.value : []);
+    results.replaceChildren(rows.length ? table(['Match','Innings','Runs (balls)','Bowling'], rows) :
+      element('p', 'No player figures for these matches have been published.', 'muted'));
+  });
+}
+
+const formulae = {
+  standard: {run:1, four:1, six:2, wicket:25, catch:8, stumping:12},
+  wickets: {run:1, four:0, six:0, wicket:30, catch:10, stumping:15}
+};
+
+function fantasyPoints(body, event, summary) {
+  const draft = drafts[event.id];
+  if (!draft?.picks.length) {
+    body.append(element('p', 'Save a Fantasy XI draft for this match to calculate points.'));
+    body.append(action('Open Fantasy XI', () => { toolMode = 'xi'; renderTools(); }));
+    return;
+  }
+  const selector = element('select');
+  selector.setAttribute('aria-label', 'Fantasy scoring system');
+  selector.append(option('Balanced scoring','standard'), option('Wicket-weighted scoring','wickets'));
+  selector.value = 'standard';
+  const output = element('div');
+  body.append(selector, output);
+  const innings = playerInnings(summary);
+  function calculate() {
+    const weights = formulae[selector.value];
+    const rows = draft.picks.map(id => {
+      const lines = innings.filter(line => line.id === id);
+      const hasStats = lines.some(({stats}) => Object.keys(stats).length > 0);
+      const sum = lines.reduce((total, {stats}) => total +
+        (Number(stats.runs) || 0) * weights.run + (Number(stats.fours) || 0) * weights.four +
+        (Number(stats.sixes) || 0) * weights.six + (Number(stats.wickets) || 0) * weights.wicket +
+        ((Number(stats.caughtFielder) || 0) + (Number(stats.caughtKeeper) || 0)) * weights.catch +
+        (Number(stats.stumped) || 0) * weights.stumping, 0);
+      const multiplier = id === draft.captain ? 2 : id === draft.vice ? 1.5 : 1;
+      return [draft.names?.[id] || lines[0]?.name || id, multiplier + '×', hasStats ? sum * multiplier : null];
+    });
+    output.replaceChildren(element('p', 'Total from published stats · ' + rows.reduce((sum, row) => sum + (row[2] ?? 0), 0)),
+      element('p', Object.entries(weights).map(([key,value]) => key + ' ' + value).join(' · '), 'muted'),
+      table(['Player','Multiplier','Points'], rows));
+  }
+  selector.onchange = calculate;
+  calculate();
+}
+
+document.querySelector('#open-alerts').onclick = () => showBrowse('Match alerts', [
+  element('p', following.size + ' followed · Alerts run while Cric Flocks is open and connected.', 'muted'),
+  ...[...following.values()].map(match => {
+    const row = element('div', null, 'toolbar');
+    const toggle = action('Unfollow match', () => { followMatch(match, toggle); row.remove(); });
+    row.append(element('span', match.name || 'Match'), toggle);
+    return row;
+  }),
+  ...alertHistory.map(item => element('p', item.title + ' · ' + item.text + ' · ' + new Date(item.time).toLocaleString()))
+]);
+const install = document.querySelector('#install-app');
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstall = event;
+  install.hidden = false;
+});
+install.onclick = async () => {
+  if (deferredInstall) {
+    await deferredInstall.prompt();
+    deferredInstall = null;
+    install.hidden = true;
+  } else {
+    showBrowse('Install Cric Flocks', [element('p', 'Open your browser’s menu or Share sheet and choose Install app or Add to Home Screen.')]);
+  }
+};
+if (window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone) install.hidden = true;
+window.addEventListener('appinstalled', () => { install.hidden = true; });
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js').catch(() => {});
+setInterval(checkAlerts, 15000);
+
+document.querySelector('#saved-drafts').onclick = () => {
+  playersDialog.close();
+  const entries = Object.entries(drafts).filter(([,draft]) => draft.picks.length);
+  showBrowse('Saved Fantasy XI drafts', entries.length ? entries.map(([id,draft]) => {
+    const section = element('section', null, 'detail');
+    section.append(element('h3', draft.match || 'Match ' + id));
+    const list = element('ol');
+    for (const pick of draft.picks) list.append(element('li', (draft.names?.[pick] || pick) +
+      (draft.captain === pick ? ' · Captain' : draft.vice === pick ? ' · Vice-captain' : '')));
+    section.append(list);
+    const event = events.find(item => item.id === id);
+    if (event) section.append(action('Edit draft', () => { browse.close(); openTools(event, 'xi'); }));
+    return section;
+  }) : [element('p', 'Saved teams will appear here.')]);
+};
+for (const button of filters) {
+  button.addEventListener('click', () => {
+    selected = button.dataset.state;
+    for (const filter of filters) filter.setAttribute('aria-pressed', String(filter === button));
+    render();
+  });
+}
+refresh.addEventListener('click', update);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+setInterval(() => { if (!document.hidden) update(); }, 500);
+update();
+</script>
+</body>
+</html>
