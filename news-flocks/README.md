@@ -1,6 +1,6 @@
 # News Flocks
 
-A standalone news reader for Indian cinema, Hollywood and superheroes. The Cloudflare Worker reads 46 publisher RSS feeds, including [The Direct](https://thedirect.com/rss/). The HTML page combines the three categories, opens RSS summaries on the page, and supports headline search and publisher filters. Each summary includes a link to the original article. Stories expire 72 hours after publication. Feeds without a usable publication date cannot display those entries.
+A standalone news reader for Indian cinema, Hollywood and superheroes. The Cloudflare Worker reads 46 publisher RSS feeds, including [The Direct](https://thedirect.com/rss/). The HTML page combines the three categories, displays RSS summaries directly on the page with publisher attribution, and supports headline search and publisher filters. Stories expire 72 hours after publication. Feeds without a usable publication date cannot display those entries.
 
 ## Run locally
 

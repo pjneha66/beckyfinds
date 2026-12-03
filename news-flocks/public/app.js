@@ -28,17 +28,14 @@ function article(story) {
   }
   const content = card.appendChild(document.createElement('div'));
   content.appendChild(document.createElement('small')).textContent = story.source + ' · ' + story.category;
-  const reader = content.appendChild(document.createElement('details'));
-  reader.className = 'story-reader';
-  const headline = reader.appendChild(document.createElement('summary'));
+  const headline = content.appendChild(document.createElement('h3'));
+  headline.tabIndex = -1;
   headline.textContent = story.title;
-  const excerpt = reader.appendChild(document.createElement('p'));
-  excerpt.textContent = story.summary || 'This publisher did not include a summary in its RSS feed.';
-  const original = reader.appendChild(document.createElement('a'));
-  original.href = story.url;
-  original.textContent = 'Read full story at ' + story.source;
-  original.target = '_blank';
-  original.rel = 'noopener noreferrer';
+  if (story.summary) {
+    const excerpt = content.appendChild(document.createElement('p'));
+    excerpt.className = 'story-excerpt';
+    excerpt.textContent = story.summary;
+  }
   if (story.published) {
     const time = content.appendChild(document.createElement('time'));
     time.dateTime = story.published;
@@ -105,7 +102,7 @@ async function loadFeeds(retryOnly = false) {
 
   await Promise.all(entries.map(async ([id, name]) => {
     try {
-      const response = await fetch('./api/news/' + id);
+      const response = await fetch('./api/news/' + id + '?v=3');
       const page = await response.json();
       if (!Array.isArray(page.items)) throw new Error('Invalid feed response');
       pages.set(id, { ...page, category: name, error: !response.ok });
@@ -134,7 +131,7 @@ more.addEventListener('click', () => {
   const firstNew = visible;
   visible += 24;
   render();
-  storyList.children[firstNew]?.querySelector('summary')?.focus();
+  storyList.children[firstNew]?.querySelector('h3')?.focus();
 });
 retry.addEventListener('click', () => loadFeeds(true));
 document.querySelector('.bar a[href="#publishers"]').addEventListener('click', () => {
