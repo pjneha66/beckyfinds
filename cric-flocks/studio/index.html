@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cric Flocks Broadcast Studio</title>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<style>
+:root{color-scheme:dark;font:1rem/1.5 system-ui,sans-serif;background:#090b10;color:#f8fafc}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(100% - 2rem,33rem);margin:2rem auto}
+header{margin-bottom:1rem}
+header p{color:#c4b5fd;margin:.2rem 0}
+h1,h2,p{margin:.35rem 0}
+h1{font-size:clamp(1.85rem,7vw,2.5rem);line-height:1.15;letter-spacing:-.04em}
+h2{font-size:1.15rem}
+section,details{background:#121620;border:1px solid #293045;border-radius:.75rem;padding:1rem;margin:.75rem 0}
+label{display:grid;gap:.35rem;margin:.6rem 0}
+input,select,button{font:inherit;background:#171c2a;color:inherit;border:1px solid #46506b;border-radius:.45rem;padding:.55rem .7rem}
+input,select{width:100%;min-width:0}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+button.primary{background:#6b46d5;border-color:#a78bfa}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:.7rem 0}
+.muted{color:#b2bdd1}
+a{color:#c4b5fd}
+video,canvas{width:100%;aspect-ratio:16/9;background:#090b10;border-radius:.45rem;margin:.55rem 0}
+#status{min-height:1.4em}
+[hidden]{display:none!important}
+</style>
+<script>
+if (location.hostname === 'pjneha66.github.io') location.replace("https://world-cricket-scores.plant-currency-6c1.workers.dev/studio/" + location.search);
+</script>
+</head>
+<body>
+<main>
+<header><p>Cric Flocks</p><h1>Broadcast Studio</h1></header>
+<section aria-labelledby="channels-heading">
+  <h2 id="channels-heading">YouTube channels</h2>
+  <p class="muted">Choose a channel in Google’s authorization window. To add a second channel on the same account, connect again and choose that channel.</p>
+  <div class="actions">
+    <button class="primary" type="button" id="connect">Sign in to YouTube</button>
+    <button type="button" id="disconnect" hidden>Disconnect selected channel</button>
+  </div>
+  <label id="channel-field" hidden>Broadcast channel <select id="channels"></select></label>
+  <p id="selection" class="muted"></p>
+  <p id="status" role="status"></p>
+</section>
+<section aria-labelledby="camera-heading">
+  <h2 id="camera-heading">Phone camera preview</h2>
+  <label>Camera
+    <select id="camera-facing">
+      <option value="environment">Rear camera</option>
+      <option value="user">Front camera</option>
+    </select>
+  </label>
+  <label>Match <select id="live-match"><option value="">Choose a match</option></select></label>
+  <label>Orientation
+    <select id="broadcast-orientation"><option value="landscape">Horizontal (16:9)</option><option value="portrait">Vertical (9:16)</option></select>
+  </label>
+  <video id="camera" muted autoplay playsinline hidden></video>
+  <canvas id="live-canvas" width="1280" height="720" aria-label="Broadcast preview"></canvas>
+  <div class="actions">
+    <button type="button" id="start-camera">Preview camera and mic</button>
+    <button type="button" id="stop-camera" hidden>Stop preview</button>
+  </div>
+  <p id="camera-status" class="muted" role="status">Preview stays on this device.</p>
+</section>
+<section>
+  <h2>Go Live on YouTube</h2>
+  <label>Broadcast title <input id="live-title" maxlength="90" required value="Cric Flocks Live"></label>
+  <label>Visibility <select id="live-privacy"><option value="unlisted">Unlisted</option><option value="private">Private</option><option value="public">Public</option></select></label>
+  <label>Made for kids <select id="live-audience" required><option value="">Choose an audience</option><option value="no">No</option><option value="yes">Yes</option></select></label>
+  <div class="actions"><button type="button" class="primary" id="go-live">Go Live</button><button type="button" id="end-live" hidden>End broadcast</button></div>
+  <p id="live-status" role="status">Connect a channel and start your camera preview to broadcast.</p>
+  <a id="live-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a>
+  <p><a href="https://world-cricket-scores.plant-currency-6c1.workers.dev/">Open the Cric Flocks scoreboard</a></p>
+</section>
+</main>
+<script src="./studio-config.js"></script>
+<script src="./studio.js?v=preview-2"></script>
+</body>
+</html>

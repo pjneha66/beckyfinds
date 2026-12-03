@@ -201,7 +201,7 @@ html.broadcast-mode #app{display:none}
       </aside>
     </div>
     <footer>Scores, squads, and news from ESPN.
-      <button id="broadcast-setup" type="button">YouTube broadcast overlay</button>
+      <p class="detail"><a href="https://world-cricket-scores.plant-currency-6c1.workers.dev/studio/">YouTube Broadcast Studio</a></p>
       <button id="install-app" type="button">Install Cric Flocks</button>
     </footer>
   </main>
@@ -701,7 +701,7 @@ function openTools(event, mode) {
   follow.setAttribute('aria-pressed', String(following.has(event.id)));
   const toolActions = document.querySelector('#tool-actions');
   toolActions.replaceChildren(action('Share', () => { workspace.close(); shareMatch(event); }), follow,
-    action('Broadcast overlay', () => { workspace.close(); openBroadcastSetup(event); }));
+    action('Open Broadcast Studio', () => location.assign(broadcastStudioUrl(event))));
   if (event.state === 'pre' && event.timeValid !== false && Number.isFinite(Date.parse(event.date))) {
     toolActions.append(action('Calendar reminder', () => reminder(event)));
   }
@@ -1622,45 +1622,10 @@ document.querySelector('#saved-drafts').onclick = () => {
     return section;
   }) : [element('p', 'Saved teams will appear here.')]);
 };
-function broadcastUrl(event, layout) {
-  const url = new URL(location.pathname, location.origin);
-  url.search = new URLSearchParams({overlay:'1', match:event.id, series:event.leagueId, layout});
+function broadcastStudioUrl(event) {
+  const url = new URL('https://world-cricket-scores.plant-currency-6c1.workers.dev/studio/');
+  url.search = new URLSearchParams({match:event.id,series:event.leagueId});
   return url.href;
-}
-
-function openBroadcastSetup(match) {
-  const body = element('div', null, 'controls');
-  const matchSelect = element('select');
-  const fixtures = [...events].sort((a,b) => (order[a.state] ?? 3) - (order[b.state] ?? 3));
-  if (match && !fixtures.some(event => event.id === match.id)) fixtures.unshift(match);
-  matchSelect.append(...fixtures.map(event => option((event.shortName || event.name) + ' · ' + (event.series || 'Cricket'), event.id)));
-  if (match) matchSelect.value = match.id;
-  const layout = element('select');
-  layout.append(option('Landscape · score below video, panels on the right','landscape'),
-    option('Portrait · score and panels below video','portrait'));
-  const input = element('input');
-  input.readOnly = true;
-  input.setAttribute('aria-label','Web widget URL');
-  const status = element('p',null,'muted');
-  status.setAttribute('role','status');
-  function sync() {
-    const event = fixtures.find(item => item.id === matchSelect.value);
-    input.value = event ? broadcastUrl(event, layout.value) : '';
-  }
-  for (const [title,control] of [['Match',matchSelect],['Broadcast orientation',layout]]) {
-    const label = element('label',title);
-    label.append(control);
-    body.append(label);
-    control.onchange = sync;
-  }
-  body.append(input, action('Copy widget URL', async () => {
-    if (!input.value) {status.textContent = 'Wait for the match feed, then reopen this setup.';return;}
-    try {await navigator.clipboard.writeText(input.value);status.textContent = 'Widget URL copied.';}
-    catch {input.select();status.textContent = 'Copy the selected URL.';}
-  }), action('Preview overlay', () => {if (input.value) window.open(input.value,'_blank','noopener');}),
-  status, element('p','On Android, connect YouTube in PRISM Live Studio. In My Studio, add a Web widget using this URL and fit it to the full scene. Your camera or video goes behind the overlay.','muted'));
-  showBrowse('YouTube broadcast overlay', [body]);
-  sync();
 }
 
 function startBroadcastOverlay(params) {
@@ -1720,7 +1685,6 @@ function startBroadcastOverlay(params) {
   refreshOverlay();
 }
 
-document.querySelector('#broadcast-setup').onclick = () => openBroadcastSetup();
 
 for (const button of filters) {
   button.addEventListener('click', () => {

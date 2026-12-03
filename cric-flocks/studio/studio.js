@@ -1,0 +1,462 @@
+const scope = 'https://www.googleapis.com/auth/youtube.force-ssl';
+const channels = new Map();
+const connect = document.querySelector('#connect');
+const disconnect = document.querySelector('#disconnect');
+const picker = document.querySelector('#channels');
+const status = document.querySelector('#status');
+const selection = document.querySelector('#selection');
+const video = document.querySelector('#camera');
+const startCamera = document.querySelector('#start-camera');
+const cameraFacing = document.querySelector('#camera-facing');
+const stopCamera = document.querySelector('#stop-camera');
+const cameraStatus = document.querySelector('#camera-status');
+const clientId = globalThis.CRIC_FLOCKS_STUDIO?.youtubeClientId || '';
+let preview;
+let activeFacing;
+let cameraRequest = 0;
+let expiryTimer;
+
+function refreshPicker(preferred = picker.value) {
+  const now = Date.now();
+  for (const [id, channel] of channels) {
+    if (channel.expires <= now) channels.delete(id);
+  }
+  const options = [...channels.values()].map(channel => new Option(channel.title + (channel.handle ? ' · ' + channel.handle : ''), channel.id));
+  picker.replaceChildren(...options);
+  if (channels.has(preferred)) picker.value = preferred;
+  document.querySelector('#channel-field').hidden = channels.size === 0;
+  disconnect.hidden = channels.size === 0;
+  const channel = channels.get(picker.value);
+  connect.textContent = channels.size ? 'Add another YouTube channel' : 'Sign in to YouTube';
+  selection.textContent = channel ? 'Selected channel · ' + channel.title + (channel.handle ? ' · ' + channel.handle : '') : '';
+  clearTimeout(expiryTimer);
+  if (channels.size) {
+    const nextExpiry = Math.min(...[...channels.values()].map(channel => channel.expires));
+    expiryTimer = setTimeout(() => refreshPicker(), Math.max(0, nextExpiry - Date.now()) + 25);
+  }
+}
+
+async function authorizedChannels(token) {
+  const result = [];
+  let pageToken;
+  do {
+    const url = new URL('https://www.googleapis.com/youtube/v3/channels');
+    url.search = new URLSearchParams({part:'snippet', mine:'true', maxResults:'50'});
+    if (pageToken) url.searchParams.set('pageToken', pageToken);
+    const response = await fetch(url, {headers:{Authorization:'Bearer ' + token}, signal:AbortSignal.timeout(10000)});
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error?.message || 'YouTube could not load the authorized channels.');
+    for (const item of data.items ?? []) {
+      if (item.id && item.snippet?.title) result.push({id:item.id, title:item.snippet.title, handle:item.snippet.customUrl});
+    }
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+  return result;
+}
+
+function showError(message) {
+  status.textContent = message;
+  connect.disabled = false;
+}
+
+picker.onchange = () => refreshPicker();
+disconnect.onclick = () => {
+  channels.delete(picker.value);
+  refreshPicker();
+  status.textContent = 'Channel removed from this session.';
+};
+connect.onclick = () => {
+  if (!clientId) {showError('YouTube sign-in is awaiting activation.');return;}
+  const oauth = globalThis.google?.accounts?.oauth2;
+  if (!oauth) {showError('Google sign-in is still loading. Try again.');return;}
+  connect.disabled = true;
+  status.textContent = 'Waiting for Google to authorize a channel…';
+  try {
+    oauth.initTokenClient({
+      client_id: clientId,
+      scope,
+      include_granted_scopes: false,
+      callback: async response => {
+        if (response.error || !response.access_token) {showError('Channel authorization was declined or unavailable.');return;}
+        try {
+          const owned = await authorizedChannels(response.access_token);
+          if (!owned.length) {showError('YouTube returned no channel for this authorization. Try choosing a different channel.');return;}
+          const expires = Date.now() + Math.max(1, Number(response.expires_in) || 1) * 1000;
+          for (const channel of owned) channels.set(channel.id, {...channel, expires, token:response.access_token});
+          refreshPicker(owned[0].id);
+          status.textContent = owned.length === 1 ? 'Connected ' + owned[0].title + '.' : 'YouTube channels connected.';
+        } catch (error) {showError(error.message);}
+        finally {connect.disabled = false;}
+      },
+      error_callback: error => showError(error.type === 'popup_closed' ? 'Google’s authorization window was closed.' :
+        'Could not open Google sign-in. Check whether your browser blocks pop-ups.')
+    }).requestAccessToken({prompt:'select_account'});
+  } catch {showError('Google sign-in could not start. Check the OAuth client configuration.');}
+};
+
+function releasePreview() {
+  for (const track of preview?.getTracks() ?? []) track.stop();
+  video.srcObject = null;
+  preview = null;
+  activeFacing = undefined;
+}
+
+function stopPreview() {
+  cameraRequest++;
+  releasePreview();
+  stopCamera.hidden = true;
+  startCamera.disabled = cameraFacing.disabled = false;
+  cameraStatus.textContent = 'Preview stays on this device.';
+  refreshComposition();
+}
+
+async function openPreview(facing) {
+  const request = ++cameraRequest;
+  const previous = activeFacing;
+  startCamera.disabled = cameraFacing.disabled = true;
+  cameraStatus.textContent = previous ? 'Switching cameras…' : 'Opening camera and microphone…';
+  // Mobile devices can require the existing camera to be released before changing lenses.
+  releasePreview();
+  try {
+    let stream;
+    let chosenFacing = facing;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:facing}},audio:true});
+    } catch (error) {
+      if (request !== cameraRequest || !previous) throw error;
+      chosenFacing = previous;
+      stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:previous}},audio:true});
+    }
+    if (request !== cameraRequest) {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
+    preview = stream;
+    activeFacing = chosenFacing;
+    cameraFacing.value = chosenFacing;
+    video.srcObject = stream;
+    refreshComposition();
+    stopCamera.hidden = false;
+    const name = chosenFacing === 'user' ? 'Front camera' : 'Rear camera';
+    cameraStatus.textContent = chosenFacing === facing ? name + ' preview is on.' : 'Could not switch cameras. ' + name + ' restored.';
+  } catch {
+    if (request !== cameraRequest) return;
+    stopCamera.hidden = true;
+    cameraStatus.textContent = 'Could not open this camera. Choose the other camera or check browser permissions.';
+  } finally {
+    if (request === cameraRequest) {
+      cameraFacing.disabled = false;
+      startCamera.disabled = !!preview;
+    }
+  }
+}
+
+startCamera.onclick = () => openPreview(cameraFacing.value);
+cameraFacing.onchange = () => { if (preview) openPreview(cameraFacing.value); };
+stopCamera.onclick = stopPreview;
+window.addEventListener('pagehide', stopPreview);
+
+const relay = 'http://127.0.0.1:47843';
+const matchField = document.querySelector('#live-match');
+const liveButton = document.querySelector('#go-live');
+const endButton = document.querySelector('#end-live');
+const liveStatus = document.querySelector('#live-status');
+const liveLink = document.querySelector('#live-link');
+const liveTitle = document.querySelector('#live-title');
+const livePrivacy = document.querySelector('#live-privacy');
+const audience = document.querySelector('#live-audience');
+const liveCanvas = document.querySelector('#live-canvas');
+const orientation = document.querySelector('#broadcast-orientation');
+const liveInputs = [picker,cameraFacing,stopCamera,connect,disconnect,liveTitle,livePrivacy,audience,matchField,orientation];
+let scheduled = [];
+let broadcast;
+
+async function relayCall(path, options = {}, session) {
+  const headers = {...options.headers};
+  if (session) headers['X-Cric-Session'] = session;
+  const response = await fetch(relay + path, {...options, headers, targetAddressSpace:'loopback',
+    signal:AbortSignal.timeout(8000)});
+  const value = await response.json();
+  if (!response.ok) throw Error(value.error || 'The phone encoder could not complete the request.');
+  return value;
+}
+
+async function youtube(token, path, query, method = 'GET', body) {
+  const url = new URL('https://www.googleapis.com/youtube/v3/' + path);
+  url.search = new URLSearchParams(query);
+  const response = await fetch(url,{method,headers:{Authorization:'Bearer ' + token,
+    ...(body ? {'Content-Type':'application/json'} : {})},body:body ? JSON.stringify(body) : undefined,
+    signal:AbortSignal.timeout(10000)});
+  if (response.status === 204) return {};
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error?.message || 'YouTube rejected the request.');
+  return data;
+}
+
+async function loadBroadcastMatches() {
+  try {
+    const response = await fetch('https://site.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket&region=in&lang=en&limit=100',
+      {signal:AbortSignal.timeout(10000)});
+    if (!response.ok) return;
+    const data = await response.json();
+    for (const league of data.sports?.find(sport=>sport.name.toLowerCase()==='cricket')?.leagues ?? []) {
+      for (const event of league.events ?? []) {
+        if (event.competitors?.length >= 2 && event.status !== 'post') scheduled.push({...event,leagueId:league.id});
+      }
+    }
+    scheduled.sort((a,b)=>Number(b.status==='in')-Number(a.status==='in'));
+    for (const event of scheduled) matchField.add(new Option(event.name || event.shortName,event.id));
+    const params = new URLSearchParams(location.search);
+    const selected = scheduled.find(event=>event.id===params.get('match') && String(event.leagueId)===params.get('series'));
+    if (selected && !matchField.value) matchField.value=selected.id;
+    refreshComposition();
+  } catch {}
+}
+
+async function updateBroadcastMatch(session) {
+  if (!session.match) return;
+  try {
+    const url = new URL('https://site.web.api.espn.com/apis/site/v2/sports/cricket/' + encodeURIComponent(session.match.leagueId) + '/summary');
+    url.search = new URLSearchParams({event:session.match.id,lang:'en',region:'in'});
+    const response = await fetch(url,{signal:AbortSignal.timeout(6000)});
+    if (!response.ok) return;
+    const summary = await response.json();
+    const competition = summary.header?.competitions?.[0];
+    if (!competition?.competitors?.length) return;
+    const balls = Object.values(competition.commentaries ?? {}).flat()
+      .filter(item=>item?.shortText || item?.text).sort((a,b)=>b.period-a.period || b.sequence-a.sequence);
+    const latest = balls[0]?.period;
+    session.graphics = {
+      scores:competition.competitors.map(team=>[team.team?.abbreviation || team.team?.displayName || 'Team',team.score || '—']),
+      status:competition.status?.summary || competition.status?.type?.detail || 'Live match updates',
+      headlines:balls.slice(0,3).map(item=>item.shortText || item.text),
+      points:balls.filter(item=>item.period===latest && Number.isFinite(item.innings?.balls) && Number.isFinite(item.innings?.runs))
+        .slice(0,30).reverse().map(item=>item.innings.runs)
+    };
+  } catch {}
+}
+
+function configureCanvas() {
+  const vertical = orientation.value === 'portrait';
+  liveCanvas.width = vertical ? 720 : 1280;
+  liveCanvas.height = vertical ? 1280 : 720;
+  liveCanvas.style.aspectRatio = vertical ? '9 / 16' : '16 / 9';
+}
+
+function seedGraphics(match) {
+  if (!match) return null;
+  return {
+    scores:match.competitors.map(team=>[team.abbreviation || team.displayName || team.name,team.score || '—']),
+    status:match.fullStatus?.longSummary || match.summary || 'Match updates',
+    headlines:[],points:[]
+  };
+}
+
+function paintBroadcast(session) {
+  const ctx = liveCanvas.getContext('2d');
+  const portrait = liveCanvas.height > liveCanvas.width;
+  const width = portrait ? 540 : 960;
+  const height = portrait ? 960 : 540;
+  ctx.setTransform(liveCanvas.width / width,0,0,liveCanvas.height / height,0,0);
+  const graphics = session.graphics;
+  const videoWidth = graphics && !portrait ? 690 : width;
+  const videoHeight = graphics ? (portrait ? 640 : 400) : height;
+  ctx.fillStyle='#090b10';
+  ctx.fillRect(0,0,width,height);
+  const text = (value,x,y,size,max,fill='#f8fafc') => {
+    ctx.font='600 '+size+'px system-ui,sans-serif';
+    ctx.fillStyle=fill;
+    ctx.fillText(value || '',x,y,max);
+  };
+  if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+    const ratio = Math.min(videoWidth/video.videoWidth,videoHeight/video.videoHeight);
+    const w=video.videoWidth*ratio,h=video.videoHeight*ratio;
+    ctx.drawImage(video,(videoWidth-w)/2,(videoHeight-h)/2,w,h);
+  } else {
+    text('Start camera preview',20,videoHeight/2,22,videoWidth-40,'#b2bdd1');
+  }
+  if (!graphics) return;
+  ctx.fillStyle='#171b2d';
+  ctx.fillRect(0,videoHeight,videoWidth,portrait ? 122 : 140);
+  if (portrait) ctx.fillRect(0,772,540,188);
+  else ctx.fillRect(700,0,260,540);
+  text('CRIC FLOCKS',20,videoHeight+25,17,videoWidth-40,'#c4b5fd');
+  graphics.scores.slice(0,2).forEach(([name,score],i)=>{
+    if (portrait) text(name+'  '+score,20,videoHeight+55+i*25,21,500);
+    else text(name+'  '+score,20+i*335,468,24,315);
+  });
+  text(graphics.status,20,portrait ? 751 : 511,portrait ? 15 : 17,videoWidth-40);
+  const sx=portrait?16:716, sy=portrait?800:32, sw=portrait?235:228;
+  text('Commentary',sx,sy,20,sw,'#c4b5fd');
+  for (const [index,line] of (graphics.headlines.length ? graphics.headlines : ['Waiting for delivery updates']).entries()) {
+    text(line,sx,sy+30+index*25,15,sw);
+  }
+  const chartX=portrait?278:716, chartY=portrait?800:188;
+  text('Score progression',chartX,chartY,19,228,'#c4b5fd');
+  if (graphics.points.length < 2) {
+    text('Waiting for chart data',chartX,chartY+33,15,228);
+    return;
+  }
+  const top=chartY+23,bottom=portrait?916:412,left=chartX+4,right=left+215;
+  const max=Math.max(...graphics.points,1),min=Math.min(...graphics.points);
+  ctx.strokeStyle='#414960';
+  ctx.lineWidth=1;
+  ctx.strokeRect(left,top,right-left,bottom-top);
+  ctx.beginPath();
+  ctx.lineWidth=3;
+  ctx.strokeStyle='#a78bfa';
+  graphics.points.forEach((runs,index)=>{
+    const x=left+(right-left)*index/(graphics.points.length-1);
+    const y=bottom-(bottom-top)*(runs-min)/Math.max(max-min,1);
+    if (index===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  text(min+' to '+max+' runs',chartX,bottom+23,15,228);
+}
+
+let previewScene = {};
+let previewRender;
+let previewPoll;
+
+function refreshComposition() {
+  if (broadcast) return;
+  clearInterval(previewRender);
+  clearInterval(previewPoll);
+  const match = scheduled.find(item => item.id === matchField.value);
+  const scene = {match,graphics:seedGraphics(match)};
+  previewScene = scene;
+  configureCanvas();
+  paintBroadcast(scene);
+  if (preview) previewRender = setInterval(() => paintBroadcast(scene),1000/30);
+  if (match) {
+    const refresh = async () => {
+      await updateBroadcastMatch(scene);
+      if (previewScene === scene && !broadcast && !preview) paintBroadcast(scene);
+    };
+    refresh();
+    previewPoll = setInterval(refresh,10000);
+  }
+}
+
+function setBroadcastControls(busy) {
+  for (const control of liveInputs) control.disabled=busy;
+  liveButton.disabled=busy;
+  endButton.hidden=!busy;
+}
+
+async function endBroadcast(reason) {
+  const session = broadcast;
+  if (!session || session.stopping) return;
+  session.stopping=true;
+  endButton.disabled=true;
+  clearInterval(session.drawTimer);
+  clearInterval(session.matchTimer);
+  if (session.recorder && session.recorder.state !== 'inactive') session.recorder.stop();
+  await Promise.race([session.closed ?? Promise.resolve(),new Promise(resolve=>setTimeout(resolve,3500))]);
+  if (session.id) await relayCall('/stop',{method:'POST'},session.id).catch(()=>{});
+  for (const track of session.canvasStream?.getTracks() ?? []) track.stop();
+  if (broadcast === session) {
+    broadcast=undefined;
+    refreshComposition();
+    setBroadcastControls(false);
+    startCamera.disabled=!!preview;
+    endButton.disabled=false;
+    liveStatus.textContent=reason || 'Encoder stopped. YouTube will end the broadcast after the feed stops.';
+  }
+}
+
+liveButton.onclick = async () => {
+  const channel = channels.get(picker.value);
+  if (!channel?.token || channel.expires <= Date.now()) {liveStatus.textContent='Connect and select a YouTube channel first.';return;}
+  if (!preview) {liveStatus.textContent='Start the camera and microphone preview first.';return;}
+  if (!liveTitle.value.trim()) {liveTitle.reportValidity();return;}
+  if (!audience.value) {audience.reportValidity();return;}
+  if (typeof MediaRecorder === 'undefined' || !liveCanvas.captureStream) {
+    liveStatus.textContent='This browser cannot send the studio video. Use Chrome on your phone.';return;
+  }
+  const mime=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(type=>MediaRecorder.isTypeSupported(type));
+  if (!mime) {liveStatus.textContent='This browser cannot encode a supported video format.';return;}
+  const match = scheduled.find(item=>item.id===matchField.value);
+  if (!match) {liveStatus.textContent='Choose a fixture to add its scoreboard to the broadcast.';return;}
+  const session={match,stopping:false,sending:Promise.resolve(),queued:0,ingestStarted:false};
+  broadcast=session;
+  clearInterval(previewRender);
+  clearInterval(previewPoll);
+  setBroadcastControls(true);
+  startCamera.disabled=true;
+  endButton.disabled=true;
+  liveLink.hidden=true;
+  let eventId,streamId;
+  try {
+    liveStatus.textContent='Connecting to the encoder on this phone…';
+    let health;
+    try {health=await relayCall('/health');}
+    catch {throw Error('Phone encoder unavailable. Allow Chrome local-network access if prompted, then retry.');}
+    if (!health.ready || health.busy) throw Error('The phone encoder is already in use.');
+    const identity=await authorizedChannels(channel.token);
+    if (identity.length !== 1 || identity[0].id !== channel.id) throw Error('Reconnect and authorize this specific channel in YouTube before going live.');
+    liveStatus.textContent='Preparing YouTube broadcast for '+channel.title+'…';
+    const token=channel.token;
+    const event=await youtube(token,'liveBroadcasts',{part:'snippet,status,contentDetails'},'POST',{
+      snippet:{title:liveTitle.value.trim(),scheduledStartTime:new Date(Date.now()+120000).toISOString()},
+      status:{privacyStatus:livePrivacy.value,selfDeclaredMadeForKids:audience.value==='yes'},
+      contentDetails:{enableAutoStart:true,enableAutoStop:true}
+    });
+    eventId=event.id;
+    const source=await youtube(token,'liveStreams',{part:'snippet,cdn,contentDetails'},'POST',{
+      snippet:{title:'Cric Flocks · '+liveTitle.value.trim().slice(0,70)},
+      cdn:{ingestionType:'rtmp',resolution:'720p',frameRate:'30fps'},
+      contentDetails:{isReusable:false}
+    });
+    streamId=source.id;
+    const ingestion=source.cdn?.ingestionInfo;
+    if (!eventId || !streamId || !ingestion?.rtmpsIngestionAddress || !ingestion?.streamName) throw Error('YouTube did not return a secure encoder destination.');
+    await youtube(token,'liveBroadcasts/bind',{part:'id,contentDetails',id:eventId,streamId},'POST');
+    const local=await relayCall('/start',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({endpoint:ingestion.rtmpsIngestionAddress,key:ingestion.streamName})});
+    session.id=local.session;
+    session.graphics=previewScene.match?.id === match.id && previewScene.graphics ? previewScene.graphics : seedGraphics(match);
+    configureCanvas();
+    paintBroadcast(session);
+    session.drawTimer=setInterval(()=>paintBroadcast(session),1000/30);
+    updateBroadcastMatch(session);
+    session.matchTimer=setInterval(()=>updateBroadcastMatch(session),10000);
+    session.canvasStream=liveCanvas.captureStream(30);
+    const input=new MediaStream([...session.canvasStream.getVideoTracks(),...preview.getAudioTracks()]);
+    const recorder=new MediaRecorder(input,{mimeType:mime,videoBitsPerSecond:1400000,audioBitsPerSecond:96000});
+    session.recorder=recorder;
+    session.closed=new Promise(resolve=>recorder.addEventListener('stop',()=>{session.sending.finally(resolve);},{once:true}));
+    recorder.ondataavailable=event=>{
+      if (!event.data.size) return;
+      session.queued += event.data.size;
+      if (session.queued > 6*1024*1024) {endBroadcast('The encoder could not keep up. Broadcast stopped.');return;}
+      session.sending=session.sending.then(async()=>{
+        const state=await relayCall('/media',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:event.data},session.id);
+        if (state.encoding && !session.stopping) liveStatus.textContent='Video is being sent to YouTube as '+channel.title+'. YouTube starts the broadcast once it receives the feed.';
+      }).catch(()=>{endBroadcast('Encoder connection dropped. Broadcast stopped.');}).finally(()=>{session.queued-=event.data.size;});
+    };
+    recorder.onerror=()=>endBroadcast('The browser encoder stopped.');
+    recorder.start(750);
+    session.ingestStarted=true;
+    endButton.disabled=false;
+    liveLink.href='https://www.youtube.com/watch?v='+encodeURIComponent(eventId);
+    liveLink.hidden=false;
+    liveStatus.textContent='Sending camera, microphone, and scoreboard to YouTube…';
+  } catch(error) {
+    if (!session.ingestStarted) {
+      const cleanup=[];
+      if (eventId) cleanup.push(youtube(channel.token,'liveBroadcasts',{id:eventId},'DELETE'));
+      if (streamId) cleanup.push(youtube(channel.token,'liveStreams',{id:streamId},'DELETE'));
+      await Promise.allSettled(cleanup);
+    }
+    await endBroadcast(error.message);
+  }
+};
+endButton.onclick = () => endBroadcast();
+window.addEventListener('pagehide',()=>{
+  const session=broadcast;
+  if (session?.id) fetch(relay+'/stop',{method:'POST',headers:{'X-Cric-Session':session.id},keepalive:true}).catch(()=>{});
+});
+orientation.onchange = matchField.onchange = refreshComposition;
+refreshComposition();
+loadBroadcastMatches();
