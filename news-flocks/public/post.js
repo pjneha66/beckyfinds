@@ -1,8 +1,16 @@
+import { summarizePost } from './post-summary.mjs?v=7';
+
 (() => {
   const dialog = document.querySelector('#post-dialog');
   const canvas = document.querySelector('#post-canvas');
   const status = document.querySelector('#post-status');
   const download = document.querySelector('#post-download');
+  const editor = document.querySelector('#post-editor');
+  const summary = document.querySelector('#post-summary');
+  const update = document.querySelector('#post-update');
+  let activeStory;
+  let activeImage;
+  let revision = 0;
   const ctx = canvas.getContext('2d');
   let generation = 0;
   let downloadUrl;
@@ -31,7 +39,7 @@
     });
   }
 
-  function draw(story, image) {
+  function draw(story, image, summaryText) {
     const size = 1080;
     const photoHeight = 520;
     ctx.fillStyle = '#151711';
@@ -68,7 +76,7 @@
     const summaryStart = 635 + headline.length * 55;
     ctx.fillStyle = '#e3e7d8';
     ctx.font = '32px system-ui, sans-serif';
-    lines((story.summary || story.text || '').split(/\n\s*\n/)[0], 970, Math.floor((1000 - summaryStart) / 37))
+    lines(summaryText, 970, Math.floor((1000 - summaryStart) / 37))
       .forEach((line, i) => ctx.fillText(line, 55, summaryStart + i * 37));
 
     ctx.fillStyle = '#454c3a';
@@ -100,6 +108,52 @@
     return null;
   }
 
+  async function loadSummary(story) {
+    const fallback = summarizePost(story.title, story.text || '', story.summary);
+    if (story.source !== 'The Direct') return fallback;
+    try {
+      const path = new URL(story.url).pathname;
+      const response = await fetch('./api/direct-post-summary?path=' + encodeURIComponent(path), {
+        signal: AbortSignal.timeout(6500),
+      });
+      if (!response.ok) return fallback;
+      return (await response.json()).summary || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function renderPost() {
+    const current = generation;
+    const version = ++revision;
+    download.hidden = true;
+    update.disabled = true;
+    draw(activeStory, activeImage, summary.value);
+    canvas.hidden = false;
+    canvas.toBlob(blob => {
+      if (!dialog.open || current !== generation || version !== revision) return;
+      if (!blob) {
+        status.textContent = 'Could not create the PNG. Try updating the preview.';
+        update.disabled = false;
+        return;
+      }
+      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+      downloadUrl = URL.createObjectURL(blob);
+      const slug = activeStory.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 65);
+      download.download = 'movies-flock' + (slug ? '-' + slug : '') + '.png';
+      download.href = downloadUrl;
+      download.hidden = false;
+      status.textContent = activeImage ? '1080 × 1080 PNG' : '1080 × 1080 PNG · story image unavailable';
+    }, 'image/png');
+  }
+
+  summary.addEventListener('input', () => {
+    revision++;
+    download.hidden = true;
+    update.disabled = false;
+    status.textContent = 'Update the preview to download your edited summary.';
+  });
+  update.addEventListener('click', renderPost);
   dialog.addEventListener('close', () => {
     generation++;
     if (downloadUrl) URL.revokeObjectURL(downloadUrl);
@@ -111,24 +165,16 @@
     const current = ++generation;
     download.hidden = true;
     canvas.hidden = true;
+    editor.disabled = true;
+    summary.value = '';
     status.textContent = 'Preparing your post…';
     if (!dialog.open) dialog.showModal();
-    const image = await loadImage(story.image);
+    const [image, suggestedSummary] = await Promise.all([loadImage(story.image), loadSummary(story)]);
     if (!dialog.open || current !== generation) return;
-    draw(story, image);
-    canvas.hidden = false;
-    canvas.toBlob(blob => {
-      if (!dialog.open || current !== generation) return;
-      if (!blob) {
-        status.textContent = 'Could not create the PNG. Close the preview and try again.';
-        return;
-      }
-      downloadUrl = URL.createObjectURL(blob);
-      const slug = story.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 65);
-      download.download = 'movies-flock' + (slug ? '-' + slug : '') + '.png';
-      download.href = downloadUrl;
-      download.hidden = false;
-      status.textContent = image ? '1080 × 1080 PNG' : '1080 × 1080 PNG · story image unavailable';
-    }, 'image/png');
+    activeStory = story;
+    activeImage = image;
+    summary.value = suggestedSummary;
+    editor.disabled = false;
+    renderPost();
   });
 })();

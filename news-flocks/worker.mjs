@@ -1,4 +1,5 @@
 import feeds from './feeds.json' with { type: 'json' };
+import { summarizePost } from './public/post-summary.mjs';
 
 const categories = {
   india: 'Indian Cinema',
@@ -95,6 +96,47 @@ export function parseFeed(xml, source, limit = 8, cutoff = -Infinity) {
   return stories;
 }
 
+async function directPostSummary(path) {
+  if (!/^\/article\/[a-z0-9-]{1,180}\/?$/.test(path ?? '')) {
+    return new Response(null, { status: 400 });
+  }
+
+  try {
+    const page = await fetch('https://thedirect.com' + path, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(5500),
+    });
+    if (!page.ok || !page.body) {
+      await page.body?.cancel();
+      return new Response(null, { status: 404 });
+    }
+    const reader = page.body.getReader();
+    const decoder = new TextDecoder();
+    let html = '';
+    let bytes = 0;
+    try {
+      while (bytes < 524288 && !html.includes('id="article_end"')) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        html += decoder.decode(value, { stream: true });
+      }
+    } finally {
+      await reader.cancel();
+    }
+    const article = html.match(/<div class="rich-text-block">([\s\S]*?)<div id="article_end"/i)?.[1];
+    if (!article) return new Response(null, { status: 404 });
+    const prose = article.replace(/<blockquote\b[^>]*>[\s\S]*?<\/blockquote>/gi, '');
+    const text = [...prose.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+      .map(([, paragraph]) => feedText(paragraph)).join(' ');
+    const title = feedText(tag(html, 'h1'));
+    const summary = summarizePost(title, text);
+    return Response.json({ summary }, { headers: { 'Cache-Control': 'public, max-age=600' } });
+  } catch {
+    return new Response(null, { status: 502 });
+  }
+}
+
 async function fetchFeed(source, cutoff) {
   const response = await fetch(source.url, {
     headers: { 'User-Agent': 'News Flocks RSS Reader/1.0', Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.2' },
@@ -180,6 +222,7 @@ export default {
     const url = new URL(request.url);
     if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
     if (url.pathname === '/api/post-image') return postImage(url.searchParams.get('url'));
+    if (url.pathname === '/api/direct-post-summary') return directPostSummary(url.searchParams.get('path'));
     const group = url.pathname.match(/^\/api\/news\/(india|hollywood|superheroes)$/)?.[1];
     if (!group) return new Response('Not found', { status: 404 });
 

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="The latest headlines from Indian cinema, Hollywood and superhero news in one place.">
   <title>News Flocks | BeckyFinds</title>
-  <link rel="stylesheet" href="./styles.css?v=5">
-  <script src="./post.js?v=6" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=7">
+  <script type="module" src="./post.js?v=7"></script>
   <script src="./app.js?v=5" defer></script>
 </head>
 <body>
@@ -45,6 +45,11 @@
       <form method="dialog"><button type="submit">Close</button></form>
     </div>
     <canvas id="post-canvas" width="1080" height="1080" aria-label="Square Movies Flock post preview" hidden></canvas>
+    <fieldset id="post-editor" disabled>
+      <label for="post-summary">Post summary</label>
+      <textarea id="post-summary" rows="3" maxlength="500"></textarea>
+      <button id="post-update" type="button">Update preview</button>
+    </fieldset>
     <p id="post-status" role="status"></p>
     <a id="post-download" download hidden>Download PNG</a>
   </dialog>
