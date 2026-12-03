@@ -55,14 +55,8 @@
     }
 
     ctx.fillStyle = '#dcfa87';
-    ctx.fillRect(55, 50, 290, 62);
     ctx.fillRect(0, photoHeight, size, 5);
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#151711';
-    ctx.font = '800 32px system-ui, sans-serif';
-    ctx.fillText('MOVIES FLOCK', 76, 81);
-
-    ctx.fillStyle = '#dcfa87';
     ctx.font = '700 27px system-ui, sans-serif';
     ctx.fillText(story.category, 55, 565);
 
@@ -81,7 +75,12 @@
     ctx.fillRect(55, 1006, 970, 1);
     ctx.fillStyle = '#bbc0b0';
     ctx.font = '600 23px system-ui, sans-serif';
-    ctx.fillText('Source: ' + story.source, 55, 1042, 970);
+    ctx.fillText('Source: ' + story.source, 55, 1042, 680);
+    ctx.fillStyle = '#dcfa87';
+    ctx.font = '800 27px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('MOVIES FLOCK', 1025, 1042);
+    ctx.textAlign = 'left';
   }
 
   async function loadImage(url) {
