@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Professional wrestling headlines, match results and a square social post maker.">
+  <title>Wrestling Flocks | BeckyFinds</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./post.js"></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap bar"><a class="brand" href="./"><span aria-hidden="true">WF</span> Wrestling Flocks</a><a href="#publishers">Publishers</a></div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Wrestling <em>news.</em></h1>
+      <p>The latest wrestling headlines and results from WWE, AEW, TNA, NJPW and more.</p>
+    </section>
+    <section aria-labelledby="headlines-title">
+      <div class="toolbar">
+        <div class="tabs" role="group" aria-label="Filter by category">
+          <button type="button" data-category="" aria-pressed="true">All news</button>
+          <button type="button" data-category="WWE" aria-pressed="false">WWE</button>
+          <button type="button" data-category="AEW &amp; ROH" aria-pressed="false">AEW &amp; ROH</button>
+          <button type="button" data-category="TNA" aria-pressed="false">TNA</button>
+          <button type="button" data-category="NJPW" aria-pressed="false">NJPW</button>
+          <button type="button" data-category="Other" aria-pressed="false">Other</button>
+        </div>
+        <label class="search"><span>Search headlines</span><input type="search" id="search" placeholder="Title or publisher"></label>
+      </div>
+      <div class="section-heading">
+        <h2 id="headlines-title">Latest headlines</h2>
+        <label>Publisher <select id="source"><option value="">All publishers</option></select></label>
+      </div>
+      <p id="status" role="status">Loading headlines…</p>
+      <button type="button" id="retry" hidden>Retry feeds</button>
+      <div class="stories" id="stories"></div>
+      <button type="button" id="more" hidden>Load more headlines</button>
+    </section>
+    <details id="publishers"><summary>Publishers and feed status</summary><ul id="publisher-list"></ul></details>
+  </main>
+  <dialog id="post-dialog" aria-labelledby="post-title">
+    <div class="post-heading">
+      <h2 id="post-title">Create a Wrestling Flocks post</h2>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+    <canvas id="post-canvas" width="1080" height="1080" aria-label="Square Wrestling Flocks post preview" hidden></canvas>
+    <fieldset id="post-editor" disabled>
+      <label for="post-summary">Post summary</label>
+      <textarea id="post-summary" rows="3" maxlength="500"></textarea>
+      <label for="post-keyword">Word or phrase to include</label>
+      <div class="keyword-controls">
+        <input type="text" id="post-keyword" maxlength="48" placeholder="e.g. WrestleMania">
+        <button id="post-regenerate" type="button">Ask AI</button>
+      </div>
+      <button id="post-update" type="button">Update preview</button>
+    </fieldset>
+    <p id="post-status" role="status"></p>
+    <a id="post-download" download hidden>Download PNG</a>
+  </dialog>
+  <footer class="wrap">Wrestling Flocks by BeckyFinds · RSS stories from the past 72 hours.</footer>
+</body>
+</html>
