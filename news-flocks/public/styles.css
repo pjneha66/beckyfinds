@@ -46,7 +46,7 @@ select { appearance: none; padding-right: 2rem; background: linear-gradient(45de
 .story div { padding: 1rem; }
 .story small { font-size: .875rem; color: var(--accent); }
 .story h3 { margin-top: .5rem; font-size: 1.18rem; line-height: 1.35; }
-.story-excerpt { margin: .65rem 0 0; line-height: 1.55; color: var(--muted); }
+.story-text { white-space: pre-line; overflow-wrap: anywhere; margin: .65rem 0 0; line-height: 1.55; color: var(--muted); }
 .story time { display: block; color: var(--muted); font-size: .875rem; margin-top: .7rem; }
 #more, #retry { margin-block: 1rem; }
 details, footer { margin-top: 2rem; padding-block: 1rem; border-top: 1px solid var(--line); color: var(--muted); }

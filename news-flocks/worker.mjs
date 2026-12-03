@@ -41,6 +41,17 @@ function feedText(value) {
   return decode(decode(value).replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 }
 
+function storyText(body) {
+  return ['content:encoded', 'content', 'description', 'summary']
+    .map(name => decode(tag(body, name))
+      .replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi, '')
+      .replace(/<\/?(?:p|div|li|h[1-6]|br|blockquote)\b[^>]*>/gi, '\n')
+      .replace(/<[^>]*>/g, '')
+      .split('\n').map(line => decode(line).replace(/\s+/g, ' ').trim())
+      .filter(Boolean).join('\n\n'))
+    .reduce((longest, text) => text.length > longest.length ? text : longest, '');
+}
+
 export function parseFeed(xml, source, limit = 8, cutoff = -Infinity) {
   const stories = [];
   for (const [, , body] of xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
@@ -60,13 +71,10 @@ export function parseFeed(xml, source, limit = 8, cutoff = -Infinity) {
     const image = httpUrl(attribute(imageTag, 'url'), source.url);
     const date = Date.parse(decode(tag(body, 'pubDate') || tag(body, 'published') || tag(body, 'updated') || tag(body, 'dc:date')));
     if (cutoff !== -Infinity && (!Number.isFinite(date) || date <= cutoff)) continue;
-    const summary = feedText(tag(body, 'description') || tag(body, 'summary') || tag(body, 'content:encoded') || tag(body, 'content'));
-    const words = summary.split(' ');
-    const excerpt = words.slice(0, 25).join(' ').slice(0, 350);
     stories.push({
       title: title.slice(0, 350),
       url: url.href,
-      summary: excerpt + (excerpt.length < summary.length ? '…' : ''),
+      text: storyText(body),
       image: image?.protocol === 'https:' ? image.href : null,
       published: Number.isFinite(date) ? new Date(date).toISOString() : null,
       source: source.name,
@@ -116,7 +124,7 @@ export default {
     if (!group) return new Response('Not found', { status: 404 });
 
     const cache = globalThis.caches?.default;
-    const cacheKey = new Request(url.origin + url.pathname + '?format=2');
+    const cacheKey = new Request(url.origin + url.pathname + '?format=4');
     const cached = await cache?.match(cacheKey);
     if (cached) return cached;
 

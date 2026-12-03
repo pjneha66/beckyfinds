@@ -12,6 +12,7 @@ const pages = new Map();
 let category = '';
 let visible = 24;
 let expiryTimer;
+const pinnedPublisher = 'The Direct';
 const retentionMs = 72 * 60 * 60 * 1000;
 
 function article(story) {
@@ -27,14 +28,14 @@ function article(story) {
     card.append(image);
   }
   const content = card.appendChild(document.createElement('div'));
-  content.appendChild(document.createElement('small')).textContent = story.source + ' · ' + story.category;
+  content.appendChild(document.createElement('small')).textContent = story.source + ' · ' + story.category + (story.source === pinnedPublisher ? ' · Pinned' : '');
   const headline = content.appendChild(document.createElement('h3'));
   headline.tabIndex = -1;
   headline.textContent = story.title;
-  if (story.summary) {
-    const excerpt = content.appendChild(document.createElement('p'));
-    excerpt.className = 'story-excerpt';
-    excerpt.textContent = story.summary;
+  if (story.text) {
+    const body = content.appendChild(document.createElement('p'));
+    body.className = 'story-text';
+    body.textContent = story.text;
   }
   if (story.published) {
     const time = content.appendChild(document.createElement('time'));
@@ -66,7 +67,10 @@ function render() {
   const nextExpiry = Math.min(...items.map(item => Date.parse(item.published) + retentionMs));
   if (Number.isFinite(nextExpiry)) expiryTimer = setTimeout(render, Math.max(0, nextExpiry - Date.now()));
 
-  items.sort((a, b) => (b.published ?? '').localeCompare(a.published ?? ''));
+  items.sort((a, b) =>
+    Number(b.source === pinnedPublisher) - Number(a.source === pinnedPublisher) ||
+    b.published.localeCompare(a.published)
+  );
   const filtered = items.filter(item =>
     (!source.value || item.source === source.value) &&
     (item.title + ' ' + item.source).toLocaleLowerCase().includes(query)
@@ -102,7 +106,7 @@ async function loadFeeds(retryOnly = false) {
 
   await Promise.all(entries.map(async ([id, name]) => {
     try {
-      const response = await fetch('./api/news/' + id + '?v=3');
+      const response = await fetch('./api/news/' + id + '?v=4');
       const page = await response.json();
       if (!Array.isArray(page.items)) throw new Error('Invalid feed response');
       pages.set(id, { ...page, category: name, error: !response.ok });
