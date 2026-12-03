@@ -19,27 +19,53 @@ function articleOverview(story) {
   const reader = document.createElement('details');
   reader.className = 'article-overview';
   reader.appendChild(document.createElement('summary')).textContent = 'Read article overview';
+  const form = reader.appendChild(document.createElement('form'));
+  form.className = 'keyword-controls overview-keyword';
+  const label = form.appendChild(document.createElement('label'));
+  label.textContent = 'Word or phrase to include';
+  const keyword = label.appendChild(document.createElement('input'));
+  keyword.type = 'text';
+  keyword.maxLength = 48;
+  keyword.required = true;
+  const submit = form.appendChild(document.createElement('button'));
+  submit.type = 'submit';
+  submit.textContent = 'Ask AI';
+  const note = reader.appendChild(document.createElement('p'));
+  note.setAttribute('role', 'status');
   const text = reader.appendChild(document.createElement('p'));
-  text.setAttribute('role', 'status');
   let loading = false;
   let loaded = false;
-  reader.addEventListener('toggle', async () => {
-    if (!reader.open || loading || loaded) return;
+
+  async function loadOverview(word = '') {
+    if (loading) return;
     loading = true;
-    text.textContent = 'Loading overview…';
+    submit.disabled = true;
+    note.textContent = word ? 'Generating an overview with your wording…' : 'Loading overview…';
     try {
       const query = new URLSearchParams({ group: 'superheroes', article: story.url, view: 'overview' });
+      if (word) query.set('keyword', word);
       const response = await fetch('./api/post-summary?' + query, { signal: AbortSignal.timeout(20000) });
-      if (!response.ok) throw new Error('Overview unavailable');
-      const { summary } = await response.json();
-      if (typeof summary !== 'string' || !summary) throw new Error('Overview unavailable');
-      text.textContent = summary;
+      const result = await response.json();
+      if (!response.ok || !result.summary) throw new Error(result.error || 'The overview is unavailable.');
+      text.textContent = result.summary;
+      note.textContent = '';
       loaded = true;
-    } catch {
-      text.textContent = 'The overview is unavailable. Close and reopen it to retry.';
+    } catch (error) {
+      note.textContent = error instanceof SyntaxError ? 'The overview is unavailable. Try again.' :
+        error.message || 'The overview is unavailable. Try again.';
     } finally {
       loading = false;
+      submit.disabled = false;
     }
+  }
+
+  reader.addEventListener('toggle', () => {
+    if (reader.open && !loaded) loadOverview();
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const word = keyword.value.trim();
+    if (word) loadOverview(word);
   });
   return reader;
 }

@@ -7,6 +7,8 @@ import { summarizePost } from './post-summary.mjs?v=7';
   const download = document.querySelector('#post-download');
   const editor = document.querySelector('#post-editor');
   const summary = document.querySelector('#post-summary');
+  const keywordInput = document.querySelector('#post-keyword');
+  const regenerate = document.querySelector('#post-regenerate');
   const update = document.querySelector('#post-update');
   let activeStory;
   let activeImage;
@@ -108,15 +110,18 @@ import { summarizePost } from './post-summary.mjs?v=7';
     return null;
   }
 
-  async function loadSummary(story) {
+  async function loadSummary(story, keyword = '') {
     const fallback = summarizePost(story.title, story.text || '', story.summary);
     const groups = { 'Indian Cinema': 'india', Hollywood: 'hollywood', Superheroes: 'superheroes' };
     try {
       const query = new URLSearchParams({ v: '2', group: groups[story.category], article: story.url });
+      if (keyword) query.set('keyword', keyword);
       const response = await fetch('./api/post-summary?' + query, { signal: AbortSignal.timeout(15000) });
-      if (!response.ok) return fallback;
-      return (await response.json()).summary || fallback;
-    } catch {
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Could not generate a summary right now.');
+      return result.summary || fallback;
+    } catch (error) {
+      if (keyword) throw error;
       return fallback;
     }
   }
@@ -152,6 +157,29 @@ import { summarizePost } from './post-summary.mjs?v=7';
     status.textContent = 'Update the preview to download your edited summary.';
   });
   update.addEventListener('click', renderPost);
+  regenerate.addEventListener('click', async () => {
+    const keyword = keywordInput.value.trim();
+    if (!keyword) {
+      keywordInput.focus();
+      return;
+    }
+    const current = generation;
+    editor.disabled = true;
+    download.hidden = true;
+    status.textContent = 'Generating a summary with your wording…';
+    try {
+      const result = await loadSummary(activeStory, keyword);
+      if (!dialog.open || current !== generation) return;
+      summary.value = result;
+      renderPost();
+    } catch (error) {
+      if (!dialog.open || current !== generation) return;
+      download.hidden = !update.disabled || !downloadUrl;
+      status.textContent = error.message || 'Could not generate a summary right now.';
+    } finally {
+      if (dialog.open && current === generation) editor.disabled = false;
+    }
+  });
   dialog.addEventListener('close', () => {
     generation++;
     if (downloadUrl) URL.revokeObjectURL(downloadUrl);
@@ -165,6 +193,7 @@ import { summarizePost } from './post-summary.mjs?v=7';
     canvas.hidden = true;
     editor.disabled = true;
     summary.value = '';
+    keywordInput.value = '';
     status.textContent = 'Preparing your post…';
     if (!dialog.open) dialog.showModal();
     const [image, suggestedSummary] = await Promise.all([loadImage(story.image), loadSummary(story)]);

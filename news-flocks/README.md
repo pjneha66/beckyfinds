@@ -6,7 +6,7 @@ Use **Read article overview** on The Direct stories for a longer, AI-written acc
 
 ## Create a post
 
-Use **Create post** on a story to preview and download a 1080 × 1080 Movies Flock PNG with its RSS headline, summary, image and publisher attribution. The summary can be edited before export. Workers AI drafts a summary from the RSS article text or the public article for The Direct. The editor falls back to a sentence from the story if inference is unavailable. Stories without a usable image use a branded background.
+Use **Create post** on a story to preview and download a 1080 × 1080 Movies Flock PNG with its RSS headline, summary, image and publisher attribution. Enter a word or phrase and choose **Ask AI** to request specific wording in a post summary or article overview. The post summary can also be edited before export. Workers AI drafts a summary from the RSS article text or the public article for The Direct. The editor falls back to a sentence from the story if inference is unavailable. Stories without a usable image use a branded background.
 
 ## Run locally
 

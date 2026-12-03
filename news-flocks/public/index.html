@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="The latest headlines from Indian cinema, Hollywood and superhero news in one place.">
   <title>News Flocks | BeckyFinds</title>
-  <link rel="stylesheet" href="./styles.css?v=10">
-  <script type="module" src="./post.js?v=9"></script>
-  <script src="./app.js?v=10" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=11">
+  <script type="module" src="./post.js?v=11"></script>
+  <script src="./app.js?v=11" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -48,6 +48,11 @@
     <fieldset id="post-editor" disabled>
       <label for="post-summary">Post summary</label>
       <textarea id="post-summary" rows="3" maxlength="500"></textarea>
+      <label for="post-keyword">Word or phrase to include</label>
+      <div class="keyword-controls">
+        <input type="text" id="post-keyword" maxlength="48" placeholder="e.g. Doctor Doom">
+        <button id="post-regenerate" type="button">Ask AI</button>
+      </div>
       <button id="post-update" type="button">Update preview</button>
     </fieldset>
     <p id="post-status" role="status"></p>

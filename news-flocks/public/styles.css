@@ -79,3 +79,9 @@ summary { cursor: pointer; color: var(--text); }
 .article-overview { margin: .85rem 0 0; padding: .7rem 0 0; }
 .article-overview summary { color: var(--accent); font-weight: 650; }
 .article-overview p { white-space: pre-line; line-height: 1.55; margin: .65rem 0 0; }
+
+.keyword-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+.keyword-controls > input, .keyword-controls label { flex: 1 1 12rem; min-width: 0; }
+.keyword-controls label > input { width: 100%; margin-top: .35rem; }
+.overview-keyword { margin-top: .75rem; }
+.article-overview p:empty { display: none; }
