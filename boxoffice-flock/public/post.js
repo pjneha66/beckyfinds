@@ -55,6 +55,28 @@ export function articlePostData(article, film) {
   }
 }
 
+const amountUnits = { k: 1e3, thousand: 1e3, l: 1e5, lakh: 1e5, lakhs: 1e5,
+  m: 1e6, million: 1e6, cr: 1e7, crore: 1e7, crores: 1e7, b: 1e9, billion: 1e9 }
+
+export function amountInWords(amount) {
+  const match = amount.trim().match(/^([₹$£€])\s*([\d,]+(?:\.\d+)?)\s*([a-z]+)?\*?$/i)
+  if (!match) return ''
+  const [, currency, number, suffix] = match
+  const unit = suffix ? amountUnits[suffix.toLowerCase()] : 1
+  const value = Number(number.replace(/,/g, '')) * unit
+  if (!Number.isFinite(value)) return ''
+  const scales = currency === '₹'
+    ? [[1e7, 'crore'], [1e5, 'lakh'], [1e3, 'thousand']]
+    : [[1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand']]
+  const scale = scales.find(([size]) => value >= size)
+  if (!scale) {
+    const name = { '₹': 'rupee', '$': 'dollar', '£': 'pound', '€': 'euro' }[currency]
+    return new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(value) + ' ' + name + (value === 1 ? '' : 's')
+  }
+  const [size, word] = scale
+  return currency + new Intl.NumberFormat('en', { maximumFractionDigits: 8 }).format(value / size) + ' ' + word
+}
+
 function fit(context, text, x, y, width, size, weight = 700) {
   do {
     context.font = weight + ' ' + size + 'px sans-serif'
@@ -121,7 +143,12 @@ function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
     }
     ctx.fillStyle = '#c7f783'
     ctx.textAlign = 'right'
-    fit(ctx, amount, 1016, top + 75, 475, 64, 800)
+    fit(ctx, amount, 1016, top + 71, 475, 64, 800)
+    const words = amountInWords(amount)
+    if (words) {
+      ctx.fillStyle = '#a7b4a6'
+      fit(ctx, words, 1016, top + 116, 475, 35, 600)
+    }
     ctx.textAlign = 'left'
   })
 }
