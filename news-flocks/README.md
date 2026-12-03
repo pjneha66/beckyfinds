@@ -4,7 +4,7 @@ A standalone news reader for Indian cinema, Hollywood and superheroes. The Cloud
 
 ## Create a post
 
-Use **Create post** on a story to preview and download a 1080 × 1080 Movies Flock PNG with its RSS headline, summary, image and publisher attribution. The summary can be edited before export. News Flocks selects a sentence from the RSS story text, and can use the public article to find a more specific takeaway for The Direct. Stories without a usable image use a branded background.
+Use **Create post** on a story to preview and download a 1080 × 1080 Movies Flock PNG with its RSS headline, summary, image and publisher attribution. The summary can be edited before export. Workers AI drafts a summary from the RSS article text or the public article for The Direct. The editor falls back to a sentence from the story if inference is unavailable. Stories without a usable image use a branded background.
 
 ## Run locally
 

@@ -110,12 +110,10 @@ import { summarizePost } from './post-summary.mjs?v=7';
 
   async function loadSummary(story) {
     const fallback = summarizePost(story.title, story.text || '', story.summary);
-    if (story.source !== 'The Direct') return fallback;
+    const groups = { 'Indian Cinema': 'india', Hollywood: 'hollywood', Superheroes: 'superheroes' };
     try {
-      const path = new URL(story.url).pathname;
-      const response = await fetch('./api/direct-post-summary?path=' + encodeURIComponent(path), {
-        signal: AbortSignal.timeout(6500),
-      });
+      const query = new URLSearchParams({ group: groups[story.category], article: story.url });
+      const response = await fetch('./api/post-summary?' + query, { signal: AbortSignal.timeout(15000) });
       if (!response.ok) return fallback;
       return (await response.json()).summary || fallback;
     } catch {
