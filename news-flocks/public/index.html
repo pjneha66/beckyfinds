@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="The latest headlines from Indian cinema, Hollywood and superhero news in one place.">
   <title>News Flocks | BeckyFinds</title>
-  <link rel="stylesheet" href="./styles.css?v=4">
-  <script src="./app.js?v=4" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=5">
+  <script src="./post.js?v=5" defer></script>
+  <script src="./app.js?v=5" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -38,6 +39,15 @@
     </section>
     <details id="publishers"><summary>Publishers and feed status</summary><ul id="publisher-list"></ul></details>
   </main>
+  <dialog id="post-dialog" aria-labelledby="post-title">
+    <div class="post-heading">
+      <h2 id="post-title">Create a Movies Flock post</h2>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+    <canvas id="post-canvas" width="1080" height="1080" aria-label="Square Movies Flock post preview" hidden></canvas>
+    <p id="post-status" role="status"></p>
+    <a id="post-download" download hidden>Download PNG</a>
+  </dialog>
   <footer class="wrap">News Flocks by BeckyFinds · RSS stories from the past 72 hours.</footer>
 </body>
 </html>

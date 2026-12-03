@@ -53,3 +53,20 @@ details, footer { margin-top: 2rem; padding-block: 1rem; border-top: 1px solid v
 summary { cursor: pointer; color: var(--text); }
 #publisher-list { columns: 3 13rem; padding-inline-start: 1.3rem; }
 #publisher-list li { break-inside: avoid; padding-block: .2rem; }
+
+.create-post { margin-top: .8rem; }
+#post-dialog {
+  width: min(650px, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  padding: 1rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+#post-dialog::backdrop { background: #000b; }
+.post-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .8rem; }
+.post-heading h2 { font-size: 1.2rem; }
+#post-canvas { display: block; width: 100%; max-height: 63vh; object-fit: contain; }
+#post-status { color: var(--muted); font-size: .875rem; }
+#post-download { display: inline-block; background: var(--accent); color: var(--page); padding: .65rem .8rem; border-radius: 6px; font-weight: 700; text-decoration: none; }

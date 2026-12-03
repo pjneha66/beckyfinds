@@ -6,6 +6,16 @@ const categories = {
   superheroes: 'Superheroes',
 };
 
+const postImageHosts = new Set([
+  'images.thedirect.com', 'static0.colliderimages.com', 'static0.srcdn.com',
+  'static0.moviewebimages.com', 'static0.cbrimages.com', 'static.toiimg.com',
+  'images.news18.com', 'th-i.thgim.com', 'c.ndtvimg.com', 'images.indianexpress.com',
+  'www.bollywoodhungama.com', 'cdn.mos.cms.futurecdn.net', 'variety.com', 'deadline.com',
+  'cdn.theplaylist.net', 'www.joblo.com', 'www.slashfilm.com', 'comicbookmovie.com',
+]);
+const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']);
+const maxImageSize = 8 * 1024 * 1024;
+
 const retentionMs = 72 * 60 * 60 * 1000;
 
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -75,6 +85,7 @@ export function parseFeed(xml, source, limit = 8, cutoff = -Infinity) {
       title: title.slice(0, 350),
       url: url.href,
       text: storyText(body),
+      summary: feedText(tag(body, 'description') || tag(body, 'summary')),
       image: image?.protocol === 'https:' ? image.href : null,
       published: Number.isFinite(date) ? new Date(date).toISOString() : null,
       source: source.name,
@@ -116,15 +127,51 @@ async function fetchFeed(source, cutoff) {
   return items;
 }
 
+async function postImage(value) {
+  const image = httpUrl(value);
+  if (!image || image.protocol !== 'https:' || image.port || !postImageHosts.has(image.hostname)) {
+    return new Response(null, { status: 400 });
+  }
+
+  try {
+    const upstream = await fetch(image, {
+      redirect: 'error',
+      headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif' },
+      signal: AbortSignal.timeout(7500),
+    });
+    const type = upstream.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
+    const length = Number(upstream.headers.get('Content-Length'));
+    if (!upstream.ok || !upstream.body || !imageTypes.has(type) || length > maxImageSize) {
+      await upstream.body?.cancel();
+      return new Response(null, { status: 404 });
+    }
+
+    let bytes = 0;
+    const imageStream = upstream.body.pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        bytes += chunk.byteLength;
+        if (bytes > maxImageSize) controller.error(new Error('Image exceeds size limit'));
+        else controller.enqueue(chunk);
+      },
+    }));
+    return new Response(imageStream, {
+      headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' },
+    });
+  } catch {
+    return new Response(null, { status: 502 });
+  }
+}
+
 export default {
   async fetch(request, _env, ctx) {
     const url = new URL(request.url);
     if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+    if (url.pathname === '/api/post-image') return postImage(url.searchParams.get('url'));
     const group = url.pathname.match(/^\/api\/news\/(india|hollywood|superheroes)$/)?.[1];
     if (!group) return new Response('Not found', { status: 404 });
 
     const cache = globalThis.caches?.default;
-    const cacheKey = new Request(url.origin + url.pathname + '?format=4');
+    const cacheKey = new Request(url.origin + url.pathname + '?format=5');
     const cached = await cache?.match(cacheKey);
     if (cached) return cached;
 

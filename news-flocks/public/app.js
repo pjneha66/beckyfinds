@@ -42,6 +42,13 @@ function article(story) {
     time.dateTime = story.published;
     time.textContent = dateFormat.format(new Date(story.published));
   }
+  const create = content.appendChild(document.createElement('button'));
+  create.type = 'button';
+  create.className = 'create-post';
+  create.textContent = 'Create post';
+  create.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('movies-flock-post', { detail: story }));
+  });
   return card;
 }
 
@@ -106,7 +113,7 @@ async function loadFeeds(retryOnly = false) {
 
   await Promise.all(entries.map(async ([id, name]) => {
     try {
-      const response = await fetch('./api/news/' + id + '?v=4');
+      const response = await fetch('./api/news/' + id + '?v=5');
       const page = await response.json();
       if (!Array.isArray(page.items)) throw new Error('Invalid feed response');
       pages.set(id, { ...page, category: name, error: !response.ok });
