@@ -4,20 +4,33 @@ export function postData(film) {
   const unit = metric.match(/\(([₹$£])\s*(Cr|M|L|B)?\)/i)
   if (!unit) return null
 
+  const country = /^India\b/i.test(metric) ? 'India'
+    : /^US\b/i.test(metric) ? 'United States'
+    : /^UK\b/i.test(metric) ? 'United Kingdom' : ''
+  const format = amount => unit[1] + amount + (unit[2] || '')
+  const amountFrom = text => text?.match(/^\d[\d,]*(?:\.\d+)?/)?.[0]
+  let totalCents = 0
   const days = daily.rows.flatMap(([day, date, collection]) => {
     const label = day?.text.match(/^(Day\s+\d+|Premiere\b)/i)?.[0]
-    const value = collection?.text.match(/^[\d,.]+/)?.[0]
-    return label && date?.text && value
-      ? [{ label, date: date.text, net: unit[1] + value + (unit[2] || '') }]
-      : []
+    const amount = amountFrom(collection?.text)
+    if (!label || !date?.text || !amount) return []
+    totalCents += Math.round(Number(amount.replace(/,/g, '')) * 100)
+    return [{ label, date: date.text, net: format(amount), total: format((totalCents / 100).toFixed(2)) }]
   })
   if (!days.length) return null
+
+  const official = daily.rows.find(row => /^Running Total\b/i.test(row[0]?.text || ''))
+  const lastDay = official?.[0].text.match(/(?:–|-|—)D(\d+)\)/i)?.[1]
+  const officialAmount = amountFrom(official?.[official[0].span === 2 ? 1 : 2]?.text)
+  const match = days.find(day => day.label === 'Day ' + lastDay)
+  if (match && officialAmount) match.total = format(officialAmount)
 
   const worldwide = film.tables.flatMap(table => table.rows)
     .find(row => /^(?:🌍\s*)?Worldwide Gross\*?$/i.test(row[0]?.text || ''))?.[1]?.text
   return {
     days,
-    domesticLabel: /net/i.test(metric) ? 'Domestic net' : 'Domestic gross',
+    country,
+    domesticMetric: /net/i.test(metric) ? 'net' : 'gross',
     worldwide: worldwide && /\d/.test(worldwide) ? worldwide : ''
   }
 }
@@ -30,7 +43,7 @@ function fit(context, text, x, y, width, size, weight = 700) {
   context.fillText(text, x, y, width)
 }
 
-function paint(canvas, film, day, domesticLabel, worldwide, worldwideNote, poster) {
+function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.fillStyle = '#101412'
@@ -40,13 +53,13 @@ function paint(canvas, film, day, domesticLabel, worldwide, worldwideNote, poste
   fit(ctx, 'Movies Flock', 64, 105, 950, 50, 800)
 
   if (poster?.complete && poster.naturalWidth) {
-    const height = 420
-    const width = 280
+    const height = 360
+    const width = 240
     const scale = Math.max(width / poster.naturalWidth, height / poster.naturalHeight)
     const sourceWidth = width / scale
     const sourceHeight = height / scale
     ctx.drawImage(poster, (poster.naturalWidth - sourceWidth) / 2, (poster.naturalHeight - sourceHeight) / 2,
-      sourceWidth, sourceHeight, 734, 166, width, height)
+      sourceWidth, sourceHeight, 776, 152, width, height)
   }
 
   const titleWidth = poster?.naturalWidth ? 620 : 950
@@ -66,23 +79,31 @@ function paint(canvas, film, day, domesticLabel, worldwide, worldwideNote, poste
   if (line) lines.push(line)
 
   ctx.fillStyle = '#f1f5ec'
-  lines.forEach((text, index) => fit(ctx, text, 64, 267 + index * 90, titleWidth, 76, 800))
+  lines.forEach((text, index) => fit(ctx, text, 64, 240 + index * 78, titleWidth, 76, 800))
   ctx.fillStyle = '#a7b4a6'
-  fit(ctx, day.label + ' · ' + day.date, 64, 560, titleWidth, 38)
+  fit(ctx, day.label + ' · ' + day.date, 64, 490, titleWidth, 38)
 
-  ctx.fillStyle = '#303a32'
-  ctx.fillRect(64, 650, 952, 2)
-  ctx.fillRect(538, 716, 2, 244)
-  ctx.fillStyle = '#a7b4a6'
-  fit(ctx, domesticLabel, 64, 752, 440, 40)
-  fit(ctx, 'Worldwide gross', 574, 752, 440, 40)
-  ctx.fillStyle = '#c7f783'
-  fit(ctx, day.net, 64, 865, 440, 82)
-  fit(ctx, worldwide || 'Unavailable', 574, 865, 440, 82)
-  if (worldwideNote) {
-    ctx.fillStyle = '#a7b4a6'
-    fit(ctx, worldwideNote, 574, 940, 440, 32, 500)
-  }
+  const country = data.country || 'Domestic'
+  const rows = [
+    [country + ' · ' + day.label + ' ' + data.domesticMetric, day.net],
+    [country + ' · Total ' + data.domesticMetric, day.total, 'Through ' + day.label.toLowerCase()],
+    ['Worldwide gross', worldwide || 'Unavailable', worldwideNote]
+  ]
+  rows.forEach(([label, amount, note], index) => {
+    const top = 560 + index * 155
+    ctx.fillStyle = '#303a32'
+    ctx.fillRect(64, top, 952, 2)
+    ctx.fillStyle = '#f1f5ec'
+    fit(ctx, label, 64, top + 64, 460, 39)
+    if (note) {
+      ctx.fillStyle = '#a7b4a6'
+      fit(ctx, note, 64, top + 109, 460, 30, 500)
+    }
+    ctx.fillStyle = '#c7f783'
+    ctx.textAlign = 'right'
+    fit(ctx, amount, 1016, top + 75, 475, 64, 800)
+    ctx.textAlign = 'left'
+  })
 }
 
 export function createPost(film, element) {
@@ -104,7 +125,7 @@ export function createPost(film, element) {
   override.type = 'text'
   override.maxLength = 24
   override.placeholder = 'e.g. ₹125.50Cr'
-  const overrideLabel = element('label', 'Worldwide gross for that day (optional)')
+  const overrideLabel = element('label', 'Worldwide gross through that day (optional)')
   overrideLabel.append(override)
   const canvas = element('canvas', 'Square Movies Flock post preview')
   canvas.width = canvas.height = 1080
@@ -123,7 +144,7 @@ export function createPost(film, element) {
     const reported = reports.get(select.value)
     const worldwide = amount || reported || data.worldwide
     const note = amount ? 'Entered figure' : reported ? 'Reported through selected day' : worldwide ? 'Latest reported total' : ''
-    paint(canvas, film.title, day, data.domesticLabel, worldwide, note, poster)
+    paint(canvas, film.title, day, data, worldwide, note, poster)
   }
 
   async function loadDayReport() {

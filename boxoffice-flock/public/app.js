@@ -1,4 +1,4 @@
-import { createPost } from './post.js?v=1'
+import { createPost } from './post.js?v=2'
 
 const content = document.querySelector('#content')
 const status = document.querySelector('#status')
