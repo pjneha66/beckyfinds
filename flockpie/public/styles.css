@@ -112,3 +112,9 @@ textarea { width: 100%; resize: vertical; }
   .tasting { grid-template-columns: 1fr; }
   .detail-grid { grid-template-columns: 90px minmax(0,1fr); gap: .7rem; }
 }
+
+.detail-audience > div { display: grid; grid-template-columns: 160px minmax(0, 260px); gap: 1rem; align-items: center; }
+@media (max-width: 420px) {
+  .detail-audience > div { grid-template-columns: 104px minmax(0, 1fr); gap: .65rem; }
+  .detail-audience .pie { --chart-size: 88px; }
+}

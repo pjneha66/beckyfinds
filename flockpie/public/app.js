@@ -52,10 +52,13 @@ async function api(path, options = {}) {
   return value;
 }
 
-function tastePath(item) { return './api/taste/' + item.id; }
+function tastePath(item) { return './api/taste/' + encodeURIComponent(item.id); }
+function titlePath(item) { return './api/title/' + item.type + '/' + encodeURIComponent(item.id); }
 function tasteHeaders() { return { 'X-Flockpie-Key': voter }; }
 
-function showPie(target, counts) {
+const audienceLabels = { essential: 'Perfection', worth: 'Go for it', mixed: 'Timepass', pass: 'Skip' };
+
+function showPie(target, counts, audience = false) {
   const total = verdicts.reduce((sum, verdict) => sum + (counts?.[verdict.id] || 0), 0);
   const wrap = node('div', '', 'pie-wrap');
   const pie = node('div', '', 'pie');
@@ -73,7 +76,7 @@ function showPie(target, counts) {
     const row = node('li');
     const swatch = node('span', '', 'swatch');
     swatch.style.background = verdict.color;
-    row.append(swatch, node('span', verdict.name), node('strong', total ? Math.round(fraction * 100) + '%' : '—'));
+    row.append(swatch, node('span', audience ? audienceLabels[verdict.id] : verdict.name), node('strong', total ? Math.round(fraction * 100) + '%' : '—'));
     legend.append(row);
   }
   pie.style.background = arcs.length > 1 ? 'conic-gradient(' + arcs.join(', ') + ')' :
@@ -150,8 +153,8 @@ function renderShelves() {
   }
   byId('browse-title').textContent = 'Discover';
   if (!catalog) return;
-  if (filter === 'all' || filter === 'india' || filter === 'movie') shelf('Indian cinema', catalog.india);
-  if (filter === 'all' || filter === 'movie') shelf('Films worth exploring', catalog.cinema);
+  if (filter === 'all' || filter === 'trending' || filter === 'movie') shelf('Trending films', catalog.trending);
+  if (filter === 'all' || filter === 'movie') shelf('Top audience picks', catalog.cinema);
   if (filter === 'all' || filter === 'series') shelf('Series', catalog.television);
 }
 
@@ -171,12 +174,11 @@ function showReviews(list, reviews) {
 
 async function heroTaste(item) {
   const current = ++heroTasteVersion;
+  showPie(byId('hero-pie'), item.audienceCounts, true);
   try {
-    const { counts } = await api(tastePath(item));
-    if (current === heroTasteVersion) showPie(byId('hero-pie'), counts);
-  } catch {
-    if (current === heroTasteVersion) showPie(byId('hero-pie'), null);
-  }
+    const { item: detail } = await api(titlePath(item));
+    if (current === heroTasteVersion && detail) showPie(byId('hero-pie'), detail.audienceCounts, true);
+  } catch { /* Keep the catalog snapshot. */ }
 }
 
 async function openTitle(item) {
@@ -205,8 +207,15 @@ async function openTitle(item) {
   }
   showMetadata(item);
 
+  const audience = node('section', '', 'taste-section detail-audience');
+  const audienceChart = node('div');
+  audience.append(node('h3', 'Audience pie'), audienceChart);
+  if (item.audienceCounts) showPie(audienceChart, item.audienceCounts, true);
+  else audienceChart.append(node('p', 'Loading audience verdicts…'));
+  target.append(audience);
+
   const taste = node('section', '', 'taste-section');
-  taste.append(node('h3', 'The audience pie'));
+  taste.append(node('h3', 'FlockPie community'));
   const tasting = node('div', '', 'tasting');
   const chart = node('div');
   chart.append(node('p', 'Loading votes…'));
@@ -263,10 +272,6 @@ async function openTitle(item) {
         headers: { ...tasteHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.fromEntries(values)),
       });
-      if (catalog?.featured.id === item.id) {
-        heroTasteVersion++;
-        showPie(byId('hero-pie'), data.counts);
-      }
       if (current !== detailVersion) return;
       populate(data);
       note.textContent = 'Your verdict is saved.';
@@ -277,11 +282,14 @@ async function openTitle(item) {
     }
   });
 
-  api('./api/title/' + item.type + '/' + item.id).then(response => {
+  api(titlePath(item)).then(response => {
     if (!response.item || current !== detailVersion) return;
     fullItem = response.item;
     showMetadata(fullItem);
-  }).catch(() => {});
+    showPie(audienceChart, fullItem.audienceCounts, true);
+  }).catch(() => {
+    if (current === detailVersion && !item.audienceCounts) showPie(audienceChart, null, true);
+  });
   try {
     const data = await api(tastePath(item), { headers: tasteHeaders() });
     if (current !== detailVersion) return;
@@ -346,6 +354,10 @@ try {
   syncSave(featured, saveControl);
   heroTaste(featured);
   renderShelves();
+  api('./api/catalog').then(shelves => {
+    catalog = { ...catalog, ...shelves };
+    if (view === 'discover') renderShelves();
+  }).catch(() => {});
 } catch {
   byId('browse-status').textContent = 'The featured catalog could not load. Search for a title above.';
 }

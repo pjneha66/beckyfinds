@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./app.js" defer type="module"></script>
+  <link rel="stylesheet" href="./styles.css?v=2">
+  <script src="./app.js?v=2" defer type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -53,7 +53,7 @@
         </div>
         <div class="filters" role="group" aria-label="Filter titles">
           <button type="button" data-filter="all" aria-pressed="true">All titles</button>
-          <button type="button" data-filter="india" aria-pressed="false">Indian cinema</button>
+          <button type="button" data-filter="trending" aria-pressed="false">Trending</button>
           <button type="button" data-filter="movie" aria-pressed="false">Films</button>
           <button type="button" data-filter="series" aria-pressed="false">Series</button>
         </div>
@@ -66,6 +66,6 @@
     <div class="dialog-top"><form method="dialog"><button type="submit">Close</button></form></div>
     <div id="detail"></div>
   </dialog>
-  <footer class="shell">FlockPie · Film and series metadata from Cinemeta.</footer>
+  <footer class="shell">FlockPie · Discover films and series.</footer>
 </body>
 </html>

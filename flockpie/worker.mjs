@@ -1,41 +1,13 @@
 import { DurableObject } from 'cloudflare:workers';
+import { catalogId, featuredShelves, searchTitles, titleDetails } from './moctale.mjs';
 
 const verdicts = ['essential', 'worth', 'mixed', 'pass'];
-const catalogOrigin = 'https://v3-cinemeta.strem.io';
-const imdbId = /^tt\d{7,12}$/;
 
 function json(value, status = 200, maxAge = 0) {
   return Response.json(value, { status, headers: {
     'Cache-Control': maxAge ? 'public, max-age=' + maxAge : 'no-store',
     'X-Content-Type-Options': 'nosniff',
   } });
-}
-
-function image(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' ? url.href.replace('/poster/small/', '/poster/medium/') : '';
-  } catch {
-    return '';
-  }
-}
-
-function title(meta, type) {
-  const id = meta.imdb_id || meta.id;
-  if (!imdbId.test(id) || typeof meta.name !== 'string') return null;
-  return {
-    id, type, title: meta.name, year: String(meta.releaseInfo || meta.year || ''),
-    description: typeof meta.description === 'string' ? meta.description : '',
-    genres: Array.isArray(meta.genres) ? meta.genres.filter(value => typeof value === 'string') : [],
-    poster: image(meta.poster), background: image(meta.background),
-    runtime: typeof meta.runtime === 'string' ? meta.runtime : '',
-  };
-}
-
-async function lookup(path) {
-  const response = await fetch(catalogOrigin + path, { signal: AbortSignal.timeout(8000) });
-  if (!response.ok) throw new Error('Catalog unavailable');
-  return response.json();
 }
 
 export class TitleTaste extends DurableObject {
@@ -91,34 +63,33 @@ export class TitleTaste extends DurableObject {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const taste = url.pathname.match(/^\/api\/taste\/(tt\d{7,12})$/);
+    const taste = url.pathname.match(/^\/api\/taste\/([^/]+)$/);
     if (taste) {
+      let id;
+      try { id = decodeURIComponent(taste[1]); } catch { return json({ error: 'Invalid title.' }, 400); }
+      if (!catalogId.test(id)) return json({ error: 'Invalid title.' }, 400);
       if (!['GET', 'PUT'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405);
       if (request.method === 'PUT' && request.headers.get('Origin') !== url.origin) {
         return json({ error: 'Open the title in FlockPie to vote.' }, 403);
       }
-      return env.TASTES.getByName(taste[1]).fetch(request);
+      return env.TASTES.getByName(id).fetch(request);
     }
     if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
     try {
       if (url.pathname === '/api/search') {
         const query = url.searchParams.get('q')?.trim() || '';
         if (query.length < 2 || query.length > 100) return json({ error: 'Enter 2–100 characters.' }, 400);
-        const results = await Promise.allSettled(['movie', 'series'].map(async type => {
-          const result = await lookup('/catalog/' + type + '/top/search=' + encodeURIComponent(query) + '.json');
-          return (result.metas ?? []).slice(0, 18).map(meta => title(meta, type)).filter(Boolean);
-        }));
-        if (results.every(result => result.status === 'rejected')) return json({ error: 'Search is unavailable. Try again shortly.' }, 502);
-        const lists = results.map(result => result.status === 'fulfilled' ? result.value : []);
-        const items = lists[0].flatMap((item, index) => lists[1][index] ? [item, lists[1][index]] : [item])
-          .concat(lists[1].slice(lists[0].length));
-        return json({ items }, 200, 120);
+        return json({ items: await searchTitles(query) }, 200, 120);
       }
-      const detail = url.pathname.match(/^\/api\/title\/(movie|series)\/(tt\d{7,12})$/);
+      if (url.pathname === '/api/catalog') return json(await featuredShelves(), 200, 300);
+      const detail = url.pathname.match(/^\/api\/title\/(movie|series)\/([^/]+)$/);
       if (detail) {
-        const [, type, id] = detail;
-        const { meta } = await lookup('/meta/' + type + '/' + id + '.json');
-        return meta ? json({ item: title(meta, type) }, 200, 600) : json({ error: 'Title unavailable.' }, 404);
+        const [, type, rawId] = detail;
+        let id;
+        try { id = decodeURIComponent(rawId); } catch { return json({ error: 'Invalid title.' }, 400); }
+        if (!catalogId.test(id)) return json({ error: 'Invalid title.' }, 400);
+        const item = await titleDetails(type, id);
+        return item ? json({ item }, 200, 300) : json({ error: 'Title unavailable.' }, 404);
       }
       return json({ error: 'Not found.' }, 404);
     } catch {
