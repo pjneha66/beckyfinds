@@ -135,7 +135,7 @@ async function postImage(value) {
 
   try {
     const upstream = await fetch(image.href, {
-      redirect: 'error',
+      redirect: 'manual',
       headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif' },
       signal: AbortSignal.timeout(7500),
     });
