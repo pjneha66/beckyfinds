@@ -128,6 +128,26 @@ footer button{display:block;margin-top:.5rem}
 .ball-outcome.boundary{background:#8b5cf638;color:#d7caff}
 .over-summary,.comment-update{background:var(--raised);border-radius:.35rem;padding:.45rem;margin:.45rem 0;font-size:.8rem}
 .over-summary{color:#d7caff;font-weight:700}
+html.broadcast-mode,html.broadcast-mode body{background:transparent!important;margin:0}
+html.broadcast-mode #app{display:none}
+#broadcast-overlay{position:fixed;inset:0;isolation:isolate;pointer-events:none;color:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+#broadcast-overlay .overlay-panel{background:#101523f5;border:1px solid #a78bfa70;border-radius:.5rem;padding:.55rem .7rem;overflow:hidden}
+#broadcast-score{position:absolute;left:1.5%;width:70.5%;bottom:2%;min-height:13%}
+.overlay-side{position:absolute;right:1.5%;width:25%;top:2%;bottom:2%;display:flex;flex-direction:column;gap:1.2vh}
+.overlay-side section{min-height:0}
+.overlay-side h2{font-size:clamp(.75rem,1.6vw,1.5rem);margin-bottom:.25rem}
+.overlay-kicker,.overlay-detail,#broadcast-commentary p{font-size:clamp(.65rem,1.15vw,1.2rem);color:#d9d3ef}
+.overlay-teams{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin:.3rem 0}
+.overlay-team{display:flex;align-items:baseline;gap:.45rem;font-size:clamp(.82rem,2vw,1.85rem)}
+.overlay-team span{font:700 .85em var(--mono)}
+#broadcast-commentary p+p{border-top:1px solid #ffffff2c;margin-top:.22rem;padding-top:.22rem}
+#broadcast-chart canvas{max-height:37vh;margin:.15rem 0}
+#broadcast-chart select,#broadcast-chart details,#broadcast-chart canvas~details{display:none}
+#broadcast-chart p{font-size:clamp(.65rem,1vw,1.1rem)}
+#broadcast-score[data-stale=true]::after{content:'Feed reconnecting';display:block;color:#fbbf24;font-size:.8em}
+#broadcast-overlay[data-layout=portrait] #broadcast-score{left:2%;width:96%;bottom:31%;min-height:9%}
+#broadcast-overlay[data-layout=portrait] .overlay-side{top:auto;bottom:2%;height:27%;right:2%;width:96%;display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
+#broadcast-overlay[data-layout=portrait] #broadcast-chart canvas{max-height:17vh}
 </style>
 <meta name="theme-color" content="#101c28">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -181,6 +201,7 @@ footer button{display:block;margin-top:.5rem}
       </aside>
     </div>
     <footer>Scores, squads, and news from ESPN.
+      <button id="broadcast-setup" type="button">YouTube broadcast overlay</button>
       <button id="install-app" type="button">Install Cric Flocks</button>
     </footer>
   </main>
@@ -237,6 +258,13 @@ footer button{display:block;margin-top:.5rem}
   <div id="tool-actions"></div>
   <div id="tool-body"></div>
 </dialog>
+<div id="broadcast-overlay" hidden>
+  <div class="overlay-panel" id="broadcast-score">Waiting for match scores…</div>
+  <aside class="overlay-side">
+    <section class="overlay-panel"><h2>Commentary</h2><div id="broadcast-commentary"></div></section>
+    <section class="overlay-panel"><h2>Match chart</h2><div id="broadcast-chart"></div></section>
+  </aside>
+</div>
 <script>
 const endpoint = 'https://site.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket&region=in&lang=en&limit=100';
 const matches = document.querySelector('#matches');
@@ -672,7 +700,8 @@ function openTools(event, mode) {
   const follow = action(following.has(event.id) ? 'Unfollow match' : 'Follow match', () => followMatch(event, follow));
   follow.setAttribute('aria-pressed', String(following.has(event.id)));
   const toolActions = document.querySelector('#tool-actions');
-  toolActions.replaceChildren(action('Share', () => { workspace.close(); shareMatch(event); }), follow);
+  toolActions.replaceChildren(action('Share', () => { workspace.close(); shareMatch(event); }), follow,
+    action('Broadcast overlay', () => { workspace.close(); openBroadcastSetup(event); }));
   if (event.state === 'pre' && event.timeValid !== false && Number.isFinite(Date.parse(event.date))) {
     toolActions.append(action('Calendar reminder', () => reminder(event)));
   }
@@ -1593,6 +1622,106 @@ document.querySelector('#saved-drafts').onclick = () => {
     return section;
   }) : [element('p', 'Saved teams will appear here.')]);
 };
+function broadcastUrl(event, layout) {
+  const url = new URL(location.pathname, location.origin);
+  url.search = new URLSearchParams({overlay:'1', match:event.id, series:event.leagueId, layout});
+  return url.href;
+}
+
+function openBroadcastSetup(match) {
+  const body = element('div', null, 'controls');
+  const matchSelect = element('select');
+  const fixtures = [...events].sort((a,b) => (order[a.state] ?? 3) - (order[b.state] ?? 3));
+  if (match && !fixtures.some(event => event.id === match.id)) fixtures.unshift(match);
+  matchSelect.append(...fixtures.map(event => option((event.shortName || event.name) + ' · ' + (event.series || 'Cricket'), event.id)));
+  if (match) matchSelect.value = match.id;
+  const layout = element('select');
+  layout.append(option('Landscape · score below video, panels on the right','landscape'),
+    option('Portrait · score and panels below video','portrait'));
+  const input = element('input');
+  input.readOnly = true;
+  input.setAttribute('aria-label','Web widget URL');
+  const status = element('p',null,'muted');
+  status.setAttribute('role','status');
+  function sync() {
+    const event = fixtures.find(item => item.id === matchSelect.value);
+    input.value = event ? broadcastUrl(event, layout.value) : '';
+  }
+  for (const [title,control] of [['Match',matchSelect],['Broadcast orientation',layout]]) {
+    const label = element('label',title);
+    label.append(control);
+    body.append(label);
+    control.onchange = sync;
+  }
+  body.append(input, action('Copy widget URL', async () => {
+    if (!input.value) {status.textContent = 'Wait for the match feed, then reopen this setup.';return;}
+    try {await navigator.clipboard.writeText(input.value);status.textContent = 'Widget URL copied.';}
+    catch {input.select();status.textContent = 'Copy the selected URL.';}
+  }), action('Preview overlay', () => {if (input.value) window.open(input.value,'_blank','noopener');}),
+  status, element('p','On Android, connect YouTube in PRISM Live Studio. In My Studio, add a Web widget using this URL and fit it to the full scene. Your camera or video goes behind the overlay.','muted'));
+  showBrowse('YouTube broadcast overlay', [body]);
+  sync();
+}
+
+function startBroadcastOverlay(params) {
+  const root = document.querySelector('#broadcast-overlay');
+  document.documentElement.classList.add('broadcast-mode');
+  root.hidden = false;
+  root.dataset.layout = params.get('layout') === 'portrait' ? 'portrait' : 'landscape';
+  const strip = document.querySelector('#broadcast-score');
+  const comments = document.querySelector('#broadcast-commentary');
+  const chart = document.querySelector('#broadcast-chart');
+  const event = {id:params.get('match'), leagueId:params.get('series')};
+  if (!/^\d+$/.test(event.id || '') || !/^\d+$/.test(event.leagueId || '')) {
+    strip.textContent = 'Select a match in Cric Flocks to generate an overlay link.';
+    return;
+  }
+  let running = false;
+  let previous;
+  async function refreshOverlay() {
+    if (running) return;
+    running = true;
+    try {
+      const data = await getSummary(event, 0);
+      const competition = data.header.competitions?.[0];
+      if (!competition?.competitors?.length) throw Error('Match is unavailable');
+      const state = competition.status?.type?.state;
+      const situation = competition.status?.summary || competition.status?.type?.detail || '';
+      const balls = deliveries(competition).slice(0,3);
+      const snapshot = JSON.stringify([competition.competitors, state, situation, balls, trendPoints(competition)]);
+      strip.dataset.stale = 'false';
+      if (snapshot === previous) return;
+      previous = snapshot;
+      strip.replaceChildren(element('p', (labels[state] || 'Match') + ' · ' + (data.header.leagues?.[0]?.name || data.header.shortName || 'Cric Flocks'), 'overlay-kicker'));
+      const scores = element('div',null,'overlay-teams');
+      for (const team of competition.competitors) {
+        const entry = element('div',null,'overlay-team');
+        entry.append(element('strong',team.team?.abbreviation || team.team?.displayName || 'Team'), element('span',team.score || '—'));
+        scores.append(entry);
+      }
+      strip.append(scores,element('p',situation,'overlay-detail'));
+      comments.replaceChildren();
+      if (balls.length) {
+        for (const ball of balls) comments.append(element('p', [ball.over?.overs,ball.shortText || ball.text].filter(Boolean).join(' · ')));
+      } else {
+        const milestones = inningsMilestones(competition).sort((a,b) => b.period - a.period || b.balls - a.balls);
+        for (const item of milestones.slice(0,3)) comments.append(element('p',item.text));
+        if (!milestones.length) comments.append(element('p',situation || 'Waiting for match updates.'));
+      }
+      chart.replaceChildren();
+      matchChart(chart,competition);
+      if (state === 'post') clearInterval(timer);
+    } catch {
+      if (!previous) strip.textContent = 'Waiting for the score feed…';
+      strip.dataset.stale = 'true';
+    } finally {running = false;}
+  }
+  const timer = setInterval(refreshOverlay, 10000);
+  refreshOverlay();
+}
+
+document.querySelector('#broadcast-setup').onclick = () => openBroadcastSetup();
+
 for (const button of filters) {
   button.addEventListener('click', () => {
     selected = button.dataset.state;
@@ -1602,8 +1731,12 @@ for (const button of filters) {
 }
 refresh.addEventListener('click', update);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
-setInterval(() => { if (!document.hidden) update(); }, 500);
-update();
+const broadcastParams = new URLSearchParams(location.search);
+if (broadcastParams.get('overlay') === '1') startBroadcastOverlay(broadcastParams);
+else {
+  setInterval(() => { if (!document.hidden) update(); }, 500);
+  update();
+}
 </script>
 </body>
 </html>
