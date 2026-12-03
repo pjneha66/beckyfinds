@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <meta name="description" content="Discover films and series, see the audience verdict in slices, and share your own take.">
+  <title>FlockPie — Film & TV discovery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell masthead">
+      <a class="brand" href="./" aria-label="FlockPie home"><span class="brand-mark" aria-hidden="true"></span>Flock<span>Pie</span></a>
+      <nav aria-label="Main navigation">
+        <button class="nav-button" id="discover" aria-current="page">Discover</button>
+        <button class="nav-button" id="watchlist">Watchlist</button>
+      </nav>
+      <form class="search" id="search-form" role="search">
+        <label class="sr-only" for="search">Search movies and series</label>
+        <input id="search" type="search" minlength="2" maxlength="100" placeholder="Search movies & series">
+        <button type="submit">Search</button>
+      </form>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <img class="hero-image" id="hero-image" alt="" fetchpriority="high">
+      <div class="hero-copy">
+        <p class="eyebrow">In the spotlight</p>
+        <h1 id="hero-title">Find your next watch.</h1>
+        <p class="hero-meta" id="hero-meta"></p>
+        <p class="hero-description" id="hero-description"></p>
+        <div class="actions">
+          <button class="primary" id="hero-open" type="button" disabled>View film</button>
+          <button id="hero-save" type="button" disabled>Add to watchlist</button>
+        </div>
+      </div>
+      <aside class="hero-taste" aria-labelledby="hero-taste-title">
+        <h2 id="hero-taste-title">The audience pie</h2>
+        <div id="hero-pie"></div>
+      </aside>
+    </section>
+    <section class="browse" aria-labelledby="browse-title">
+      <div class="browse-heading">
+        <div>
+          <p class="eyebrow" id="browse-label">Browse the catalog</p>
+          <h2 id="browse-title">Discover</h2>
+        </div>
+        <div class="filters" role="group" aria-label="Filter titles">
+          <button type="button" data-filter="all" aria-pressed="true">All titles</button>
+          <button type="button" data-filter="india" aria-pressed="false">Indian cinema</button>
+          <button type="button" data-filter="movie" aria-pressed="false">Films</button>
+          <button type="button" data-filter="series" aria-pressed="false">Series</button>
+        </div>
+      </div>
+      <p id="browse-status" role="status"></p>
+      <div id="shelves"></div>
+    </section>
+  </main>
+  <dialog id="title-dialog" aria-labelledby="detail-title">
+    <div class="dialog-top"><form method="dialog"><button type="submit">Close</button></form></div>
+    <div id="detail"></div>
+  </dialog>
+  <footer class="shell">FlockPie · Film and series metadata from Cinemeta.</footer>
+</body>
+</html>

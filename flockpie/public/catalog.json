@@ -1,0 +1,285 @@
+{
+  "featured": {
+    "id": "tt15239678",
+    "type": "movie",
+    "title": "Dune: Part Two",
+    "year": "2024",
+    "description": "Paul Atreides unites with the Fremen while on a warpath of revenge against the conspirators who destroyed his family. Facing a choice between the love of his life and the fate of the universe, he endeavors to prevent a terrible fu...",
+    "genres": [
+      "Action",
+      "Adventure",
+      "Drama"
+    ],
+    "poster": "https://images.metahub.space/poster/medium/tt15239678/img",
+    "background": "https://images.metahub.space/background/medium/tt15239678/img",
+    "runtime": "167 min"
+  },
+  "india": [
+    {
+      "id": "tt8178634",
+      "type": "movie",
+      "title": "RRR",
+      "year": "2022",
+      "description": "A fearless warrior on a perilous mission comes face to face with a steely cop serving British forces in this epic saga set in pre-independent India.",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Drama"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt8178634/img",
+      "background": "https://images.metahub.space/background/medium/tt8178634/img",
+      "runtime": "187 min"
+    },
+    {
+      "id": "tt1187043",
+      "type": "movie",
+      "title": "3 Idiots",
+      "year": "2009",
+      "description": "Two friends search for a brilliant, free-spirited classmate whose unconventional approach to engineering school changed their lives and challenged a rigid education system.",
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt1187043/img",
+      "background": "https://images.metahub.space/background/medium/tt1187043/img",
+      "runtime": "171 min"
+    },
+    {
+      "id": "tt0466460",
+      "type": "movie",
+      "title": "Khosla Ka Ghosla!",
+      "year": "2006",
+      "description": "A Delhi-based retired middle-class man tries half-heartedly to get his land back from a swindling property dealer with the help of his sons and their friends.",
+      "genres": [
+        "Comedy",
+        "Crime",
+        "Drama"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt0466460/img",
+      "background": "https://images.metahub.space/background/medium/tt0466460/img",
+      "runtime": "135 min"
+    },
+    {
+      "id": "tt15327088",
+      "type": "movie",
+      "title": "Kantara",
+      "year": "2022",
+      "description": "When greed paves the way for betrayal, scheming and murder, a young tribal reluctantly dons the traditions of his ancestors to seek justice.",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Drama"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt15327088/img",
+      "background": "https://images.metahub.space/background/medium/tt15327088/img",
+      "runtime": "147 min"
+    },
+    {
+      "id": "tt15097216",
+      "type": "movie",
+      "title": "Jai Bhim",
+      "year": "2021",
+      "description": "When a tribal man is arrested for a case of alleged theft, his wife turns to a human-rights lawyer to help bring justice.",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt15097216/img",
+      "background": "https://images.metahub.space/background/medium/tt15097216/img",
+      "runtime": "164 min"
+    },
+    {
+      "id": "tt1562872",
+      "type": "movie",
+      "title": "Zindagi Na Milegi Dobara",
+      "year": "2011",
+      "description": "Three friends decide to turn their fantasy vacation into reality after one of their friends gets engaged.",
+      "genres": [
+        "Adventure",
+        "Comedy",
+        "Drama"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt1562872/img",
+      "background": "https://images.metahub.space/background/medium/tt1562872/img",
+      "runtime": "154 min"
+    }
+  ],
+  "cinema": [
+    {
+      "id": "tt1375666",
+      "type": "movie",
+      "title": "Inception",
+      "year": "2010",
+      "description": "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a CEO, but his tragic past may doom the project and his team to disaster.",
+      "genres": [
+        "Adventure",
+        "Sci-Fi",
+        "Thriller"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt1375666/img",
+      "background": "https://images.metahub.space/background/medium/tt1375666/img",
+      "runtime": "148 min"
+    },
+    {
+      "id": "tt0816692",
+      "type": "movie",
+      "title": "Interstellar",
+      "year": "2014",
+      "description": "In a dystopian future where Earth has become near-uninhabitable, a team of astronauts embark on a mission to find a new home for humanity.",
+      "genres": [
+        "Adventure",
+        "Sci-Fi"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt0816692/img",
+      "background": "https://images.metahub.space/background/medium/tt0816692/img",
+      "runtime": "169 min"
+    },
+    {
+      "id": "tt6751668",
+      "type": "movie",
+      "title": "Parasite",
+      "year": "2019",
+      "description": "Greed and class discrimination threaten the newly formed symbiotic relationship between the wealthy Park family and the destitute Kim clan.",
+      "genres": [
+        "Drama",
+        "Thriller"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt6751668/img",
+      "background": "https://images.metahub.space/background/medium/tt6751668/img",
+      "runtime": "133 min"
+    },
+    {
+      "id": "tt17009710",
+      "type": "movie",
+      "title": "Anatomy of a Fall",
+      "year": "2024",
+      "description": "A woman is suspected of murder after her husband's death; their half-blind son faces a moral dilemma as the main witness.",
+      "genres": [
+        "Crime",
+        "Drama",
+        "Mystery"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt17009710/img",
+      "background": "https://images.metahub.space/background/medium/tt17009710/img",
+      "runtime": "151 min"
+    },
+    {
+      "id": "tt14402146",
+      "type": "movie",
+      "title": "Empire of Light",
+      "year": "2022",
+      "description": "A drama about the power of human connection during turbulent times, set in an English coastal town in the early 1980s.",
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt14402146/img",
+      "background": "https://images.metahub.space/background/medium/tt14402146/img",
+      "runtime": "115 min"
+    },
+    {
+      "id": "tt15398776",
+      "type": "movie",
+      "title": "Oppenheimer",
+      "year": "2023",
+      "description": "A dramatization of the life story of J. Robert Oppenheimer, the physicist who had a large hand in the development of the atomic bombs that brought an end to World War II.",
+      "genres": [
+        "Biography",
+        "Drama",
+        "History"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt15398776/img",
+      "background": "https://images.metahub.space/background/medium/tt15398776/img",
+      "runtime": "181 min"
+    }
+  ],
+  "television": [
+    {
+      "id": "tt0903747",
+      "type": "series",
+      "title": "Breaking Bad",
+      "year": "2008–2013",
+      "description": "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student to secure his family's future.",
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt0903747/img",
+      "background": "https://images.metahub.space/background/medium/tt0903747/img",
+      "runtime": "49 min"
+    },
+    {
+      "id": "tt14452776",
+      "type": "series",
+      "title": "The Bear",
+      "year": "2022–2026",
+      "description": "A young chef from the fine-dining world returns to Chicago to run his family's sandwich shop.",
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt14452776/img",
+      "background": "https://images.metahub.space/background/medium/tt14452776/img",
+      "runtime": "35 min"
+    },
+    {
+      "id": "tt3581920",
+      "type": "series",
+      "title": "The Last of Us",
+      "year": "2023–",
+      "description": "After a global pandemic destroys civilization, a hardened survivor takes charge of a 14-year-old girl who may be humanity's last hope.",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Drama"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt3581920/img",
+      "background": "https://images.metahub.space/background/medium/tt3581920/img",
+      "runtime": "56 min"
+    },
+    {
+      "id": "tt11280740",
+      "type": "series",
+      "title": "Severance",
+      "year": "2022–",
+      "description": "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives. When a mysterious colleague appears outside of work, it begins a journey to discover the truth about their jobs.",
+      "genres": [
+        "Drama",
+        "Mystery",
+        "Sci-Fi"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt11280740/img",
+      "background": "https://images.metahub.space/background/medium/tt11280740/img",
+      "runtime": "49 min"
+    },
+    {
+      "id": "tt12004706",
+      "type": "series",
+      "title": "Panchayat",
+      "year": "2020–",
+      "description": "A comedy-drama, which captures the journey of an engineering graduate Abhishek, who for lack of a better job option joins as secretary of a Panchayat office in a remote village of Uttar Pradesh.",
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt12004706/img",
+      "background": "https://images.metahub.space/background/medium/tt12004706/img",
+      "runtime": "36 min"
+    },
+    {
+      "id": "tt14650074",
+      "type": "series",
+      "title": "Dhindora",
+      "year": "2021–",
+      "description": "It revolves around Bhuvan and his family's everyday lives, when an unexpected purchase leads to a series of events and depicts every common man's larger than life dreams.",
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "poster": "https://images.metahub.space/poster/medium/tt14650074/img",
+      "background": "https://images.metahub.space/background/medium/tt14650074/img",
+      "runtime": "24 min"
+    }
+  ]
+}
