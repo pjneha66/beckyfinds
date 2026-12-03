@@ -15,6 +15,35 @@ let expiryTimer;
 const pinnedPublisher = 'The Direct';
 const retentionMs = 72 * 60 * 60 * 1000;
 
+function articleOverview(story) {
+  const reader = document.createElement('details');
+  reader.className = 'article-overview';
+  reader.appendChild(document.createElement('summary')).textContent = 'Read article overview';
+  const text = reader.appendChild(document.createElement('p'));
+  text.setAttribute('role', 'status');
+  let loading = false;
+  let loaded = false;
+  reader.addEventListener('toggle', async () => {
+    if (!reader.open || loading || loaded) return;
+    loading = true;
+    text.textContent = 'Loading overview…';
+    try {
+      const query = new URLSearchParams({ group: 'superheroes', article: story.url, view: 'overview' });
+      const response = await fetch('./api/post-summary?' + query, { signal: AbortSignal.timeout(20000) });
+      if (!response.ok) throw new Error('Overview unavailable');
+      const { summary } = await response.json();
+      if (typeof summary !== 'string' || !summary) throw new Error('Overview unavailable');
+      text.textContent = summary;
+      loaded = true;
+    } catch {
+      text.textContent = 'The overview is unavailable. Close and reopen it to retry.';
+    } finally {
+      loading = false;
+    }
+  });
+  return reader;
+}
+
 function article(story) {
   const card = document.createElement('article');
   card.className = 'story';
@@ -37,6 +66,7 @@ function article(story) {
     body.className = 'story-text';
     body.textContent = story.text;
   }
+  if (story.source === pinnedPublisher) content.append(articleOverview(story));
   if (story.published) {
     const time = content.appendChild(document.createElement('time'));
     time.dateTime = story.published;

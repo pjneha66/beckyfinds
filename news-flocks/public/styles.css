@@ -75,3 +75,7 @@ summary { cursor: pointer; color: var(--text); }
 #post-summary { width: 100%; resize: vertical; padding: .65rem; border-radius: 6px; border: 1px solid var(--line); background: var(--page); color: var(--text); font: inherit; }
 #post-update { justify-self: start; }
 #post-update:disabled { opacity: .55; }
+
+.article-overview { margin: .85rem 0 0; padding: .7rem 0 0; }
+.article-overview summary { color: var(--accent); font-weight: 650; }
+.article-overview p { white-space: pre-line; line-height: 1.55; margin: .65rem 0 0; }
