@@ -1,3 +1,5 @@
+import { createPost } from './post.js?v=1'
+
 const content = document.querySelector('#content')
 const status = document.querySelector('#status')
 const title = document.querySelector('#title')
@@ -195,6 +197,10 @@ function draw(data) {
   if (data.story) nodes.push(drawStory(data))
   if (data.summary) nodes.push(element('p', data.summary, 'section muted'))
   if (data.poster) nodes.push(image(data.poster, 'poster'))
+  if (path.startsWith('/movie/') || path.startsWith('/day/')) {
+    const post = createPost(data, element)
+    if (post) nodes.push(post)
+  }
   if (data.charts) {
     if (!dashboard) {
       const controls = element('div', null, 'tabs')

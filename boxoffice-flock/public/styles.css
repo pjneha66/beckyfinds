@@ -114,3 +114,11 @@ button{cursor:pointer}button[aria-pressed=true]{background:var(--accent);color:v
   .stacked-table td.row-title::before,.stacked-table td.empty-cell{display:none}
   .stacked-table td:not(.row-title){text-align:right}
 }
+
+.post-maker{margin-bottom:1.5rem;max-width:40rem}
+.post-maker>summary{padding:.75rem 1rem;cursor:pointer;font-weight:700}
+.post-controls{display:grid;gap:.85rem;padding:0 1rem 1rem}
+.post-controls label{display:grid;gap:.35rem;font-size:.9rem}
+.post-controls canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:#101412;border:1px solid var(--line);border-radius:.5rem}
+.post-controls button{justify-self:start;background:var(--accent);color:var(--ink);font-weight:700}
+.post-controls p:empty{display:none}

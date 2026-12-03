@@ -13,7 +13,7 @@ const env = {
   ASSETS: {
     async fetch(request) {
       const path = new URL(request.url).pathname
-      const assets = { '/styles.css': ['styles.css', 'text/css'], '/app.js': ['app.js', 'text/javascript'] }
+      const assets = { '/styles.css': ['styles.css', 'text/css'], '/app.js': ['app.js', 'text/javascript'], '/post.js': ['post.js', 'text/javascript'] }
       const [file, type] = assets[path] || ['index.html', 'text/html']
       return new Response(await readFile(new URL('./public/' + file, import.meta.url)), { headers: { 'Content-Type': type } })
     }

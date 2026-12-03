@@ -78,6 +78,7 @@ const link = node => ({ title: label(node), path: local(node.getAttribute('href'
 const article = entry => ({
   title: entry.title, date: entry.date,
   path: local('/article/' + entry.slug),
+  films: (entry.related_films || []).map(slug => local('/movie/' + slug)).filter(Boolean),
   poster: filmPoster('/movie/' + (entry.related_films?.[0] || ''))
 })
 
@@ -235,7 +236,7 @@ export class Snapshot {
   refresh(path) {
     if (!this.pending) {
       this.pending = (async () => {
-        const payload = { ...await loadSnapshot(path), checkedAt: new Date().toISOString(), schema: 3 }
+        const payload = { ...await loadSnapshot(path), checkedAt: new Date().toISOString(), schema: 4 }
         await this.storage.put('snapshot', payload)
         return payload
       })().finally(() => { this.pending = undefined })
@@ -254,7 +255,7 @@ export class Snapshot {
         await this.storage.setAlarm(Date.now() + (previous && age < maxAge ? maxAge - age : maxAge))
       }
     }
-    if (previous?.schema === 3 && age < maxAge) return json(previous)
+    if (previous?.schema === 4 && age < maxAge) return json(previous)
     try {
       return json(await this.refresh(path))
     } catch (error) {
