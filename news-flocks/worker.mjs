@@ -6,6 +6,8 @@ const categories = {
   superheroes: 'Superheroes',
 };
 
+const retentionMs = 72 * 60 * 60 * 1000;
+
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 function decode(value) {
@@ -35,11 +37,15 @@ function httpUrl(value, base) {
   }
 }
 
-export function parseFeed(xml, source, limit = 8) {
+function feedText(value) {
+  return decode(decode(value).replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+export function parseFeed(xml, source, limit = 8, cutoff = -Infinity) {
   const stories = [];
   for (const [, , body] of xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
     if (stories.length === limit) break;
-    const title = decode(tag(body, 'title')).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    const title = feedText(tag(body, 'title'));
     const link = [...body.matchAll(/<link\b[^>]*>/gi)].map(([element]) => element)
       .find(element => !attribute(element, 'rel') || attribute(element, 'rel') === 'alternate');
     const url = httpUrl(attribute(link, 'href') || tag(body, 'link'), source.url);
@@ -53,9 +59,14 @@ export function parseFeed(xml, source, limit = 8) {
       ?? body.match(/<enclosure\b[^>]*type=["']image\/[^>]*>/i)?.[0];
     const image = httpUrl(attribute(imageTag, 'url'), source.url);
     const date = Date.parse(decode(tag(body, 'pubDate') || tag(body, 'published') || tag(body, 'updated') || tag(body, 'dc:date')));
+    if (cutoff !== -Infinity && (!Number.isFinite(date) || date <= cutoff)) continue;
+    const summary = feedText(tag(body, 'description') || tag(body, 'summary') || tag(body, 'content:encoded') || tag(body, 'content'));
+    const words = summary.split(' ');
+    const excerpt = words.slice(0, 25).join(' ').slice(0, 350);
     stories.push({
       title: title.slice(0, 350),
       url: url.href,
+      summary: excerpt + (excerpt.length < summary.length ? '…' : ''),
       image: image?.protocol === 'https:' ? image.href : null,
       published: Number.isFinite(date) ? new Date(date).toISOString() : null,
       source: source.name,
@@ -65,7 +76,7 @@ export function parseFeed(xml, source, limit = 8) {
   return stories;
 }
 
-async function fetchFeed(source) {
+async function fetchFeed(source, cutoff) {
   const response = await fetch(source.url, {
     headers: { 'User-Agent': 'News Flocks RSS Reader/1.0', Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.2' },
     signal: AbortSignal.timeout(6500),
@@ -88,8 +99,12 @@ async function fetchFeed(source) {
   } finally {
     await reader.cancel();
   }
-  const items = parseFeed(xml + decoder.decode(), { ...source, url: response.url || source.url });
-  if (!items.length) throw new Error('Feed currently has no readable articles');
+  xml += decoder.decode();
+  const publisher = { ...source, url: response.url || source.url };
+  const items = parseFeed(xml, publisher, 8, cutoff);
+  if (!items.length && !parseFeed(xml, publisher, 1).length) {
+    throw new Error('Feed currently has no readable articles');
+  }
   return items;
 }
 
@@ -101,11 +116,12 @@ export default {
     if (!group) return new Response('Not found', { status: 404 });
 
     const cache = globalThis.caches?.default;
-    const cacheKey = new Request(url.origin + url.pathname);
+    const cacheKey = new Request(url.origin + url.pathname + '?format=2');
     const cached = await cache?.match(cacheKey);
     if (cached) return cached;
 
     const sources = feeds.filter(source => source.category === categories[group]);
+    const cutoff = Date.now() - retentionMs;
     const items = [];
     const unavailable = [];
     let next = 0;
@@ -113,28 +129,33 @@ export default {
       while (next < sources.length) {
         const source = sources[next++];
         try {
-          items.push(...await fetchFeed(source));
+          items.push(...await fetchFeed(source, cutoff));
         } catch {
           unavailable.push(source.name);
         }
       }
     }));
-    const unique = [...new Map(items.map(item => [item.url, item])).values()];
+    const generated = Date.now();
+    const current = items.filter(item => Date.parse(item.published) + retentionMs > generated);
+    const unique = [...new Map(current.map(item => [item.url, item])).values()];
     unique.sort((a, b) => (b.published ?? '').localeCompare(a.published ?? ''));
-    const status = unique.length ? 200 : 503;
+    const status = unavailable.length < sources.length ? 200 : 503;
+    const maxAge = unavailable.length ? 180 : 600;
+    const expiresIn = Math.min(...unique.map(item => Date.parse(item.published) + retentionMs - generated));
+    const cacheSeconds = Math.min(maxAge, Math.floor(expiresIn / 1000));
     const response = Response.json({
       items: unique,
       sources: sources.map(source => source.name),
       unavailable: unavailable.sort(),
-      updated: new Date().toISOString(),
+      updated: new Date(generated).toISOString(),
     }, {
       status,
       headers: {
-        'Cache-Control': status === 200 ? 'public, max-age=' + (unavailable.length ? 180 : 600) : 'no-store',
+        'Cache-Control': status === 200 && cacheSeconds > 0 ? 'public, max-age=' + cacheSeconds : 'no-store',
         'X-Content-Type-Options': 'nosniff',
       },
     });
-    if (cache && status === 200) ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
+    if (cache && status === 200 && cacheSeconds > 0) ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
     return response;
   },
 };

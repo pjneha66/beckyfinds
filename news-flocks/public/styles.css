@@ -45,9 +45,11 @@ select { appearance: none; padding-right: 2rem; background: linear-gradient(45de
 .story img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--line); }
 .story div { padding: 1rem; }
 .story small { font-size: .875rem; color: var(--accent); }
-.story h3 { margin-top: .5rem; font-size: 1.18rem; line-height: 1.35; }
-.story a { text-decoration: none; }
-.story a:hover { text-decoration: underline; }
+.story-reader { margin: .5rem 0 0; padding: 0; border: 0; }
+.story-reader summary { font-size: 1.18rem; font-weight: 700; line-height: 1.35; }
+.story-reader summary:hover { color: var(--accent); }
+.story-reader p { margin: .75rem 0; line-height: 1.55; }
+.story-reader a { color: var(--accent); font-size: .875rem; }
 .story time { display: block; color: var(--muted); font-size: .875rem; margin-top: .7rem; }
 #more, #retry { margin-block: 1rem; }
 details, footer { margin-top: 2rem; padding-block: 1rem; border-top: 1px solid var(--line); color: var(--muted); }

@@ -11,6 +11,8 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
 const pages = new Map();
 let category = '';
 let visible = 24;
+let expiryTimer;
+const retentionMs = 72 * 60 * 60 * 1000;
 
 function article(story) {
   const card = document.createElement('article');
@@ -26,10 +28,17 @@ function article(story) {
   }
   const content = card.appendChild(document.createElement('div'));
   content.appendChild(document.createElement('small')).textContent = story.source + ' · ' + story.category;
-  const heading = content.appendChild(document.createElement('h3'));
-  const link = heading.appendChild(document.createElement('a'));
-  link.href = story.url;
-  link.textContent = story.title;
+  const reader = content.appendChild(document.createElement('details'));
+  reader.className = 'story-reader';
+  const headline = reader.appendChild(document.createElement('summary'));
+  headline.textContent = story.title;
+  const excerpt = reader.appendChild(document.createElement('p'));
+  excerpt.textContent = story.summary || 'This publisher did not include a summary in its RSS feed.';
+  const original = reader.appendChild(document.createElement('a'));
+  original.href = story.url;
+  original.textContent = 'Read full story at ' + story.source;
+  original.target = '_blank';
+  original.rel = 'noopener noreferrer';
   if (story.published) {
     const time = content.appendChild(document.createElement('time'));
     time.dateTime = story.published;
@@ -53,7 +62,13 @@ function render() {
   }));
 
   const query = search.value.trim().toLocaleLowerCase();
-  const items = selected.flatMap(page => page.items ?? []);
+  const now = Date.now();
+  const items = selected.flatMap(page => page.items ?? [])
+    .filter(item => Date.parse(item.published) + retentionMs > now);
+  clearTimeout(expiryTimer);
+  const nextExpiry = Math.min(...items.map(item => Date.parse(item.published) + retentionMs));
+  if (Number.isFinite(nextExpiry)) expiryTimer = setTimeout(render, Math.max(0, nextExpiry - Date.now()));
+
   items.sort((a, b) => (b.published ?? '').localeCompare(a.published ?? ''));
   const filtered = items.filter(item =>
     (!source.value || item.source === source.value) &&
@@ -119,7 +134,7 @@ more.addEventListener('click', () => {
   const firstNew = visible;
   visible += 24;
   render();
-  storyList.children[firstNew]?.querySelector('a')?.focus();
+  storyList.children[firstNew]?.querySelector('summary')?.focus();
 });
 retry.addEventListener('click', () => loadFeeds(true));
 document.querySelector('.bar a[href="#publishers"]').addEventListener('click', () => {
