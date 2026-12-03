@@ -115,7 +115,10 @@ import { summarizePost } from './post-summary.mjs?v=7';
     const groups = { 'Indian Cinema': 'india', Hollywood: 'hollywood', Superheroes: 'superheroes' };
     try {
       const query = new URLSearchParams({ v: '2', group: groups[story.category], article: story.url });
-      if (keyword) query.set('keyword', keyword);
+      if (keyword) {
+        query.set('keyword', keyword);
+        query.set('v', '12');
+      }
       const response = await fetch('./api/post-summary?' + query, { signal: AbortSignal.timeout(15000) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Could not generate a summary right now.');
@@ -175,7 +178,11 @@ import { summarizePost } from './post-summary.mjs?v=7';
     } catch (error) {
       if (!dialog.open || current !== generation) return;
       download.hidden = !update.disabled || !downloadUrl;
-      status.textContent = error.message || 'Could not generate a summary right now.';
+      const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+      const alreadyInDraft = new RegExp('(?<![\\p{L}\\p{M}\\p{N}])' + escaped + '(?![\\p{L}\\p{M}\\p{N}])', 'iu').test(summary.value);
+      status.textContent = alreadyInDraft
+        ? 'Your draft already includes that wording.'
+        : error.message || 'Could not generate a summary right now.';
     } finally {
       if (dialog.open && current === generation) editor.disabled = false;
     }
