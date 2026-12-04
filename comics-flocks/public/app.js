@@ -1,4 +1,4 @@
-import { openReader } from './reader.js';
+import { openReader } from './reader.js?v=2';
 
 const byId = id => document.getElementById(id);
 const source = byId('source');
