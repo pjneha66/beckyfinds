@@ -217,7 +217,7 @@ async function coverImage(value) {
 
 async function weebFragment(path) {
   const response = await upstream(weeb + path, {
-    redirect: 'error',
+    redirect: 'manual',
     headers: { Accept: 'text/html', 'HX-Request': 'true' },
     cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 120, '400-599': 0 } },
   });
@@ -249,7 +249,7 @@ export function weebChapterImages(html) {
 async function weebImage(path) {
   if (!weebImagePath.test(path)) return reply({ error: 'Invalid page image.' }, 0, 400);
   const response = await upstream(weebImages + path, {
-    redirect: 'error', headers: { Accept: 'image/*', Referer: weeb + '/' },
+    redirect: 'manual', headers: { Accept: 'image/*', Referer: weeb + '/' },
   });
   const type = response.headers.get('Content-Type')?.split(';')[0].trim();
   if (!/^image\/(?:jpeg|png|webp)$/i.test(type)) {
