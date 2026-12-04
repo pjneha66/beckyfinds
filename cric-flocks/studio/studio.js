@@ -230,14 +230,18 @@ async function mediaWiki(host, params) {
   return result.query?.pages?.[0];
 }
 
-async function findPlayerPhoto(player) {
+async function findWikipediaPhoto(player) {
   const article = await mediaWiki('en.wikipedia.org', {
     titles:player.name, redirects:'1', prop:'pageimages|description', piprop:'name|thumbnail',
     pilicense:'free', pithumbsize:'320'
   });
   if (!article?.pageimage || !/cricket/i.test(article.description ?? '')) return null;
+  return commonsPlayerPhoto(article.title,article.pageimage);
+}
+
+async function commonsPlayerPhoto(articleTitle, fileName) {
   const file = await mediaWiki('commons.wikimedia.org', {
-    titles:'File:' + article.pageimage, prop:'imageinfo', iiprop:'url|extmetadata|mime', iiurlwidth:'320',
+    titles:'File:' + fileName, prop:'imageinfo', iiprop:'url|extmetadata|mime', iiurlwidth:'320',
     iiextmetadatafilter:'Artist|Attribution|License|LicenseShortName|LicenseUrl'
   });
   const info = file?.imageinfo?.[0];
@@ -255,11 +259,50 @@ async function findPlayerPhoto(player) {
   const response = await fetch(imageUrl,{credentials:'omit',signal:AbortSignal.timeout(8000)});
   if (!response.ok) throw new Error('Could not load the matching photo.');
   const blob = await response.blob();
-  return {blob,credit,source:source.href,articleTitle:article.title,fileName:article.pageimage,license:metadata.LicenseShortName?.value || license,
+  return {blob,credit,source:source.href,articleTitle,fileName,license:metadata.LicenseShortName?.value || license,
     licenseUrl:metadata.LicenseUrl?.value || ''};
 }
 function photoName(value) {
   return value.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+}
+
+async function findOpenversePhoto(player) {
+  const query = new URLSearchParams({title:player.name,category:'photograph',
+    license:'by,by-sa,cc0,pdm',page_size:'12',filter_dead:'true'});
+  const response = await fetch('https://api.openverse.org/v1/images/?' + query, {
+    credentials:'omit',signal:AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error('Openverse photo search is temporarily unavailable.');
+  const {results} = await response.json();
+  const name = photoName(player.name);
+  const matches = (results ?? []).filter(item => typeof item.title === 'string' &&
+    photoName(item.title) === name && ['by','by-sa','cc0','pdm'].includes(item.license));
+  if (matches.length !== 1) return null;
+  const item = matches[0];
+  if (item.provider === 'wikimedia') {
+    const url = new URL(item.url);
+    if (url.origin !== 'https://upload.wikimedia.org' || !url.pathname.startsWith('/wikipedia/commons/')) return null;
+    return commonsPlayerPhoto(player.name,decodeURIComponent(url.pathname.split('/').at(-1)));
+  }
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(item.id)) return null;
+  const source = new URL(item.foreign_landing_url);
+  const license = new URL(item.license_url);
+  if (source.protocol !== 'https:' || license.origin !== 'https://creativecommons.org' ||
+      (item.license.startsWith('by') && !item.creator?.trim())) return null;
+  const thumbnail = await fetch('https://api.openverse.org/v1/images/' + item.id + '/thumb/', {
+    credentials:'omit',signal:AbortSignal.timeout(8000)
+  });
+  if (!thumbnail.ok || !/^image\/(?:jpeg|png|webp)\b/.test(thumbnail.headers.get('content-type') ?? '')) return null;
+  return {blob:await thumbnail.blob(),credit:item.creator?.trim() ?? '',source:source.href,
+    articleTitle:player.name,fileName:item.title,license:'CC ' + item.license.toUpperCase(),
+    licenseUrl:license.href};
+}
+
+async function findPlayerPhoto(player, automatic = false) {
+  let wikipedia;
+  try { wikipedia = await findWikipediaPhoto(player); } catch {}
+  if (wikipedia && (!automatic || matchesAutomaticPhoto(player,wikipedia))) return wikipedia;
+  return findOpenversePhoto(player);
 }
 
 function matchesAutomaticPhoto(player, result) {
@@ -299,7 +342,7 @@ async function loadAutomaticPhoto(player) {
   if (autoPhotoAttempts.has(player.id) || playerPhotos.has(player.id)) return;
   autoPhotoAttempts.add(player.id);
   try {
-    const result = await findPlayerPhoto(player);
+    const result = await findPlayerPhoto(player,true);
     if (!result || !matchesAutomaticPhoto(player,result)) return;
     const candidate = await preparePlayerPhoto(player,result);
     if (!playerPhotos.has(player.id) && !removedPhotos.has(player.id)) applyPlayerPhoto(candidate);
@@ -890,7 +933,7 @@ headshotFind.onclick = async () => {
     link.href = result.source;
     link.target = '_blank';
     link.rel = 'noopener';
-    link.textContent = 'View Wikimedia Commons file';
+    link.textContent = 'View source photo';
     headshotCredit.replaceChildren(document.createTextNode(photoCandidate.credit + ' '),link);
     headshotPreview.src = candidate.photo.toDataURL();
     headshotPreview.alt = 'Suggested photo for ' + player.name;
