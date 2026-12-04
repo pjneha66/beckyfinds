@@ -8,7 +8,7 @@ GetComics listings and covers load through the Worker. BatCave uses its public c
 
 Golden Age Comics streams publicly available issue images from the Internet Archive’s Captain Marvel Adventures and Fawcett collections.
 
-Read Comics Online uses the publisher’s public sitemap for title search and covers. The index is bundled for stable browsing. Issue pages are unavailable when the source challenges the relay.
+Read Comics Online uses the publisher’s public sitemap for title search and covers. A bundled index keeps browsing available when the sitemap request fails. Issue pages are unavailable when the source challenges the relay.
 
 Readers can browse or search by source, save titles, sort chapters and resume reading on the same browser. Comics use the source’s available language. Chapter availability depends on each provider.
 

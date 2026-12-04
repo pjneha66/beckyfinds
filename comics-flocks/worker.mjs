@@ -346,7 +346,7 @@ export default {
           const query = searchParams.get('q')?.trim() || '';
           if (query.length > 100) return json({ error: 'Use up to 100 characters.' }, 400);
           const page = Math.max(1, Math.floor(Number(searchParams.get('page')) || 1));
-          return json(readComicsCatalog(query, searchParams.get('feed'), page), 200, 300);
+          return json(await readComicsCatalog(query, searchParams.get('feed'), page), 200, 300);
         }
         const detail = pathname === '/api/title' ? readComicsDetail(searchParams.get('id')) : null;
         return detail ? json(detail, 200, 300) : json({ error: 'No reader pages are available from Read Comics Online.' }, 404);
