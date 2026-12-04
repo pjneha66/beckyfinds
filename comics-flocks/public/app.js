@@ -104,6 +104,7 @@ async function load(append = false) {
   const grid = byId('catalog-grid');
   const more = byId('catalog-more');
   const activeSource = source.value;
+  byId('popular').textContent = activeSource === 'readcomics' ? 'Directory' : 'Popular';
   byId('comick-source-label').hidden = activeSource !== 'comick';
   const requestedPage = append ? page + 1 : 1;
   more.hidden = true;
@@ -168,7 +169,7 @@ async function showTitle(item) {
   order.setAttribute('aria-label', 'Chapter order');
   order.append(new Option('Newest first', 'desc'), new Option('Oldest first', 'asc'));
   if (item.source !== 'archive') controls.append(el('h3', 'Chapters'), order);
-  controls.hidden = item.source === 'getcomics' || item.source === 'batcave';
+  controls.hidden = ['getcomics', 'batcave', 'readcomics'].includes(item.source);
   const state = el('p', 'Loading chapters…', 'chapter-status');
   state.setAttribute('role', 'status');
   if (item.source === 'getcomics' || item.source === 'batcave') {

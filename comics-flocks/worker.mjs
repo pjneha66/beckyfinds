@@ -1,13 +1,14 @@
 import { hostedComicPage } from './comick-sources.mjs';
 import episodeIndex from './pepper-carrot-episodes.json';
 import { archiveCatalog, archiveDetail, archivePage, archivePages } from './archive-comics.mjs';
+import { readComicsCatalog, readComicsCover, readComicsDetail } from './read-comics-online.mjs';
 import catalogFallback from './catalog-fallback.json';
 import { dedupeGetComics, westernCatalog, westernDetail, westernUrl } from './western.mjs';
 
 const sanka = ['https://www.sankavollerei.web.id/', 'https://www.sankavollerei.com/'];
 const prahaRelay = 'https://praha-stream-relay.vercel.app/api/relay';
 const comick = 'https://comick-source-api.notaspider.dev';
-const labels = { bacakomik: 'BacaKomik', komikindo: 'Komikindo', shinigami: 'Shinigami', kiryuu: 'Kiryuu', comick: 'Comick', peppercarrot: 'Pepper&Carrot', getcomics: 'GetComics', batcave: 'BatCave', archive: 'Golden Age Comics' };
+const labels = { bacakomik: 'BacaKomik', komikindo: 'Komikindo', shinigami: 'Shinigami', kiryuu: 'Kiryuu', comick: 'Comick', peppercarrot: 'Pepper&Carrot', getcomics: 'GetComics', batcave: 'BatCave', archive: 'Golden Age Comics', readcomics: 'Read Comics Online' };
 const safeId = /^[a-z0-9][a-z0-9_.-]{0,159}$/i;
 const imageType = /^image\/(?:jpeg|png|webp|gif|avif)$/i;
 const imageExtension = /\.(?:jpe?g|png|webp|gif|avif)$/i;
@@ -332,11 +333,24 @@ export default {
     const { pathname, searchParams } = new URL(request.url);
     try {
       if (pathname === '/api/image') return await serveImage(searchParams.get('url'));
+      if (pathname === '/api/readcomics/cover') {
+        return await readComicsCover(searchParams.get('path')) || json({ error: 'Read Comics Online cover unavailable.' }, 404);
+      }
       if (pathname === '/api/archive/image') {
         return await archivePage(searchParams.get('id'), searchParams.get('page')) || json({ error: 'Invalid archive page.' }, 400);
       }
       const source = searchParams.get('source') || 'bacakomik';
       if (!Object.hasOwn(labels, source)) return json({ error: 'Unknown source.' }, 400);
+      if (source === 'readcomics') {
+        if (pathname === '/api/catalog') {
+          const query = searchParams.get('q')?.trim() || '';
+          if (query.length > 100) return json({ error: 'Use up to 100 characters.' }, 400);
+          const page = Math.max(1, Math.floor(Number(searchParams.get('page')) || 1));
+          return json(readComicsCatalog(query, searchParams.get('feed'), page), 200, 300);
+        }
+        const detail = pathname === '/api/title' ? readComicsDetail(searchParams.get('id')) : null;
+        return detail ? json(detail, 200, 300) : json({ error: 'No reader pages are available from Read Comics Online.' }, 404);
+      }
       if (source === 'peppercarrot') return pepperCarrot(pathname, searchParams);
       if (source === 'archive') {
         if (pathname === '/api/catalog') {
