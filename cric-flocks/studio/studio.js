@@ -298,7 +298,7 @@ async function findOpenversePhoto(player) {
     licenseUrl:license.href};
 }
 
-async function findRosterPhoto(player) {
+async function findEspnPhoto(player) {
   const rosterUrl = player.headshot;
   const id = /^\d{1,12}$/.test(player.id) ? player.id : '';
   const expected = id ? 'https://a.espncdn.com/i/headshots/cricket/players/full/' + id + '.png' : '';
@@ -310,6 +310,10 @@ async function findRosterPhoto(player) {
       }
     } catch {}
   }
+  return null;
+}
+
+async function findBundledPhoto(player) {
   if (photoName(player.name) === 'tristanstubbs') {
     const url = './tristan-stubbs.jpg';
     const response = await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(7000)});
@@ -322,12 +326,14 @@ async function findRosterPhoto(player) {
 }
 
 async function findPlayerPhoto(player, automatic = false) {
+  const espn = await findEspnPhoto(player);
+  if (espn) return espn;
   let wikipedia;
   try { wikipedia = await findWikipediaPhoto(player); } catch {}
   if (wikipedia && (!automatic || matchesAutomaticPhoto(player,wikipedia))) return wikipedia;
   let openverse;
   try { openverse = await findOpenversePhoto(player); } catch {}
-  return openverse || findRosterPhoto(player);
+  return openverse || findBundledPhoto(player);
 }
 
 function matchesAutomaticPhoto(player, result) {
