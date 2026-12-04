@@ -1,4 +1,5 @@
 const gutenberg = 'https://gutendex.com/books/';
+const projectGutenberg = 'https://www.gutenberg.org';
 const mirror = 'https://www.mirrorservice.org/sites/ftp.ibiblio.org/pub/docs/books/gutenberg/';
 const standard = 'https://standardebooks.org';
 const maxText = 3 * 1024 * 1024;
@@ -46,16 +47,23 @@ async function findEdition(params) {
   if (!title || title.length > 240 || !author || author.length > 240 || !matchKey(title) || !matchKey(author)) {
     return reply({ error: 'A valid book title and author are required.' }, 0, 400);
   }
-  const { results } = await data(gutenberg + '?' + new URLSearchParams({ search: title }));
+  const response = await upstream(projectGutenberg + '/ebooks/search/?' + new URLSearchParams({ query: title }));
+  if (!response.ok) throw new Error('Catalog unavailable');
+  const html = await boundedText(response);
+  if (!html) throw new Error('Catalog unavailable');
   const titleKey = matchKey(title);
-  const authorKey = matchKey(author);
-  for (const book of results ?? []) {
-    const edition = gutenbergBook(book);
-    if (!edition || matchKey(edition.title) !== titleKey || !book.formats?.['text/plain; charset=utf-8']) continue;
-    if (matchKey(edition.author) === authorKey ||
-        (book.authors?.length === 1 && matchKey(book.authors[0].name) === authorKey)) {
-      return reply({ item: edition }, 900);
-    }
+  const authorKeys = new Set([matchKey(author)]);
+  const inverted = author.match(/^([^,]+),\s*([^,]+)$/);
+  if (inverted) authorKeys.add(matchKey(inverted[2] + ' ' + inverted[1]));
+  const listings = html.matchAll(/<a\s+class="link"\s+href="\/ebooks\/(\d{1,7})"[^>]*>([\s\S]*?)<\/a>/g);
+  for (const [, id, listing] of listings) {
+    const name = decode(listing.match(/<span class="title">([^<]+)<\/span>/)?.[1] || '');
+    const creator = decode(listing.match(/<span class="subtitle">([^<]+)<\/span>/)?.[1] || '');
+    if (matchKey(name) !== titleKey || !authorKeys.has(matchKey(creator))) continue;
+    if (!await publicTextEdition(id)) continue;
+    return reply({ item: gutenbergBook({
+      id: Number(id), title: name, authors: [{ name: creator }], copyright: false,
+    }) }, 900);
   }
   return reply({ item: null }, 300);
 }
@@ -139,11 +147,22 @@ async function boundedText(response) {
   }
 }
 
+async function publicTextEdition(id) {
+  const response = await upstream(projectGutenberg + '/ebooks/' + id);
+  if (response.status === 404) return false;
+  const html = await boundedText(response);
+  if (!html) throw new Error('Edition metadata unavailable');
+  return /property="dcterms:rights">\s*Public domain in the USA\./i.test(html) &&
+    html.includes('href="/ebooks/' + id + '.txt.utf-8"');
+}
+
 async function readGutenberg(id) {
   if (!/^\d{1,7}$/.test(id)) return reply({ error: 'Invalid book.' }, 0, 400);
-  const { results } = await data(gutenberg + '?ids=' + id);
-  const book = results?.[0];
-  if (book?.id !== Number(id) || book.copyright !== false) return reply({ error: 'This edition is unavailable for on-site reading.' }, 0, 404);
+  if (!await publicTextEdition(id)) return reply({ error: 'This edition is unavailable for on-site reading.' }, 0, 404);
+  try {
+    const text = await boundedText(await upstream(projectGutenberg + '/ebooks/' + id + '.txt.utf-8'));
+    if (/project gutenberg/i.test(text.slice(0, 3500)) && text.length > 300) return reply({ text }, 3600);
+  } catch { /* Check the mirror. */ }
   const directory = (id.slice(0, -1).split('').join('/') || '0') + '/' + id + '/';
   for (const filename of [id + '-0.txt', id + '.txt']) {
     try {
