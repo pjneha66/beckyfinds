@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse comics across Praha Stream’s sources and read them in Comics Flocks.">
+  <title>Comics Flocks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead"><div class="shell bar">
+    <a class="brand" href="./"><span>CF</span> Comics Flocks</a>
+    <nav><a href="#catalog">Browse</a><a href="#saved">My shelf</a></nav>
+  </div></header>
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Comics <em>Flocks</em></h1>
+        <p>Browse comics, manga and manhwa by source.</p>
+        <form id="search-form">
+          <label class="sr-only" for="query">Search comics</label>
+          <input id="query" type="search" maxlength="100" placeholder="Search a title…">
+          <button type="submit" class="primary">Search</button>
+        </form>
+      </div>
+      <div class="spotlight" id="spotlight"></div>
+    </section>
+    <section id="resume" class="section" aria-labelledby="resume-heading" hidden>
+      <div class="section-head"><h2 id="resume-heading">Continue reading</h2><button id="clear-resume" type="button">Clear</button></div>
+      <div id="resume-grid" class="grid"></div>
+    </section>
+    <section id="catalog" class="section" aria-labelledby="catalog-heading">
+      <div class="section-head">
+        <h2 id="catalog-heading">Discover</h2>
+        <div class="tabs" role="group" aria-label="Catalog order">
+          <button id="latest" type="button" aria-pressed="true">Latest</button>
+          <button id="popular" type="button" aria-pressed="false">Popular</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <label>Source <select id="source">
+          <option value="bacakomik">BacaKomik</option><option value="komikindo">Komikindo</option>
+          <option value="shinigami">Shinigami</option><option value="kiryuu">Kiryuu</option>
+          <option value="comick">Comick search</option>
+        </select></label>
+        <label id="comick-source-label" hidden>Comick source <select id="comick-source">
+          <option value="webtoon">WEBTOON</option><option value="mangakatana">MangaKatana</option>
+          <option value="mangaread">MangaRead</option><option value="mgeko">Mgeko</option>
+        </select></label>
+      </div>
+      <p id="catalog-status" role="status"></p>
+      <div id="catalog-grid" class="grid"></div>
+      <button id="catalog-more" type="button" hidden>Load more titles</button>
+    </section>
+    <section id="saved" class="section" aria-labelledby="saved-heading">
+      <h2 id="saved-heading">My shelf</h2><p id="empty-saved">Save a title to find it here later.</p>
+      <div id="saved-grid" class="grid"></div>
+    </section>
+  </main>
+  <dialog id="title-dialog" aria-labelledby="title-name">
+    <div class="dialog-bar"><h2 id="title-name"></h2><form method="dialog"><button>Close</button></form></div>
+    <div id="title-detail"></div>
+  </dialog>
+  <dialog id="reader" aria-labelledby="reader-title">
+    <header class="reader-bar">
+      <form method="dialog"><button type="submit">Close</button></form>
+      <div class="reader-heading"><h2 id="reader-title"></h2><p id="reader-credit"></p></div>
+      <button id="reader-mode" type="button" aria-label="Switch reader layout">Pages</button>
+    </header>
+    <p id="reader-status" role="status"></p>
+    <div id="reader-pages" tabindex="0" aria-label="Chapter pages"></div>
+    <footer class="shell credits">Catalogs via Sanka and Praha Stream’s Comick relay.</footer>
+</body>
+</html>
