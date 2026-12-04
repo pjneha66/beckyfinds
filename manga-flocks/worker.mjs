@@ -1,5 +1,9 @@
 import browseFallback from './browse-fallback.json';
 
+const weeb = 'https://weebcentral.com';
+const weebImages = 'https://scans-hot.planeptune.us';
+const weebImagePath = /^\/manga\/[a-z0-9_-]+\/[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i;
+const ULID = '[0-9A-HJKMNP-TV-Z]{26}';
 const dex = 'https://api.mangadex.org';
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const ratings = ['safe', 'suggestive'];
@@ -46,7 +50,6 @@ function dexTitle(item) {
   } catch {}
   return {
     id: item.id, title, source: 'MangaDex',
-    aliases: (data.altTitles || []).flatMap(entry => Object.values(entry)).filter(value => typeof value === 'string'),
     cover: cover ? 'https://uploads.mangadex.org/covers/' + item.id + '/' + encodeURIComponent(cover) + '.256.jpg' : '',
     author: item.relationships?.find(relation => relation.type === 'author')?.attributes?.name || '',
     description: localized(data.description),
@@ -212,6 +215,52 @@ async function coverImage(value) {
   return reply({ error: 'Cover unavailable.' }, 0, 502);
 }
 
+async function weebFragment(path) {
+  const response = await upstream(weeb + path, {
+    redirect: 'error',
+    headers: { Accept: 'text/html', 'HX-Request': 'true' },
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 120, '400-599': 0 } },
+  });
+  return response.text();
+}
+
+export function weebChapterList(html) {
+  const links = new RegExp('<a\\b[^>]*href="(?:https://weebcentral\\.com)?/chapters/(' + ULID + ')"[^>]*>([\\s\\S]*?)</a>', 'gi');
+  const chapters = new Map();
+  for (const [, id, body] of html.matchAll(links)) {
+    const title = body.match(/<span\b[^>]*>\s*((?:Chapter|One[- ]Shot)[^<]*)<\/span>/i)?.[1];
+    if (title) chapters.set(id, { id, title: decode(title.trim()), source: 'WeebCentral', language: 'en', groups: [] });
+  }
+  return [...chapters.values()];
+}
+
+export function weebChapterImages(html) {
+  const pages = new Map();
+  for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
+    const page = Number(tag.match(/\balt="Page (\d+)"/i)?.[1]);
+    const src = tag.match(/\bsrc="([^"]+)"/i)?.[1];
+    if (!page || !src?.startsWith(weebImages + '/')) continue;
+    const path = new URL(src).pathname;
+    if (weebImagePath.test(path)) pages.set(page, '/api/weeb/image?' + new URLSearchParams({ path }));
+  }
+  return [...pages.keys()].sort((a, b) => a - b).map(page => pages.get(page));
+}
+
+async function weebImage(path) {
+  if (!weebImagePath.test(path)) return reply({ error: 'Invalid page image.' }, 0, 400);
+  const response = await upstream(weebImages + path, {
+    redirect: 'error', headers: { Accept: 'image/*', Referer: weeb + '/' },
+  });
+  const type = response.headers.get('Content-Type')?.split(';')[0].trim();
+  if (!/^image\/(?:jpeg|png|webp)$/i.test(type)) {
+    await response.body?.cancel();
+    return reply({ error: 'Page image unavailable.' }, 0, 502);
+  }
+  return new Response(response.body, { headers: {
+    'Content-Type': type, 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff',
+  } });
+}
+
 function chapterLabel(attributes) {
   const name = attributes.chapter ? 'Chapter ' + attributes.chapter : 'One-shot';
   return attributes.title ? name + ' · ' + attributes.title : name;
@@ -249,6 +298,18 @@ export default {
     try {
       const language = languages.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
       const offset = Math.max(0, Math.min(9984, Math.floor(Number(url.searchParams.get('offset')) || 0)));
+      if (url.pathname === '/api/weeb/image') return await weebImage(url.searchParams.get('path'));
+      const weebRoute = url.pathname.match(new RegExp('^/api/weeb/(chapters|pages)/(' + ULID + ')$'));
+      if (weebRoute) {
+        const [, action, id] = weebRoute;
+        if (action === 'pages') {
+          const regular = weebChapterImages(await weebFragment('/chapters/' + id + '/images?reading_style=long_strip'));
+          return regular.length ? reply({ regular, saver: [], groups: [] }) : reply({ error: 'WeebCentral pages are unavailable.' }, 0, 404);
+        }
+        const chapters = weebChapterList(await weebFragment('/series/' + id + '/full-chapter-list'));
+        if (!chapters.length) return reply({ error: 'WeebCentral chapters are unavailable.' }, 0, 502);
+        return reply({ items: chapters.slice(offset, offset + 48), next: offset + 48 < chapters.length ? offset + 48 : null }, 120);
+      }
       if (url.pathname === '/api/cover') return await coverImage(url.searchParams.get('url'));
       if (url.pathname === '/api/catalog') {
         const query = url.searchParams.get('q')?.trim() || '';

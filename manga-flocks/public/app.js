@@ -1,4 +1,4 @@
-import { openReader } from './reader.js?v=2';
+import { openReader } from './reader.js?v=3';
 import { bundledCovers } from './cover-index.js?v=1';
 
 const byId = id => document.getElementById(id);
@@ -156,27 +156,14 @@ async function openTitle(item) {
     officialLink(item.officialUrl);
     return;
   }
-  let mangaId = item.id;
-  if (item.source === 'WeebCentral') {
-    copy.textContent = 'Checking for a matching series with chapters…';
-    const normalize = title => title.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-    try {
-      const result = await api('./api/catalog', { source: 'dex', q: item.title, lang: language.value });
-      if (current !== detailId || !titleDialog.open) return;
-      const title = normalize(item.title);
-      const match = title && result.items.find(candidate =>
-        [candidate.title, ...(candidate.aliases || [])].some(name => normalize(name) === title));
-      if (!match) {
-        copy.textContent = 'No matching MangaDex title with chapters was found.';
-        return;
-      }
-      mangaId = match.id;
-      copy.textContent = 'Chapters provided by MangaDex.';
-      officialLink(match.officialUrl);
-    } catch {
-      if (current === detailId) copy.textContent = 'Could not check for chapters. Reopen this title to retry.';
-      return;
-    }
+  const fromWeeb = item.source === 'WeebCentral';
+  if (fromWeeb) {
+    copy.textContent = 'English chapters from WeebCentral.';
+    const link = node('a', 'Open source listing');
+    link.href = 'https://weebcentral.com/series/' + encodeURIComponent(item.id);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    actions.append(link);
   }
 
   const tools = node('div', '', 'chapter-tools');
@@ -184,7 +171,8 @@ async function openTitle(item) {
   choices.removeAttribute('id');
   choices.setAttribute('aria-label', 'Chapter language');
   choices.value = language.value;
-  tools.append(node('h3', 'Chapters'), choices);
+  tools.append(node('h3', 'Chapters'));
+  if (!fromWeeb) tools.append(choices);
   const state = node('p', 'Loading chapters…', 'chapter-status');
   state.setAttribute('role', 'status');
   const list = node('ul', '', 'chapter-list');
@@ -201,7 +189,7 @@ async function openTitle(item) {
     if (!append) list.replaceChildren();
     state.textContent = 'Loading chapters…';
     try {
-      const result = await api('./api/chapters/' + mangaId, { lang: choices.value, offset: append ? nextOffset : 0 });
+      const result = await api((fromWeeb ? './api/weeb/chapters/' : './api/chapters/') + item.id, { lang: choices.value, offset: append ? nextOffset : 0 });
       if (current !== detailId || request !== chapterRequest) return;
       for (const chapter of result.items) {
         const row = node('li');
@@ -221,7 +209,7 @@ async function openTitle(item) {
   }
   loadChapters();
   if (item.source !== 'MangaDex') return;
-  api('./api/title/' + mangaId).then(result => {
+  api('./api/title/' + item.id).then(result => {
     if (current !== detailId) return;
     item = { ...item, ...result.item };
     meta.textContent = [item.author, item.year, item.status, item.source].filter(Boolean).join(' · ');

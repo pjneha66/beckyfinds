@@ -42,7 +42,7 @@ async function mangaImage(url, signal) {
     success = true;
     return src;
   } finally {
-    if (!signal.aborted && !/(?:^|\.)mangadex\.org$/i.test(new URL(url).hostname)) {
+    if (!signal.aborted && url.startsWith('https://') && !/(?:^|\.)mangadex\.org$/i.test(new URL(url).hostname)) {
       fetch('https://api.mangadex.network/report', {
         method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -148,7 +148,7 @@ async function pageImage(pages, index, signal) {
 }
 
 async function fetchPages(current) {
-  const response = await fetch('./api/pages/' + current.chapter.id, { signal: current.controller.signal, cache: 'no-store' });
+  const response = await fetch((current.chapter.source === 'WeebCentral' ? './api/weeb/pages/' : './api/pages/') + current.chapter.id, { signal: current.controller.signal, cache: 'no-store' });
   const pages = await response.json();
   if (!response.ok || !pages.regular?.length) throw new Error(pages.error || 'Chapter pages are unavailable.');
   return pages;
@@ -244,7 +244,8 @@ export async function openReader(item, chapter, start, update) {
   session = current;
   status.textContent = 'Loading chapter…';
   byId('reader-title').textContent = item.title + ' · ' + chapter.title;
-  byId('reader-credit').textContent = 'MangaDex' + (chapter.groups?.length ? ' · ' + chapter.groups.map(group => group.name).join(', ') : '');
+  const provider = chapter.source === 'WeebCentral' ? 'WeebCentral' : 'MangaDex';
+  byId('reader-credit').textContent = provider + (chapter.groups?.length ? ' · ' + chapter.groups.map(group => group.name).join(', ') : '');
   byId('reader-quality').value = quality;
   for (const id of ['reader-mode', 'reader-page', 'prev-page', 'next-page', 'reader-quality']) byId(id).disabled = true;
   if (!dialog.open) dialog.showModal();
@@ -252,8 +253,9 @@ export async function openReader(item, chapter, start, update) {
     const pages = await fetchPages(current);
     if (session !== current) return;
     current.pages = pages;
-    byId('reader-credit').textContent = 'MangaDex' + (pages.groups?.length ? ' · ' + pages.groups.map(group => group.name).join(', ') : '');
+    byId('reader-credit').textContent = provider + (pages.groups?.length ? ' · ' + pages.groups.map(group => group.name).join(', ') : '');
     for (const id of ['reader-mode', 'reader-page', 'reader-quality']) byId(id).disabled = false;
+    byId('reader-quality').disabled = !pages.saver?.length;
     status.textContent = '';
     render(start);
   } catch (error) {

@@ -4,10 +4,10 @@ Manga Flocks is a standalone Cloudflare Workers site based on the Books and Mang
 
 - Browse MangaDex by popularity, recent updates, search and chapter language.
 - Find more titles through WeebCentral catalog search and official WEBTOON listings from Praha Stream’s ComicK source service.
-- Read MangaDex-hosted chapters in page or vertical-scroll mode, with page jump and original or data-saver quality.
+- Read chapters from MangaDex and WeebCentral in page or vertical-scroll mode, with page jump and original or data-saver quality.
 - My Shelf and Continue Reading are stored in the current browser.
 
-MangaDex and its scanlation groups are credited in the chapter picker and reader. Chapter artwork is loaded directly from MangaDex’s delivery network rather than stored in this project. WeebCentral is a metadata source and WEBTOON entries link to the publisher. The site has no ads or paid reader tier.
+MangaDex and its scanlation groups are credited in the chapter picker and reader. MangaDex chapter images load from MangaDex’s delivery network. The Worker relays WeebCentral chapter lists and images from the source when requested. WEBTOON entries link to the publisher. The site has no ads or paid reader tier.
 
 Scanlation group leaders can contact the BeckyFinds repository maintainer to request removal. Set the Worker’s `MANGADEX_BLOCKED_GROUPS` variable to comma-separated MangaDex group IDs to remove their chapters from both listing and playback.
 
