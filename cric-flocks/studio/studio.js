@@ -386,6 +386,119 @@ function seedGraphics(match) {
   };
 }
 
+function paintCamera(ctx, x, y, boxWidth, boxHeight, portrait, text) {
+  if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+    const sourceWidth = video.videoWidth;
+    const sourceHeight = video.videoHeight;
+    if (portrait) {
+      const scale = Math.min(boxWidth / sourceWidth, boxHeight / sourceHeight);
+      const fittedWidth = sourceWidth * scale;
+      const fittedHeight = sourceHeight * scale;
+      ctx.drawImage(video, x + (boxWidth - fittedWidth) / 2, y + (boxHeight - fittedHeight) / 2, fittedWidth, fittedHeight);
+    } else {
+      // Fill the landscape camera area without stretching or rotating the image.
+      const scale = Math.max(boxWidth / sourceWidth, boxHeight / sourceHeight);
+      const cropWidth = boxWidth / scale;
+      const cropHeight = boxHeight / scale;
+      ctx.drawImage(video, (sourceWidth - cropWidth) / 2, (sourceHeight - cropHeight) / 2,
+        cropWidth, cropHeight, x, y, boxWidth, boxHeight);
+    }
+  } else {
+    text('Start camera preview',x+20,y+boxHeight/2,22,boxWidth-40,'#b2bdd1');
+  }
+}
+
+function paintMatchDesk(ctx, session, theme, text) {
+  const {graphics} = session;
+  const players = graphics.players ?? [];
+  const [home, away] = graphics.scores;
+  const panel = (x,y,w,h,fill = theme.panel) => {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x,y,w,h);
+  };
+
+  panel(8,8,944,72);
+  panel(8,8,300,72,theme.score);
+  panel(652,8,300,72,theme.score);
+  panel(8,8,944,3,theme.line);
+  for (const [index, score] of [home,away].entries()) {
+    if (!score) continue;
+    const x = index ? 668 : 24;
+    text(score[0],x,32,18,266,theme.highlight);
+    text(score[1],x,65,34,266);
+  }
+  text('CRIC FLOCKS',326,32,20,310,theme.highlight);
+  text(graphics.runRate == null ? 'Match centre' : 'Run rate ' + graphics.runRate,326,61,20,310);
+
+  panel(8,88,236,228);
+  panel(252,88,244,410);
+  panel(8,324,236,174);
+  panel(504,88,448,410,'#090b10');
+  paintCamera(ctx,504,88,448,410,false,text);
+  ctx.save();
+  ctx.translate(504,88);
+  paintDelivery(ctx,session,theme,448,text);
+  ctx.restore();
+
+  text('RUN PROGRESSION',20,117,17,212,theme.highlight);
+  const points = graphics.points;
+  if (points.length >= 2) {
+    const left = 50, right = 229, top = 139, bottom = 275;
+    const min = Math.min(...points), max = Math.max(...points);
+    ctx.strokeStyle = theme.score;
+    ctx.lineWidth = 1;
+    for (const y of [top,(top+bottom)/2,bottom]) {
+      ctx.beginPath();
+      ctx.moveTo(left,y);
+      ctx.lineTo(right,y);
+      ctx.stroke();
+    }
+    text(String(max),20,top+5,13,27);
+    text(String(min),20,bottom+5,13,27);
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    points.forEach((runs,index) => {
+      const x = left + (right-left)*index/(points.length-1);
+      const y = bottom - (bottom-top)*(runs-min)/Math.max(max-min,1);
+      if (index === 0) ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    text('Recent deliveries',20,302,15,211);
+  } else text('Waiting for scoring data',20,155,16,212);
+
+  text('RECENT BALLS',20,352,17,212,theme.highlight);
+  const headlines = graphics.headlines.length ? graphics.headlines : ['Waiting for delivery updates'];
+  headlines.slice(0,3).forEach((headline,index) => {
+    const y = 367 + index*41;
+    panel(19,y,213,32,theme.score);
+    text(headline,26,y+22,16,197);
+  });
+
+  text('ACTIVE PLAYERS',267,117,17,212,theme.highlight);
+  if (!players.length) text('Waiting for player data',267,155,16,212);
+  players.forEach((player,index) => {
+    const y = 133 + index*118;
+    panel(263,y,222,108,theme.score);
+    const photo = playerPhotos.get(player.id);
+    if (photo) ctx.drawImage(photo,271,y+18,68,68);
+    else {
+      panel(271,y+18,68,68);
+      const initials = player.name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase();
+      text(initials,283,y+60,24,48,theme.highlight);
+    }
+    text(player.role,348,y+24,14,128,theme.highlight);
+    text(player.name,348,y+49,18,128);
+    text(player.stats,348,y+78,22,128);
+  });
+
+  panel(8,506,944,26);
+  panel(8,506,113,26,theme.score);
+  text(graphics.live ? 'LIVE MATCH' : 'MATCH UPDATE',16,525,15,97,theme.highlight);
+  text(graphics.status,132,525,16,808);
+}
+
 function paintBroadcast(session) {
   const ctx = liveCanvas.getContext('2d');
   const portrait = liveCanvas.height > liveCanvas.width;
@@ -395,8 +508,8 @@ function paintBroadcast(session) {
   const graphics = session.graphics;
   const players = graphics?.players ?? [];
   const theme = broadcastThemes[broadcastTheme.value] || broadcastThemes.blue;
-  const videoWidth = graphics && !portrait ? 690 : width;
-  const videoHeight = players.length ? (portrait ? 579 : 365) : graphics ? (portrait ? 640 : 400) : height;
+  const videoWidth = width;
+  const videoHeight = graphics && portrait ? (players.length ? 579 : 640) : height;
   ctx.fillStyle='#090b10';
   ctx.fillRect(0,0,width,height);
   const text = (value,x,y,size,max,fill=theme.text) => {
@@ -404,56 +517,41 @@ function paintBroadcast(session) {
     ctx.fillStyle=fill;
     ctx.fillText(value || '',x,y,max);
   };
-  if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
-    const sourceWidth = video.videoWidth;
-    const sourceHeight = video.videoHeight;
-    if (portrait) {
-      const scale = Math.min(videoWidth / sourceWidth, videoHeight / sourceHeight);
-      const fittedWidth = sourceWidth * scale;
-      const fittedHeight = sourceHeight * scale;
-      ctx.drawImage(video, (videoWidth - fittedWidth) / 2, (videoHeight - fittedHeight) / 2, fittedWidth, fittedHeight);
-    } else {
-      // Fill the landscape camera area without stretching or rotating the image.
-      const scale = Math.max(videoWidth / sourceWidth, videoHeight / sourceHeight);
-      const cropWidth = videoWidth / scale;
-      const cropHeight = videoHeight / scale;
-      ctx.drawImage(video, (sourceWidth - cropWidth) / 2, (sourceHeight - cropHeight) / 2,
-        cropWidth, cropHeight, 0, 0, videoWidth, videoHeight);
-    }
-  } else {
-    text('Start camera preview',20,videoHeight/2,22,videoWidth-40,'#b2bdd1');
+  if (!portrait && graphics) {
+    paintMatchDesk(ctx, session, theme, text);
+    return;
   }
+  paintCamera(ctx,0,0,videoWidth,videoHeight,portrait,text);
   if (!graphics) return;
   paintDelivery(ctx, session, theme, videoWidth, text);
   ctx.fillStyle=theme.panel;
-  ctx.fillRect(0,videoHeight,videoWidth,(portrait ? 772 : height) - videoHeight);
-  if (portrait) ctx.fillRect(0,772,540,188);
-  else ctx.fillRect(700,0,260,540);
+  ctx.fillRect(0,videoHeight,videoWidth,772 - videoHeight);
+  ctx.fillRect(0,772,540,188);
   text('CRIC FLOCKS',20,videoHeight+25,17,videoWidth-40,theme.highlight);
   graphics.scores.slice(0,2).forEach(([name,score],i)=>{
-    const x = 14 + i * (portrait ? 260 : 334);
+    const x = 14 + i * 260;
     const y = videoHeight + 33;
-    const cardWidth = portrait ? 252 : 320;
+    const cardWidth = 252;
     ctx.fillStyle = theme.score;
     ctx.fillRect(x, y, cardWidth, 46);
     ctx.fillStyle = theme.highlight;
     ctx.fillRect(x, y, 4, 46);
-    text(name + '  ' + score, x + 13, y + 32, portrait ? 26 : 30, cardWidth - 24);
+    text(name + '  ' + score, x + 13, y + 32, 26, cardWidth - 24);
   });
   if (players.length) paintPlayers(ctx,players,theme,videoWidth,videoHeight+85,text);
-  text(graphics.status,20,portrait ? 751 : players.length ? 530 : 511,portrait ? 15 : 17,videoWidth-40);
-  const sx=portrait?16:716, sy=portrait?800:32, sw=portrait?235:228;
+  text(graphics.status,20,751,15,videoWidth-40);
+  const sx=16, sy=800, sw=235;
   text('Commentary',sx,sy,20,sw,theme.highlight);
   for (const [index,line] of (graphics.headlines.length ? graphics.headlines : ['Waiting for delivery updates']).entries()) {
     text(line,sx,sy+30+index*25,15,sw);
   }
-  const chartX=portrait?278:716, chartY=portrait?800:188;
+  const chartX=278, chartY=800;
   text('Score progression',chartX,chartY,19,228,theme.highlight);
   if (graphics.points.length < 2) {
     text('Waiting for chart data',chartX,chartY+33,15,228);
     return;
   }
-  const top=chartY+23,bottom=portrait?916:412,left=chartX+4,right=left+215;
+  const top=chartY+23,bottom=916,left=chartX+4,right=left+215;
   const max=Math.max(...graphics.points,1),min=Math.min(...graphics.points);
   ctx.strokeStyle=theme.score;
   ctx.lineWidth=1;
