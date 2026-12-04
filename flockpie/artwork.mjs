@@ -13,7 +13,7 @@ function allowed(value) {
   }
 }
 
-async function fetchImage(value) {
+async function fetchImage(value, hops = 0) {
   if (!allowed(value)) return null;
   try {
     const response = await fetch(value, {
@@ -21,6 +21,11 @@ async function fetchImage(value) {
       signal: AbortSignal.timeout(4000),
       cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 86400, '400-599': 0 } },
     });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get('Location');
+      await response.body?.cancel();
+      return location && hops < 2 ? fetchImage(new URL(location, value).href, hops + 1) : null;
+    }
     const type = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
     if (!response.ok || !response.body || !types.has(type) || Number(response.headers.get('Content-Length')) > maxSize) {
       await response.body?.cancel();
