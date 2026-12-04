@@ -1,0 +1,151 @@
+const gutenberg = 'https://gutendex.com/books/';
+const mirror = 'https://www.mirrorservice.org/sites/ftp.ibiblio.org/pub/docs/books/gutenberg/';
+const standard = 'https://standardebooks.org';
+const maxText = 3 * 1024 * 1024;
+
+function reply(data, maxAge = 0, status = 200) {
+  return Response.json(data, { status, headers: {
+    'Cache-Control': maxAge ? 'public, max-age=' + maxAge : 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  } });
+}
+
+async function upstream(url, seconds = 7) {
+  return fetch(url, {
+    signal: AbortSignal.timeout(seconds * 1000),
+    headers: { 'User-Agent': 'Book Flock (https://github.com/pjneha66/beckyfinds)' },
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 900, '400-599': 0 } },
+  });
+}
+
+async function data(url) {
+  const response = await upstream(url);
+  if (!response.ok) throw new Error('Catalog unavailable');
+  return response.json();
+}
+
+export function gutenbergBook(book) {
+  if (!Number.isSafeInteger(book.id) || typeof book.title !== 'string' || book.copyright !== false) return null;
+  return {
+    id: 'pg:' + book.id, title: book.title,
+    author: (book.authors || []).map(person => person.name.split(', ').reverse().join(' ')).join(', '),
+    cover: 'https://www.mirrorservice.org/sites/ftp.ibiblio.org/pub/docs/books/gutenberg/' +
+      book.id.toString().slice(0, -1).split('').join('/') + (book.id < 10 ? '0' : '') + '/' + book.id + '/images/cover.jpg',
+    source: 'Project Gutenberg', access: 'read', book: String(book.id),
+    url: 'https://www.gutenberg.org/ebooks/' + book.id,
+  };
+}
+
+function libraryBook(book) {
+  if (!/^\/works\/OL\d+W$/.test(book.key) || typeof book.title !== 'string') return null;
+  return {
+    id: 'ol:' + book.key.split('/').at(-1), title: book.title, author: book.author_name?.join(', ') || '',
+    cover: Number.isSafeInteger(book.cover_i) ? 'https://covers.openlibrary.org/b/id/' + book.cover_i + '-M.jpg?default=false' : '',
+    source: 'Open Library', access: book.ebook_access === 'borrowable' ? 'borrow' : 'catalog',
+    year: book.first_publish_year, url: 'https://openlibrary.org' + book.key,
+  };
+}
+
+function decode(text) {
+  const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
+  return text.replace(/&(#x[\da-f]+|#\d+|amp|quot|apos|lt|gt|nbsp);/gi, (entity, key) => {
+    if (key[0] !== '#') return entities[key.toLowerCase()];
+    const number = key[1].toLowerCase() === 'x' ? Number.parseInt(key.slice(2), 16) : Number(key.slice(1));
+    return number > 0 && number <= 0x10ffff ? String.fromCodePoint(number) : entity;
+  });
+}
+
+export function standardReleases(xml) {
+  return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].slice(0, 12).flatMap(([, entry]) => {
+    const title = decode(entry.match(/<title>([^<]+)<\/title>/)?.[1] || '');
+    const author = decode(entry.match(/<name>([^<]+)<\/name>/)?.[1] || '');
+    const slug = entry.match(/https:\/\/standardebooks\.org\/ebooks\/([a-z0-9-]+\/[a-z0-9-]+(?:\/[a-z0-9-]+)?)(?=" rel="alternate")/)?.[1];
+    if (!title || !slug) return [];
+    const url = standard + '/ebooks/' + slug;
+    const thumbnail = entry.match(/<media:thumbnail\b[^>]*\burl="([^"]+)"/)?.[1];
+    return [{
+      id: 'se:' + slug, title, author, cover: thumbnail?.startsWith(standard + '/') ? thumbnail : url + '/cover.jpg',
+      source: 'Standard Ebooks', access: 'read', book: slug, url,
+    }];
+  });
+}
+
+async function boundedText(response) {
+  if (!response.ok || !response.body || Number(response.headers.get('Content-Length')) > maxText) {
+    await response.body?.cancel();
+    return '';
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let result = '';
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return result + decoder.decode();
+      size += value.byteLength;
+      if (size > maxText) return '';
+      result += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    await reader.cancel();
+  }
+}
+
+async function readGutenberg(id) {
+  if (!/^\d{1,7}$/.test(id)) return reply({ error: 'Invalid book.' }, 0, 400);
+  const { results } = await data(gutenberg + '?ids=' + id);
+  const book = results?.[0];
+  if (book?.id !== Number(id) || book.copyright !== false) return reply({ error: 'This edition is unavailable for on-site reading.' }, 0, 404);
+  const directory = (id.slice(0, -1).split('').join('/') || '0') + '/' + id + '/';
+  for (const filename of [id + '-0.txt', id + '.txt']) {
+    try {
+      const text = await boundedText(await upstream(mirror + directory + filename));
+      if (/project gutenberg/i.test(text.slice(0, 3500)) && text.length > 300) return reply({ text }, 3600);
+    } catch { /* Check the alternate plain-text file. */ }
+  }
+  return reply({ error: 'A plain-text edition is unavailable here. Open the source edition for other formats.' }, 0, 404);
+}
+
+async function readStandard(slug) {
+  if (!/^[a-z0-9-]{1,95}\/[a-z0-9-]{1,120}(?:\/[a-z0-9-]{1,95})?$/.test(slug)) return reply({ error: 'Invalid book.' }, 0, 400);
+  const html = await boundedText(await upstream(standard + '/ebooks/' + slug + '/text/single-page', 10));
+  const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1];
+  if (!body) return reply({ error: 'This edition is unavailable here.' }, 0, 404);
+  const text = decode(body.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi, '')
+    .replace(/<\/(?:p|li|h[1-6]|section)>|<br\b[^>]*>/gi, '\n\n').replace(/<[^>]+>/g, ''))
+    .split(/\n\s*\n/).map(paragraph => paragraph.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n\n');
+  return text.length > 300 ? reply({ text }, 3600) : reply({ error: 'This edition is unavailable here.' }, 0, 404);
+}
+
+export default {
+  async fetch(request) {
+    if (request.method !== 'GET') return reply({ error: 'Method not allowed.' }, 0, 405);
+    const url = new URL(request.url);
+    try {
+      if (url.pathname === '/api/search') {
+        const query = url.searchParams.get('q')?.trim() || '';
+        if (query.length < 2 || query.length > 120) return reply({ error: 'Enter 2–120 characters.' }, 0, 400);
+        const results = await Promise.allSettled([
+          data(gutenberg + '?search=' + encodeURIComponent(query.toLowerCase()))
+            .then(value => (value.results ?? []).slice(0, 12).map(gutenbergBook).filter(Boolean)),
+          data('https://openlibrary.org/search.json?' + new URLSearchParams({ q: query, limit: '18', fields: 'key,title,author_name,cover_i,first_publish_year,ebook_access' }))
+            .then(value => (value.docs ?? []).map(libraryBook).filter(Boolean)),
+        ]);
+        if (results.every(result => result.status === 'rejected')) return reply({ error: 'Search is temporarily unavailable.' }, 0, 502);
+        return reply({ items: results.flatMap(result => result.status === 'fulfilled' ? result.value : []),
+          partial: results.some(result => result.status === 'rejected') }, 300);
+      }
+      if (url.pathname === '/api/releases') {
+        const response = await upstream(standard + '/feeds/atom/new-releases');
+        if (!response.ok) return reply({ error: 'New editions are unavailable.' }, 0, 502);
+        return reply({ items: standardReleases(await response.text()) }, 900);
+      }
+      if (url.pathname === '/api/read/gutenberg') return await readGutenberg(url.searchParams.get('book') || '');
+      if (url.pathname === '/api/read/standard') return await readStandard(url.searchParams.get('book') || '');
+      return reply({ error: 'Not found.' }, 0, 404);
+    } catch {
+      return reply({ error: 'The source is temporarily unavailable.' }, 0, 502);
+    }
+  },
+};

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#191725">
+  <meta name="description" content="Search for books, browse new public-domain editions, and read classics in Book Flock.">
+  <title>Book Flock — Find your next read</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="shell bar">
+      <a href="./" class="brand"><span class="mark" aria-hidden="true"></span>Book Flock</a>
+      <nav aria-label="Main navigation">
+        <a href="#library">Library</a>
+        <a href="#new">New editions</a>
+        <a href="#sources">Sources</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <h1 id="title">Find your <em>next read.</em></h1>
+        <p>Search books and authors, read public-domain editions here, or find an edition to borrow.</p>
+        <form id="search-form" role="search">
+          <label for="query" class="sr-only">Search by title or author</label>
+          <input id="query" type="search" minlength="2" maxlength="120" placeholder="Title or author" required>
+          <button class="primary" type="submit">Search books</button>
+        </form>
+      </div>
+      <div id="feature" class="hero-book"></div>
+    </section>
+    <section id="search-results" aria-labelledby="results-title" hidden>
+      <div class="section-heading"><h2 id="results-title">Search results</h2><a id="anna-search" rel="noopener noreferrer" target="_blank">Search Anna’s Archive</a></div>
+      <p id="search-status" role="status"></p>
+      <div id="results" class="shelf"></div>
+    </section>
+    <section id="library" aria-labelledby="library-title">
+      <div class="section-heading"><h2 id="library-title">The classics shelf</h2></div>
+      <div id="classics" class="shelf"></div>
+    </section>
+    <section id="new" aria-labelledby="new-title">
+      <div class="section-heading"><div><h2 id="new-title">New editions</h2><p>Recently published digital editions from Standard Ebooks.</p></div></div>
+      <p id="release-status" role="status">Loading new editions…</p>
+      <div id="releases" class="shelf"></div>
+    </section>
+    <section id="sources" aria-labelledby="sources-title">
+      <div class="section-heading"><h2 id="sources-title">Book sources</h2></div>
+      <ul id="directory"></ul>
+    </section>
+  </main>
+  <dialog id="book-dialog" aria-labelledby="book-title">
+    <div class="reader-heading">
+      <h2 id="book-title"></h2>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+    <p id="book-meta"></p>
+    <p id="book-status" role="status"></p>
+    <div id="reader" tabindex="0" aria-label="Book text"></div>
+    <div class="reader-nav" id="reader-nav" hidden>
+      <button id="previous" type="button">Previous</button>
+      <span id="position"></span>
+      <button id="next" type="button">Next</button>
+    </div>
+    <a id="edition" target="_blank" rel="noopener noreferrer">Open source edition</a>
+  </dialog>
+  <footer class="shell">Book Flock</footer>
+</body>
+</html>
