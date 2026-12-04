@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=4">
-  <script type="module" src="./app.js?v=4"></script>
+  <link rel="stylesheet" href="./styles.css?v=5">
+  <script type="module" src="./app.js?v=5"></script>
 </head>
 <body>
   <header class="header">
@@ -69,17 +69,26 @@
   </main>
   <dialog id="book-dialog" aria-labelledby="book-title">
     <div class="reader-heading">
-      <form method="dialog"><button type="submit">Back to books</button></form>
+      <form method="dialog"><button class="reader-back" type="submit" aria-label="Back to books">Books</button></form>
       <div class="reader-title"><h2 id="book-title"></h2><p id="book-meta"></p></div>
-      <button id="reader-theme" type="button" aria-pressed="false">Night mode</button>
+      <button id="reader-settings" type="button" aria-expanded="false" aria-controls="reader-panel" hidden>Settings</button>
     </div>
-    <div class="reader-tools" id="reader-tools" hidden>
-      <label id="volume-label" hidden>Volume <select id="volumes"></select></label>
-      <label id="chapter-label" hidden>Chapter <select id="chapters"></select></label>
-      <div class="type-tools" role="group" aria-label="Text size">
-        <button id="smaller" type="button" aria-label="Decrease text size">A−</button>
-        <button id="larger" type="button" aria-label="Increase text size">A+</button>
+    <div id="reader-panel" class="reader-panel" hidden>
+      <div class="reader-tools" id="reader-tools" hidden>
+        <label id="volume-label" hidden>Volume <select id="volumes"></select></label>
+        <label id="chapter-label" hidden>Chapter <select id="chapters"></select></label>
+        <div class="reader-preferences">
+          <div class="type-tools" role="group" aria-label="Text size">
+            <button id="smaller" type="button" aria-label="Decrease text size">A−</button>
+            <button id="larger" type="button" aria-label="Increase text size">A+</button>
+          </div>
+          <button id="reader-theme" type="button" aria-pressed="false">Night mode</button>
+        </div>
       </div>
+      <details id="reader-notices" hidden>
+        <summary>Edition and license notes</summary>
+        <pre id="notice-text"></pre>
+      </details>
     </div>
     <p id="book-status" role="status"></p>
     <div id="reader" tabindex="0" aria-label="Book text"></div>
@@ -88,10 +97,6 @@
       <span id="position"></span>
       <button id="next" type="button">Next</button>
     </div>
-    <details id="reader-notices" hidden>
-      <summary>Edition and license notes</summary>
-      <pre id="notice-text"></pre>
-    </details>
   </dialog>
   <footer class="shell">Book Flock</footer>
 </body>

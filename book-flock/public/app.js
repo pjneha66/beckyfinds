@@ -102,12 +102,24 @@ function renderContinue() {
   byId('resume-shelf').replaceChildren(...readingShelf.map(tile));
 }
 
+function displayHeading(value) {
+  if (value !== value.toUpperCase()) return value;
+  return value.toLowerCase().replace(/\b[\p{L}]+\b/gu, word =>
+    /^[ivxlcdm]+$/.test(word) ? word.toUpperCase() : word[0].toUpperCase() + word.slice(1)
+  );
+}
+
+function settings(open) {
+  byId('reader-panel').hidden = !open;
+  byId('reader-settings').setAttribute('aria-expanded', String(open));
+}
+
 function showPage(index) {
   page = index;
   const reader = byId('reader');
   const current = readerPages[page];
   const paragraphs = current.paragraphs.map(paragraph => node('p', paragraph));
-  if (current.title) paragraphs.unshift(node('h3', current.title, 'chapter-title'));
+  if (current.title) paragraphs.unshift(node('h3', displayHeading(current.title), 'chapter-title'));
   reader.replaceChildren(...paragraphs);
   reader.scrollTop = 0;
   byId('previous').disabled = page === 0;
@@ -151,8 +163,11 @@ async function openEdition(book, collectionTitle = '') {
   const current = ++reading;
   const readable = ['read', 'scan'].includes(book.access);
   modal.classList.toggle('reading', readable);
-  byId('book-title').textContent = collectionTitle || book.title;
-  byId('book-meta').textContent = [collectionTitle ? book.title : '', book.author, book.year, book.source].filter(Boolean).join(' · ');
+  byId('book-title').textContent = book.title;
+  byId('book-title').title = collectionTitle ? collectionTitle + ' · ' + book.title : book.title;
+  byId('book-meta').textContent = book.author || book.source;
+  byId('reader-settings').hidden = true;
+  settings(false);
   byId('reader').replaceChildren();
   byId('reader-nav').hidden = true;
   byId('reader-tools').hidden = true;
@@ -190,10 +205,11 @@ async function openEdition(book, collectionTitle = '') {
     byId('notice-text').textContent = editionNotes;
     byId('reader-notices').hidden = !editionNotes;
     byId('chapter-label').hidden = !chapters.length;
-    options(byId('chapters'), chapters.map(chapter => [chapter.title, chapter.page]));
+    options(byId('chapters'), chapters.map(chapter => [displayHeading(chapter.title), chapter.page]));
     const start = Math.min(readerPages.length - 1, Math.max(0, Number(progress[book.id]) || 0));
     showPage(start);
     byId('reader-tools').hidden = false;
+    byId('reader-settings').hidden = false;
     byId('reader-nav').hidden = false;
     byId('book-status').textContent = '';
   } catch (error) {
@@ -203,7 +219,19 @@ async function openEdition(book, collectionTitle = '') {
 
 byId('previous').addEventListener('click', () => showPage(page - 1));
 byId('next').addEventListener('click', () => showPage(page + 1));
-byId('chapters').addEventListener('change', event => showPage(Number(event.currentTarget.value)));
+byId('reader-settings').addEventListener('click', () => settings(byId('reader-panel').hidden));
+byId('chapters').addEventListener('change', event => {
+  showPage(Number(event.currentTarget.value));
+  settings(false);
+  byId('reader-settings').focus();
+});
+modal.addEventListener('cancel', event => {
+  if (!byId('reader-panel').hidden) {
+    event.preventDefault();
+    settings(false);
+    byId('reader-settings').focus();
+  }
+});
 byId('volumes').addEventListener('change', event => {
   const volume = collection.find(book => book.id === event.currentTarget.value);
   if (volume) openEdition(volume, 'The Complete Sherlock Holmes');
