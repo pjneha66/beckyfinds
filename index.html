@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0b10">
+<meta name="theme-color" content="#101211">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Search movies and series and find download links from multiple Stremio addons.">
 <title>Beckyfinds — Movie & Series Download Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#070912;
@@ -82,10 +85,6 @@
     background:linear-gradient(120deg,rgba(255,255,255,.4),transparent 42%);
   }
   .brand{font-size:17px;font-weight:850;letter-spacing:-.5px;line-height:1.06}
-  .brand small{
-    display:block;margin-top:3px;color:var(--dim);font-size:9.5px;font-weight:800;
-    letter-spacing:.16em;text-transform:uppercase;
-  }
   .topbar .pill{
     margin-left:auto;white-space:nowrap;font-size:9.5px;font-weight:850;
     letter-spacing:.12em;text-transform:uppercase;color:#a5f3fc;
@@ -103,21 +102,6 @@
 
   /* ---------- search ---------- */
   .search-intro{padding:26px 4px 16px}
-  .search-kicker{
-    display:inline-flex;align-items:center;gap:7px;
-    font-size:9.5px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;
-    color:#c4b5fd;padding:6px 10px;border-radius:99px;
-    border:1px solid rgba(139,92,246,.3);background:rgba(139,92,246,.1);
-  }
-  .pulse{
-    width:6px;height:6px;border-radius:50%;background:var(--cyan);
-    box-shadow:0 0 0 0 rgba(34,211,238,.6);animation:pulse 2s infinite;
-  }
-  @keyframes pulse{
-    0%{box-shadow:0 0 0 0 rgba(34,211,238,.5)}
-    70%{box-shadow:0 0 0 7px rgba(34,211,238,0)}
-    100%{box-shadow:0 0 0 0 rgba(34,211,238,0)}
-  }
   .search-intro h1{
     font-size:29px;line-height:1.1;letter-spacing:-1.1px;font-weight:850;
     margin:13px 0 9px;
@@ -536,124 +520,135 @@
   }
   #toast.show{opacity:1;transform:translate(-50%,0)}
 
-  /* ---------- glass surface pass ---------- */
-  :root{
-    --glass:rgba(18,26,45,.56);
-    --glass-strong:rgba(15,22,39,.76);
-    --glass-line:rgba(255,255,255,.13);
-    --glass-shadow:0 14px 42px rgba(2,6,23,.5),inset 0 1px 0 rgba(255,255,255,.08);
-  }
-  .topbar{
-    background:rgba(8,11,22,.56)!important;
-    backdrop-filter:blur(24px) saturate(180%)!important;
-    -webkit-backdrop-filter:blur(24px) saturate(180%)!important;
-  }
-  .search-intro{position:relative;isolation:isolate}
-  .search-intro::before{
-    content:"";position:absolute;inset:-18px -10px;z-index:-1;border-radius:28px;
-    background:linear-gradient(140deg,rgba(139,92,246,.16),rgba(34,211,238,.09));
-    border:1px solid rgba(255,255,255,.09);
-    backdrop-filter:blur(16px) saturate(150%);
-    -webkit-backdrop-filter:blur(16px) saturate(150%);
-    box-shadow:0 20px 50px rgba(2,6,23,.38);
-  }
-  .input-wrap{
-    background:var(--glass)!important;
-    backdrop-filter:blur(18px) saturate(160%)!important;
-    -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
-    border-color:var(--glass-line)!important;
-  }
-  .segmented{
-    background:rgba(15,22,38,.55)!important;
-    backdrop-filter:blur(16px)!important;
-    -webkit-backdrop-filter:blur(16px)!important;
-  }
-  .picker{
-    background:var(--glass)!important;
-    backdrop-filter:blur(20px) saturate(160%)!important;
-    -webkit-backdrop-filter:blur(20px) saturate(160%)!important;
-    border-color:var(--glass-line)!important;
-    box-shadow:var(--glass-shadow)!important;
-  }
-  .hero{
-    background:rgba(15,22,38,.52)!important;
-    backdrop-filter:blur(18px) saturate(150%)!important;
-    -webkit-backdrop-filter:blur(18px) saturate(150%)!important;
-  }
-  .poster-wrap{
-    border-color:rgba(255,255,255,.15)!important;
-    box-shadow:0 14px 34px rgba(2,6,23,.5),inset 0 1px 0 rgba(255,255,255,.09)!important;
-  }
-  .state-box{
-    background:var(--glass)!important;
-    backdrop-filter:blur(16px)!important;
-    -webkit-backdrop-filter:blur(16px)!important;
-    border-color:var(--glass-line)!important;
-  }
-  .stream-card{
-    background:var(--glass)!important;
-    backdrop-filter:blur(18px) saturate(150%)!important;
-    -webkit-backdrop-filter:blur(18px) saturate(150%)!important;
-    border-color:var(--glass-line)!important;
-    box-shadow:var(--glass-shadow)!important;
-  }
-  .stream-tools{
-    background:rgba(255,255,255,.045)!important;
-    backdrop-filter:blur(14px)!important;
-    -webkit-backdrop-filter:blur(14px)!important;
-  }
-  .modal-card{
-    background:rgba(14,20,36,.8)!important;
-    backdrop-filter:blur(26px) saturate(170%)!important;
-    -webkit-backdrop-filter:blur(26px) saturate(170%)!important;
-    border-color:rgba(255,255,255,.15)!important;
-  }
-  .chip,.src-chip,.filter-chip,.btn-ghost{
-    backdrop-filter:blur(10px)!important;
-    -webkit-backdrop-filter:blur(10px)!important;
-  }
-  #toast{
-    background:rgba(17,25,43,.82)!important;
-    backdrop-filter:blur(20px) saturate(160%)!important;
-    -webkit-backdrop-filter:blur(20px) saturate(160%)!important;
-  }
 
+  :root {
+    color-scheme: dark;
+    --bg:#101211; --bg-2:#141815; --surface:#191e1a; --surface-2:#222923; --surface-3:#2a332b;
+    --line:#303830; --line-2:#465349;
+    --text:#f8f8ef; --muted:#bdc6b8; --dim:#a7b1a3;
+    --mint:#d9efa7; --mint-ink:#222b17; --violet:#c9c3f0; --cyan:#a7dcc0;
+    --heading:"Bricolage Grotesque",system-ui,sans-serif;
+    --body:"Instrument Sans",system-ui,sans-serif;
+  }
+  body { background:var(--bg); font-family:var(--body); }
+  body::before { content:none; }
+  :focus-visible { outline:2px solid #badc9d; outline-offset:4px; }
+  .app { max-width:1220px; padding-inline:clamp(16px,4vw,42px); }
+  .topbar {
+    padding:calc(11px + var(--sat)) 0 11px;
+    background:rgba(16,18,17,.96);
+    box-shadow:none; backdrop-filter:blur(12px);
+  }
+  .topbar-inner {
+    width:min(1140px,calc(100% - clamp(32px,8vw,84px)));
+    margin-inline:auto; display:flex; align-items:center; gap:.75rem;
+  }
+  .logo {
+    width:38px; height:38px; border-radius:9px; color:var(--mint-ink);
+    background:var(--mint); font:800 .96rem var(--heading); box-shadow:none;
+  }
+  .logo::after { content:none; }
+  .brand { font:780 1.24rem/1 var(--heading); letter-spacing:-.03em; }
+  .topbar .pill {
+    border:1px solid var(--line-2); background:transparent; color:var(--muted);
+    font-size:.82rem; font-weight:700; letter-spacing:0; text-transform:none; padding:.45rem .8rem;
+  }
+  .topbar .pill:hover { border-color:var(--mint); color:var(--mint); }
+  .icon-btn { background:var(--surface); border-color:var(--line-2); }
+  .icon-btn:hover,.icon-btn:active { transform:none; color:var(--mint); background:var(--surface-2); border-color:#788e71; }
+  .search-feature {
+    margin:clamp(1rem,3vw,2rem) 0 1.25rem;
+    padding:clamp(1.1rem,5vw,3.75rem);
+    border:1px solid #3b4b3b; border-radius:clamp(.95rem,2vw,1.5rem);
+    background:radial-gradient(ellipse at 100% 0%, #364835 0%, transparent 65%), #202820;
+  }
+  .search-intro { padding:0 0 1.25rem; }
+  .search-intro h1 { max-width:19ch; margin:0 0 .65rem; font:800 clamp(2.45rem,6vw,5.1rem)/.94 var(--heading); letter-spacing:-.065em; }
+  .search-intro h1 span { color:var(--mint); background:none; }
+  .search-intro p { color:var(--muted); font-size:clamp(.93rem,2vw,1.08rem); }
+  .search-card { max-width:665px; margin:0; }
+  .search-row { gap:.6rem; }
+  .input-wrap {
+    border-radius:.75rem; background:#151b16; border-color:#49594a; box-shadow:none;
+  }
+  .input-wrap:focus-within { background:#151b16; border-color:#b0d2a0; box-shadow:0 0 0 3px #b0d2a02a; }
+  .input-wrap .icon { display:flex; padding-left:.9rem; }
+  .input-wrap svg { width:1.1rem; height:1.1rem; color:#9db09b; }
+  #q { font:inherit; padding:.85rem .6rem; }
+  #q::placeholder { color:#a0ad9c; }
+  .go,.btn-primary,.add-row button {
+    background:var(--mint); color:var(--mint-ink); border:1px solid transparent; box-shadow:none;
+  }
+  .go { padding:0 clamp(.9rem,3vw,1.6rem); border-radius:.75rem; }
+  .go:hover,.btn-primary:hover { background:#e7f6c5; color:#17220f; box-shadow:none; }
+  .segmented { width:fit-content; max-width:100%; background:#161c17; border-color:#4b5749; margin-top:.8rem; border-radius:.65rem; }
+  .seg { flex:none; min-width:3.5rem; padding:.48rem .75rem; border-radius:.45rem; }
+  .seg.on { color:var(--mint-ink); background:var(--mint); box-shadow:none; }
+  .section-head { margin:clamp(1.4rem,4vw,2.4rem) 0 .75rem; flex-wrap:wrap; }
+  .section-head h2 { font:750 clamp(1.2rem,3vw,1.8rem)/1.2 var(--heading); letter-spacing:-.035em; }
+  .section-head h2::before { display:none; }
+  .section-head .muted { font-size:.85rem; }
+  .link-btn { color:var(--mint); }
+  .rail { gap:clamp(.6rem,2vw,1.1rem); }
+  .rail .poster-card { flex-basis:clamp(115px,18vw,172px); }
+  .poster-wrap {
+    background:#222b23; border-color:var(--line-2); border-radius:.7rem; box-shadow:none;
+  }
+  .poster-card:hover .poster-wrap,.poster-card:active .poster-wrap { border-color:#90a481; box-shadow:none; transform:translateY(-2px); }
+  .poster-ph { color:#829680; }
+  .pc-title { color:var(--text); font-size:.94rem; }
+  .pc-sub { color:var(--dim); }
+  .picker,.hero,.stream-card,.modal-card,.state-box { background:var(--surface); border-color:var(--line-2); }
+  .addon-item input.url,.add-row input { background:var(--bg-2); }
+  .addon-top input[type=checkbox] { accent-color:var(--mint); }
+  .footer-note { margin-top:2rem; padding-top:1rem; border-top:1px solid var(--line); color:var(--muted); }
+  @media(max-width:410px) {
+    .topbar-inner { gap:.5rem; }
+    .brand { font-size:1.1rem; }
+    .topbar .pill { padding:.4rem .6rem; font-size:.74rem; }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .go,.seg,.poster-wrap,.icon-btn { transition:none; }
+  }
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <div class="logo">🎬</div>
-  <div class="brand">Beckyfinds<small>Link finder · no hosting</small></div>
-  <a href="https://praha-hub.prahabrowser.workers.dev/" class="pill" style="text-decoration:none;font-weight:600;background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3);">Praha Hub &rarr;</a>
-  <button class="icon-btn" id="openSettings" aria-label="Settings" title="Settings">⚙️</button>
+  <div class="topbar-inner">
+    <div class="logo" aria-hidden="true">BF</div>
+    <div class="brand">Beckyfinds</div>
+    <a href="https://praha-hub.prahabrowser.workers.dev/" class="pill">Media Hub &rarr;</a>
+    <button class="icon-btn" id="openSettings" aria-label="Settings" title="Settings">⚙</button>
+  </div>
 </header>
 
 <main class="app">
 
   <!-- ============ SEARCH VIEW ============ -->
   <section id="searchView">
-    <div class="search-intro">
-      <span class="search-kicker"><span class="pulse"></span> FIND · COPY · DOWNLOAD</span>
-      <h1>Your next watch, <span>one tap away.</span></h1>
-      <p>Search movies and series, then pull download links from your Stremio addons. No hosting, no streaming — just links.</p>
-    </div>
+    <div class="search-feature">
+      <div class="search-intro">
+        <h1>Find movies <span>&amp; series.</span></h1>
+        <p>Search for a title and find links from your configured Stremio addons.</p>
+      </div>
 
-    <form class="search-card" id="searchForm" autocomplete="off">
-      <div class="search-row">
-        <div class="input-wrap">
-          <span class="icon">🔍</span>
-          <input id="q" type="search" placeholder="Search movies or series…" aria-label="Search movies or series" enterkeyhint="search">
-          <button type="button" class="clear-q" id="clearQ" aria-label="Clear search" hidden>×</button>
+      <form class="search-card" id="searchForm" autocomplete="off">
+        <div class="search-row">
+          <div class="input-wrap">
+            <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></span>
+            <input id="q" type="search" placeholder="Search movies or series…" aria-label="Search movies or series" enterkeyhint="search">
+            <button type="button" class="clear-q" id="clearQ" aria-label="Clear search" hidden>×</button>
+          </div>
+          <button class="go" type="submit">Search</button>
         </div>
-        <button class="go" type="submit">Search</button>
-      </div>
-      <div class="segmented" role="group" aria-label="Search type">
-        <button type="button" class="seg on" data-type="all">All</button>
-        <button type="button" class="seg" data-type="movie">Movies</button>
-        <button type="button" class="seg" data-type="series">Series</button>
-      </div>
-    </form>
+        <div class="segmented" role="group" aria-label="Search type">
+          <button type="button" class="seg on" data-type="all" aria-pressed="true">All</button>
+          <button type="button" class="seg" data-type="movie" aria-pressed="false">Movies</button>
+          <button type="button" class="seg" data-type="series" aria-pressed="false">Series</button>
+        </div>
+      </form>
+    </div>
 
     <div id="searchError" class="banner" hidden>
       <span>⚠️ <span id="searchErrorText">Something went wrong.</span></span>
@@ -666,17 +661,12 @@
         <div class="chips" id="recentChips"></div>
       </div>
 
-      <div class="section-head"><h2>🔥 Trending Movies</h2><span class="muted">popular now</span></div>
+      <div class="section-head"><h2>Trending movies</h2></div>
       <div class="rail" id="trendMovies"></div>
 
-      <div class="section-head"><h2>📺 Trending Series</h2><span class="muted">popular now</span></div>
+      <div class="section-head"><h2>Trending series</h2></div>
       <div class="rail" id="trendSeries"></div>
 
-      <div class="state-box" style="margin-top:18px">
-        <div class="big">🍿</div>
-        <h3>Find any movie or series</h3>
-        <div>Pick a title, choose an episode, and grab links from your addons. Beckyfinds only finds links — it never hosts or streams a file.</div>
-      </div>
     </div>
 
     <div id="resultsSection" hidden>
@@ -751,9 +741,7 @@
   </section>
 
   <div class="footer-note">
-    Beckyfinds is a link finder, not a streaming service. Nothing is hosted, stored or played here.<br>
-    Links come from your third-party Stremio addons and open in a new tab.<br>
-    Use responsibly and respect local laws.
+    Links are supplied by your configured Stremio addons and open on their respective sites.
   </div>
 </main>
 
@@ -974,7 +962,11 @@
   // ---------- search ----------
   function setType(t){
     state.type = t;
-    $$('.seg').forEach(b => b.classList.toggle('on', b.dataset.type === t));
+    $$('.seg').forEach(button => {
+      const selected = button.dataset.type === t;
+      button.classList.toggle('on', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
   }
 
   async function doSearch(){

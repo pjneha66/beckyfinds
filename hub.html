@@ -2,244 +2,188 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Praha Media Hub</title>
+  <meta name="theme-color" content="#f5f5ef">
+  <meta name="description" content="Browse Praha’s directory of media sites and Flock apps.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #090e11;
-      --card-bg: #121c21;
-      --card-border: #1b2f33;
-      --card-hover: #16262c;
-      --primary: #10b981;
-      --primary-glow: rgba(16, 185, 129, 0.25);
-      --accent: #06b6d4;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --tab-active-bg: #10b981;
-      --tab-active-text: #042f2e;
+      color-scheme: light;
+      --paper: #f5f5ef;
+      --surface: #fcfcf7;
+      --ink: #202820;
+      --muted: #555d53;
+      --line: #d7dbcf;
+      --green: #173e2c;
+      --heading: "Bricolage Grotesque", system-ui, sans-serif;
+      --body: "Instrument Sans", system-ui, sans-serif;
     }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 16px 14px 60px;
-    }
-    header {
-      margin-bottom: 16px;
-      text-align: center;
-    }
-    .header-logo {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 6px;
-    }
-    .header-logo svg {
-      width: 28px;
-      height: 28px;
-      fill: var(--primary);
-    }
-    h1 {
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      background: linear-gradient(135deg, #34d399, #06b6d4);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .subtitle {
-      font-size: 12px;
-      color: var(--text-muted);
-      letter-spacing: 0.2px;
-    }
-    .search-box {
-      margin: 12px 0 16px;
-      position: relative;
-    }
-    .search-input {
-      width: 100%;
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 12px 14px 12px 40px;
-      color: var(--text);
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .search-input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-glow);
-    }
-    .search-icon {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 16px;
-      height: 16px;
-      fill: var(--text-muted);
-      pointer-events: none;
-    }
-    /* Tabs Navigation */
-    .tabs-container {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-    }
-    .tabs-container::-webkit-scrollbar {
-      display: none;
-    }
-    .tab-btn {
-      flex: 0 0 auto;
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      color: var(--text-muted);
-      padding: 8px 14px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      white-space: nowrap;
-    }
-    .tab-btn.active {
-      background: var(--tab-active-bg);
-      color: var(--tab-active-text);
-      border-color: var(--tab-active-bg);
-      box-shadow: 0 2px 8px var(--primary-glow);
-    }
-    /* Grid */
-    .grid {
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.5 var(--body); }
+    h1, h2, p { margin: 0; }
+    button, input { font: inherit; }
+    [hidden] { display: none !important; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid #357956; outline-offset: 4px; }
+    .shell { width: min(1180px, calc(100% - 3rem)); margin-inline: auto; }
+    .masthead { border-bottom: 1px solid var(--line); }
+    .masthead .shell { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { display: inline-flex; align-items: center; gap: .65rem; text-decoration: none; font: 750 1.15rem var(--heading); }
+    .brand-mark { display: grid; place-items: center; width: 2.15rem; aspect-ratio: 1; border-radius: .6rem; background: var(--green); color: #e8f2dd; font-size: .85rem; letter-spacing: -.035em; }
+    .mast-nav { display: flex; gap: 1.1rem; align-items: center; }
+    .mast-nav a { color: var(--muted); font-weight: 650; font-size: .9rem; text-decoration: none; }
+    .mast-nav a:hover { color: var(--green); text-decoration: underline; text-underline-offset: .25em; }
+    .intro {
+      margin-top: clamp(1rem, 3vw, 2rem);
+      min-height: 275px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-      gap: 10px;
+      align-content: end;
+      padding: clamp(1.25rem, 5vw, 3.5rem);
+      border: 1px solid #cdd8c5;
+      border-radius: 1.1rem;
+      background: radial-gradient(ellipse at 100% 0%, #cbdac2 0%, transparent 65%), #e8eee1;
     }
+    h1 { color: #172e22; font: 800 clamp(2.75rem, 7vw, 5.6rem)/.94 var(--heading); letter-spacing: -.065em; }
+    .subtitle { margin-top: .85rem; color: #3f5848; font-size: clamp(.98rem, 2vw, 1.12rem); }
+    .search-box { display: flex; align-items: center; gap: .7rem; width: min(580px, 100%); margin-top: 1.4rem; background: #fbfdf8; border: 1px solid #b9c9b7; border-radius: .75rem; padding: 0 .9rem; color: #425d49; }
+    .search-box:focus-within { border-color: #357956; box-shadow: 0 0 0 3px #35795625; }
+    .search-icon { width: 1.2rem; height: 1.2rem; fill: currentColor; flex: none; }
+    .search-input { background: none; border: 0; flex: 1; min-width: 0; min-height: 3.1rem; color: var(--ink); outline: none; }
+    .search-input::-webkit-search-cancel-button { appearance: none; }
+    .clear-search { border: 0; background: transparent; color: var(--green); font-weight: 700; cursor: pointer; min-height: 44px; }
+    .directory { margin-top: clamp(1.4rem, 4vw, 2.8rem); padding-bottom: 3.5rem; scroll-margin-top: 1rem; }
+    .directory-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; }
+    h2 { font: 750 clamp(1.5rem, 3.5vw, 2rem)/1.15 var(--heading); letter-spacing: -.035em; }
+    .results-count { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+    .tabs-container { display: flex; flex-wrap: wrap; gap: .45rem; padding: 1rem 0 1.2rem; }
+    .tab-btn { flex: none; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 2rem; font-size: .83rem; font-weight: 700; padding: .5rem .85rem; min-height: 2.55rem; cursor: pointer; white-space: nowrap; }
+    .tab-btn:hover { border-color: #6a9277; color: var(--green); }
+    .tab-btn.active { color: #f7fbf1; background: var(--green); border-color: var(--green); }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
     .card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 14px;
-      padding: 12px;
-      text-decoration: none;
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.15s, border-color 0.2s, background 0.2s;
-      position: relative;
-      overflow: hidden;
+      --mark: #dcebd9; --mark-ink: #254e33;
+      display: flex; flex-direction: column; gap: .85rem; justify-content: space-between;
+      min-width: 0; min-height: 184px; padding: .95rem; color: var(--ink); text-decoration: none;
+      background: var(--surface); border: 1px solid var(--line); border-radius: .8rem;
+      transition: background .16s ease, border-color .16s ease, transform .16s ease;
     }
-    .card:active {
-      transform: scale(0.97);
-      background: var(--card-hover);
-      border-color: var(--primary);
+    .card[data-cat="comics"], .card[data-cat="books"] { --mark: #f3e5d5; --mark-ink: #704321; }
+    .card[data-cat="manga"], .card[data-cat="anime"] { --mark: #e9e3f4; --mark-ink: #51446b; }
+    .card[data-cat="movies"], .card[data-cat="drama"], .card[data-cat="beckyfinds"] { --mark: #f3e2e5; --mark-ink: #763b48; }
+    .card[data-cat="sports"], .card[data-cat="tools"] { --mark: #dce9ed; --mark-ink: #284e5a; }
+    .card:hover { background: #fff; border-color: #91a58e; transform: translateY(-2px); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+    .card-icon { flex: none; display: grid; place-items: center; width: 2.4rem; aspect-ratio: 1; border-radius: .6rem; background: var(--mark); color: var(--mark-ink); font: 780 .84rem var(--heading); }
+    .badge { color: var(--muted); font-size: .69rem; line-height: 1.2; font-weight: 650; text-align: right; overflow-wrap: anywhere; }
+    .card-title { font: 750 1.13rem/1.15 var(--heading); letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .card-desc { color: var(--muted); font-size: .86rem; line-height: 1.42; margin-top: .35rem; }
+    .card-footer { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: .65rem; border-top: 1px solid #e1e5d9; color: #276140; font-size: .79rem; font-weight: 750; }
+    .empty-state { grid-column: 1 / -1; padding: 2rem 1rem; color: var(--muted); text-align: center; border: 1px dashed var(--line); border-radius: .85rem; }
+    @media (max-width: 940px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 650px) {
+      .shell { width: calc(100% - 2rem); }
+      .masthead .shell { min-height: 58px; }
+      .mast-nav { gap: .65rem; }
+      .mast-nav a { font-size: .8rem; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+      .card { padding: .75rem; min-height: 166px; gap: .65rem; }
+      .card-title { font-size: 1.02rem; }
+      .intro { min-height: 235px; }
     }
-    .card-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      margin-bottom: 8px;
+    @media (max-width: 350px) {
+      .shell { width: calc(100% - 1.2rem); }
+      .brand { font-size: .96rem; }
+      .grid { grid-template-columns: 1fr; }
     }
-    .card-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--primary);
-      font-weight: 700;
-      font-size: 13px;
-    }
-    .badge {
-      font-size: 9px;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(6, 182, 212, 0.15);
-      color: var(--accent);
-      border: 1px solid rgba(6, 182, 212, 0.3);
-    }
-    .card-title {
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 4px;
-      line-height: 1.2;
-    }
-    .card-desc {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.35;
-      margin-bottom: 10px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--primary);
-      padding-top: 6px;
-      border-top: 1px dashed rgba(27, 47, 51, 0.8);
-    }
-    .empty-state {
-      display: none;
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 40px 10px;
-      color: var(--text-muted);
-      font-size: 13px;
-    }
+    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
   </style>
 </head>
 <body>
 
-  <header>
-    <div class="header-logo">
-      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-      <h1>Praha Media Hub</h1>
+  <header class="masthead">
+    <div class="shell">
+      <a class="brand" href="./hub.html"><span class="brand-mark" aria-hidden="true">PH</span> Praha</a>
+      <nav class="mast-nav" aria-label="Main navigation">
+        <a href="#flocks">Flock sites</a>
+        <a href="https://beckyfinds.prahabrowser.workers.dev/">Beckyfinds ↗</a>
+      </nav>
     </div>
-    <div class="subtitle">Categorized Hub &bull; Direct Secure Streaming & Reading</div>
   </header>
-
-  <div class="search-box">
-    <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-    <input type="text" id="searchInput" class="search-input" placeholder="Search services, comics, manga, movies..." oninput="filterHub()">
-  </div>
-
-  <div class="tabs-container" id="tabsBar">
-    <button class="tab-btn active" data-target="all" onclick="selectTab('all', this)">All</button>
-    <button class="tab-btn" data-target="comics" onclick="selectTab('comics', this)">Comics</button>
-    <button class="tab-btn" data-target="manga" onclick="selectTab('manga', this)">Manga</button>
-    <button class="tab-btn" data-target="books" onclick="selectTab('books', this)">Books & Novels</button>
-    <button class="tab-btn" data-target="movies" onclick="selectTab('movies', this)">Movies & Series</button>
-    <button class="tab-btn" data-target="anime" onclick="selectTab('anime', this)">Anime & Cartoons</button>
-    <button class="tab-btn" data-target="drama" onclick="selectTab('drama', this)">K-Drama</button>
-    <button class="tab-btn" data-target="sports" onclick="selectTab('sports', this)">Live TV & Sports</button>
-    <button class="tab-btn" data-target="downloads" onclick="selectTab('downloads', this)">Downloads</button>
-    <button class="tab-btn" data-target="beckyfinds" onclick="selectTab('beckyfinds', this)">BeckyFinds Vault</button>
-    <button class="tab-btn" data-target="tools" onclick="selectTab('tools', this)">Core Tools</button>
+  <main class="shell">
+    <section class="intro" aria-labelledby="hub-title">
+      <h1 id="hub-title">Praha Media Hub</h1>
+      <p class="subtitle">Find sites for films, books, comics and live sports.</p>
+      <div class="search-box" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search the directory…" aria-label="Search the directory">
+        <button type="button" class="clear-search" id="clearSearch" hidden>Clear</button>
+      </div>
+    </section>
+    <section class="directory" id="directory" aria-labelledby="directory-title">
+      <div class="directory-head">
+        <h2 id="directory-title">Browse directory</h2>
+        <p class="results-count" id="resultsCount" role="status"></p>
+      </div>
+  <div class="tabs-container" id="tabsBar" role="group" aria-label="Filter by category">
+    <button class="tab-btn active" data-target="all" aria-pressed="true">All</button>
+    <button class="tab-btn" data-target="flocks" aria-pressed="false">Flock sites</button>
+    <button class="tab-btn" data-target="comics" aria-pressed="false">Comics</button>
+    <button class="tab-btn" data-target="manga" aria-pressed="false">Manga</button>
+    <button class="tab-btn" data-target="books" aria-pressed="false">Books & Novels</button>
+    <button class="tab-btn" data-target="movies" aria-pressed="false">Movies & Series</button>
+    <button class="tab-btn" data-target="anime" aria-pressed="false">Anime & Cartoons</button>
+    <button class="tab-btn" data-target="drama" aria-pressed="false">K-Drama</button>
+    <button class="tab-btn" data-target="sports" aria-pressed="false">Live TV & Sports</button>
+    <button class="tab-btn" data-target="downloads" aria-pressed="false">Downloads</button>
+    <button class="tab-btn" data-target="beckyfinds" aria-pressed="false">BeckyFinds Vault</button>
+    <button class="tab-btn" data-target="tools" aria-pressed="false">Core Tools</button>
   </div>
 
   <div class="grid" id="itemsGrid">
+    <a href="https://news-flocks.prahabrowser.workers.dev/" class="card" data-cat="flocks" data-keywords="News Flocks News">
+      <div class="card-top"><div class="card-icon" aria-hidden="true">NF</div><span class="badge">News</span></div>
+      <div><div class="card-title">News Flocks</div><div class="card-desc">Indian cinema, Hollywood and superhero news.</div></div>
+      <div class="card-footer"><span>Open site</span><span aria-hidden="true">&rarr;</span></div>
+    </a>
+    <a href="https://wrestling-flocks.prahabrowser.workers.dev/" class="card" data-cat="flocks" data-keywords="Wrestling Flocks News">
+      <div class="card-top"><div class="card-icon" aria-hidden="true">WF</div><span class="badge">News</span></div>
+      <div><div class="card-title">Wrestling Flocks</div><div class="card-desc">Wrestling news and social post creation.</div></div>
+      <div class="card-footer"><span>Open site</span><span aria-hidden="true">&rarr;</span></div>
+    </a>
+    <a href="https://flockpie.prahabrowser.workers.dev/" class="card" data-cat="flocks" data-keywords="FlockPie Discovery">
+      <div class="card-top"><div class="card-icon" aria-hidden="true">FP</div><span class="badge">Discovery</span></div>
+      <div><div class="card-title">FlockPie</div><div class="card-desc">Explore film and TV with pie ratings.</div></div>
+      <div class="card-footer"><span>Open site</span><span aria-hidden="true">&rarr;</span></div>
+    </a>
+    <a href="https://boxoffice-flock.prahabrowser.workers.dev/" class="card" data-cat="flocks" data-keywords="Boxoffice Flock Box office">
+      <div class="card-top"><div class="card-icon" aria-hidden="true">BO</div><span class="badge">Box office</span></div>
+      <div><div class="card-title">Boxoffice Flock</div><div class="card-desc">Box-office figures for India, the US and the UK.</div></div>
+      <div class="card-footer"><span>Open site</span><span aria-hidden="true">&rarr;</span></div>
+    </a>
+    <a href="https://book-flock.prahabrowser.workers.dev/" class="card" data-cat="flocks" data-keywords="Book Flock Books">
+      <div class="card-top"><div class="card-icon" aria-hidden="true">BF</div><span class="badge">Books</span></div>
+      <div><div class="card-title">Book Flock</div><div class="card-desc">Discover books and read available editions on-site.</div></div>
+      <div class="card-footer"><span>Open site</span><span aria-hidden="true">&rarr;</span></div>
+    </a>
+    <a href="https://manga-flocks.prahabrowser.workers.dev/" class="card" data-cat="flocks" data-keywords="Manga Flocks Manga">
+      <div class="card-top"><div class="card-icon" aria-hidden="true">MF</div><span class="badge">Manga</span></div>
+      <div><div class="card-title">Manga Flocks</div><div class="card-desc">Search manga and webtoons and resume reading.</div></div>
+      <div class="card-footer"><span>Open site</span><span aria-hidden="true">&rarr;</span></div>
+    </a>
+    <a href="https://comics-flocks.prahabrowser.workers.dev/" class="card" data-cat="flocks" data-keywords="Comics Flocks Comics">
+      <div class="card-top"><div class="card-icon" aria-hidden="true">CF</div><span class="badge">Comics</span></div>
+      <div><div class="card-title">Comics Flocks</div><div class="card-desc">Browse comics and read issues from supported sources.</div></div>
+      <div class="card-footer"><span>Open site</span><span aria-hidden="true">&rarr;</span></div>
+    </a>
+    <a href="https://world-cricket-scores.plant-currency-6c1.workers.dev/" class="card" data-cat="flocks" data-keywords="Cric Flocks Cricket">
+      <div class="card-top"><div class="card-icon" aria-hidden="true">CR</div><span class="badge">Cricket</span></div>
+      <div><div class="card-title">Cric Flocks</div><div class="card-desc">Live cricket scores, fixtures and squads.</div></div>
+      <div class="card-footer"><span>Open site</span><span aria-hidden="true">&rarr;</span></div>
+    </a>
+
     <!-- COMICS -->
     <a href="https://batcave.biz/" class="card" data-cat="comics" data-keywords="batcave comics read dc marvel independent bypass doh">
       <div class="card-top"><div class="card-icon">BC</div><span class="badge">Reader</span></div>
@@ -429,9 +373,9 @@
     </a>
 
     <!-- BECKYFINDS VAULT -->
-    <a href="https://beckyfinds.prahabrowser.workers.dev/" class="card" data-cat="beckyfinds" data-keywords="beckyfinds ai tools apps directory curated official">
+    <a href="https://beckyfinds.prahabrowser.workers.dev/" class="card" data-cat="beckyfinds" data-keywords="beckyfinds movies series search addon">
       <div class="card-top"><div class="card-icon">BF</div><span class="badge">Official</span></div>
-      <div><div class="card-title">BeckyFinds Hub</div><div class="card-desc">Official Curated AI Tools & Software Directory.</div></div>
+      <div><div class="card-title">Beckyfinds</div><div class="card-desc">Search movies and series and find links from your configured addons.</div></div>
       <div class="card-footer"><span>Open Web App</span><span>&rarr;</span></div>
     </a>
 
@@ -490,63 +434,68 @@
       <div class="card-footer"><span>Open App</span><span>&rarr;</span></div>
     </a>
 
-    <div class="empty-state" id="emptyState">No services match your search query.</div>
+    <div class="empty-state" id="emptyState" hidden>No sites match your search.</div>
   </div>
 
+    </section>
+  </main>
   <script>
+    const tabs = [...document.querySelectorAll('.tab-btn')];
+    const cards = [...document.querySelectorAll('#itemsGrid .card')].map(card => ({
+      element: card,
+      category: card.dataset.cat,
+      searchable: [card.dataset.keywords, card.textContent].join(' ').replace(/\s+/g, ' ').toLowerCase(),
+    }));
+    const input = document.getElementById('searchInput');
+    const clear = document.getElementById('clearSearch');
+    const count = document.getElementById('resultsCount');
+    const empty = document.getElementById('emptyState');
     let currentCategory = 'all';
 
-    function selectTab(cat, btn) {
-      currentCategory = cat;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      if (btn) {
-        btn.classList.add('active');
-        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    function filterHub() {
+      const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let visible = 0;
+      for (const card of cards) {
+        const matchesCategory = currentCategory === 'all' || card.category === currentCategory;
+        const matches = matchesCategory && words.every(word => card.searchable.includes(word));
+        card.element.hidden = !matches;
+        if (matches) visible++;
+      }
+      clear.hidden = !input.value;
+      count.textContent = visible + (visible === 1 ? ' site' : ' sites');
+      empty.hidden = visible > 0;
+    }
+
+    function selectTab(category) {
+      currentCategory = tabs.some(tab => tab.dataset.target === category) ? category : 'all';
+      for (const tab of tabs) {
+        const selected = tab.dataset.target === currentCategory;
+        tab.classList.toggle('active', selected);
+        tab.setAttribute('aria-pressed', String(selected));
       }
       filterHub();
     }
 
-    function filterHub() {
-      const q = document.getElementById('searchInput').value.toLowerCase().trim();
-      const cards = document.querySelectorAll('#itemsGrid .card');
-      let visible = 0;
-
-      cards.forEach(card => {
-        const cat = card.getAttribute('data-cat');
-        const kw = (card.getAttribute('data-keywords') || '') + ' ' + card.innerText.toLowerCase();
-        const matchesCat = (currentCategory === 'all' || cat === currentCategory);
-        const matchesQuery = (!q || kw.includes(q));
-
-        if (matchesCat && matchesQuery) {
-          card.style.display = 'flex';
-          visible++;
-        } else {
-          card.style.display = 'none';
-        }
-      });
-
-      const empty = document.getElementById('emptyState');
-      if (empty) {
-        empty.style.display = visible === 0 ? 'block' : 'none';
-      }
-    }
-
     function applyHash() {
-      const hash = window.location.hash.replace('#', '').toLowerCase();
-      if (hash) {
-        const targetBtn = document.querySelector(`.tab-btn[data-target="${hash}"]`);
-        if (targetBtn) {
-          selectTab(hash, targetBtn);
-          return;
-        }
-      }
-      const allBtn = document.querySelector('.tab-btn[data-target="all"]');
-      if (allBtn) selectTab('all', allBtn);
+      const category = window.location.hash.slice(1).toLowerCase();
+      selectTab(category);
+      if (category === 'flocks') document.getElementById('directory').scrollIntoView();
     }
 
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        selectTab(tab.dataset.target);
+        history.replaceState(null, '', '#' + tab.dataset.target);
+      });
+    }
+    input.addEventListener('input', filterHub);
+    clear.addEventListener('click', () => {
+      input.value = '';
+      input.focus();
+      filterHub();
+    });
     window.addEventListener('hashchange', applyHash);
-    window.addEventListener('DOMContentLoaded', applyHash);
+    applyHash();
   </script>
 </body>
 </html>
-
