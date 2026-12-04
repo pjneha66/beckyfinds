@@ -1,4 +1,4 @@
-import { openReader } from './reader.js';
+import { openReader } from './reader.js?v=2';
 
 const byId = id => document.getElementById(id);
 const titleDialog = byId('title-dialog');
@@ -44,8 +44,12 @@ function cover(item) {
     image.alt = '';
     image.loading = 'lazy';
     image.referrerPolicy = 'no-referrer';
-    image.src = item.cover;
-    image.addEventListener('error', () => image.remove(), { once: true });
+    const dexCover = item.cover.match(/^https:\/\/uploads\.mangadex\.org\/covers\/([a-f0-9-]+\/[a-f0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif))(?:\.256\.jpg)?$/i);
+    image.addEventListener('error', () => {
+      if (dexCover && image.getAttribute('src') !== item.cover) image.src = item.cover;
+      else image.remove();
+    });
+    image.src = dexCover ? './api/cover/' + dexCover[1] : item.cover;
     frame.append(image);
   }
   return frame;
@@ -84,22 +88,19 @@ async function loadCatalog(append = false) {
   const more = byId('catalog-more');
   const snapshotAvailable = !append && !query && activeSource === 'dex' && language.value === 'en' && snapshot?.[feed];
   byId('browse-language-label').hidden = activeSource !== 'dex';
+  byId('latest').textContent = activeSource === 'webtoon' ? 'Schedule' : 'Latest';
   byId('catalog-heading').textContent = query ? 'Search results' : 'Discover';
   more.hidden = true;
   if (snapshotAvailable) paintCatalog(snapshot[feed].items, false);
   else if (!append) paintCatalog([], false);
   message.textContent = snapshotAvailable ? '' : 'Loading titles…';
-  if (activeSource === 'webtoon' && !query) {
-    message.textContent = 'Search for a WEBTOON title to see official listings.';
-    return;
-  }
   try {
     const result = await api('./api/catalog', { source: activeSource, q: query, feed, lang: language.value, offset: start });
     if (current !== requestId) return;
     paintCatalog(result.items, append);
     offset = start + 24;
     more.hidden = !result.more;
-    message.textContent = result.items.length ? '' : 'No titles found.';
+    message.textContent = result.notice || (result.items.length ? '' : 'No titles found.');
   } catch (error) {
     if (current !== requestId) return;
     message.textContent = snapshotAvailable ? 'Showing the saved catalog while MangaDex is unavailable.' : error.message;

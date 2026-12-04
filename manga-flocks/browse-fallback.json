@@ -1,0 +1,400 @@
+{
+  "weeb": [
+    {
+      "id": "01J76XY7E827QQQT0ERKCGH4CD",
+      "title": "Naruto",
+      "source": "WeebCentral",
+      "cover": "https://temp.compsci88.com/cover/fallback/01J76XY7E827QQQT0ERKCGH4CD.jpg"
+    },
+    {
+      "id": "01J76XY7E9FNDZ1DBBM6PBJPFK",
+      "title": "One Piece",
+      "source": "WeebCentral",
+      "cover": "https://temp.compsci88.com/cover/fallback/01J76XY7E9FNDZ1DBBM6PBJPFK.jpg"
+    },
+    {
+      "id": "01J76XY7E4JCPK14V53BVQWD9Y",
+      "title": "Bleach",
+      "source": "WeebCentral",
+      "cover": "https://temp.compsci88.com/cover/fallback/01J76XY7E4JCPK14V53BVQWD9Y.jpg"
+    },
+    {
+      "id": "01J76XY7EXQV9RE9KQ3JYE0WZ9",
+      "title": "Hunter x Hunter",
+      "source": "WeebCentral",
+      "cover": "https://temp.compsci88.com/cover/fallback/01J76XY7EXQV9RE9KQ3JYE0WZ9.jpg"
+    },
+    {
+      "id": "01J76XY7G0WYV1216AF67J3382",
+      "title": "Fullmetal Alchemist",
+      "source": "WeebCentral",
+      "cover": "https://temp.compsci88.com/cover/fallback/01J76XY7G0WYV1216AF67J3382.jpg"
+    },
+    {
+      "id": "01J76XY7RZNH4C0J1VVZ6VRAGK",
+      "title": "Haikyu!!",
+      "source": "WeebCentral",
+      "cover": "https://temp.compsci88.com/cover/fallback/01J76XY7RZNH4C0J1VVZ6VRAGK.jpg"
+    },
+    {
+      "id": "01J76XY7FQY59WRK2YWX5T4E5N",
+      "title": "Vinland Saga",
+      "source": "WeebCentral",
+      "cover": "https://temp.compsci88.com/cover/fallback/01J76XY7FQY59WRK2YWX5T4E5N.jpg"
+    },
+    {
+      "id": "01J76XYD7E91K8QP6CY0Y53900",
+      "title": "Blue Lock",
+      "source": "WeebCentral",
+      "cover": "https://temp.compsci88.com/cover/fallback/01J76XYD7E91K8QP6CY0Y53900.jpg"
+    },
+    {
+      "id": "01J76XYDGDQERFSK333582BNBZ",
+      "title": "Frieren - Beyond Journey's End",
+      "source": "WeebCentral",
+      "cover": "https://temp.compsci88.com/cover/fallback/01J76XYDGDQERFSK333582BNBZ.jpg"
+    }
+  ],
+  "webtoon": {
+    "popular": [
+      {
+        "id": "2740",
+        "title": "Nevermore",
+        "cover": "https://webtoon-phinf.pstatic.net/20250314_194/1741906005629p0mUT_JPEG/Thumb_Poster_2740.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/supernatural/nevermore/list?title_no=2740"
+      },
+      {
+        "id": "5515",
+        "title": "Surviving the Game as a Barbarian",
+        "cover": "https://webtoon-phinf.pstatic.net/20261007_119/1791319491654DV3vf_JPEG/9Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/surviving-the-game-as-a-barbarian/list?title_no=5515"
+      },
+      {
+        "id": "10701",
+        "title": "That Was My Lucky Break",
+        "cover": "https://webtoon-phinf.pstatic.net/20261009_115/17914980553058G61a_JPEG/3Thumb_Poster_10701.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/that-was-my-lucky-break/list?title_no=10701"
+      },
+      {
+        "id": "10521",
+        "title": "My Fiancé Won’t Stop Babying Me",
+        "cover": "https://webtoon-phinf.pstatic.net/20260722_37/17846731596798V1s0_JPEG/7Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/my-fiance-wont-stop-babying-me/list?title_no=10521"
+      },
+      {
+        "id": "4571",
+        "title": "For My Derelict Favorite",
+        "cover": "https://webtoon-phinf.pstatic.net/20251108_217/1762548835769aDmEn_JPEG/4) Thumb_Poster_4571.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/for-my-derelict-favorite/list?title_no=4571"
+      },
+      {
+        "id": "4180",
+        "title": "Dreaming Freedom",
+        "cover": "https://webtoon-phinf.pstatic.net/20250205_26/17387192948264WDoX_JPEG/4180.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/dreaming-freedom/list?title_no=4180"
+      },
+      {
+        "id": "3450",
+        "title": "Descended from Divinity",
+        "cover": "https://webtoon-phinf.pstatic.net/20251119_8/1763489206867VNLxb_JPEG/4) Thumb_Poster_3450..jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/descended-from-divinity/list?title_no=3450"
+      },
+      {
+        "id": "11068",
+        "title": "My Perfect Senior's Secret",
+        "cover": "https://webtoon-phinf.pstatic.net/20261001_15/1790813989755i5Vjn_JPEG/711068_Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/my-perfect-seniors-secret/list?title_no=11068"
+      },
+      {
+        "id": "7480",
+        "title": "I'll Take That Marriage This Time",
+        "cover": "https://webtoon-phinf.pstatic.net/20250222_236/1740158317864ysm1v_JPEG/Thumb_Poster_7480.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/ill-take-that-marriage-this-time/list?title_no=7480"
+      },
+      {
+        "id": "6751",
+        "title": "Trapped in a Soap Opera",
+        "cover": "https://webtoon-phinf.pstatic.net/20251108_206/17625511994091In4F_JPEG/4) Thumb_Poster_6751.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/drama/trapped-in-a-soap-opera/list?title_no=6751"
+      },
+      {
+        "id": "8484",
+        "title": "The Dawn to Come",
+        "cover": "https://webtoon-phinf.pstatic.net/20250830_45/1756489046019qFOeP_JPEG/Thumb_Poster_8484.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/the-dawn-to-come/list?title_no=8484"
+      },
+      {
+        "id": "9861",
+        "title": "Be a Bad Boy!",
+        "cover": "https://webtoon-phinf.pstatic.net/20260424_121/1777012348628xrfEm_JPEG/3Thumb_Poster_9861.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/be-a-bad-boy/list?title_no=9861"
+      },
+      {
+        "id": "3690",
+        "title": "The Lone Necromancer",
+        "cover": "https://webtoon-phinf.pstatic.net/20250205_160/17387189896273iJFh_JPEG/3690.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/the-lone-necromancer/list?title_no=3690"
+      },
+      {
+        "id": "4465",
+        "title": "Operation: True Love",
+        "cover": "https://webtoon-phinf.pstatic.net/20260930_109/1790707959300tKyTk_JPEG/2Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/operation-true-love/list?title_no=4465"
+      },
+      {
+        "id": "7370",
+        "title": "The Roguish Guard in a Medieval Fantasy",
+        "cover": "https://webtoon-phinf.pstatic.net/20260718_49/1784337524368n7Emw_JPEG/0Thumb_Poster_7370.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/the-roguish-guard-in-a-medieval-fantasy/list?title_no=7370"
+      },
+      {
+        "id": "8012",
+        "title": "Doctor Elise",
+        "cover": "https://webtoon-phinf.pstatic.net/20250521_221/1747801474037vMH7i_JPEG/Thumb_Poster_8012.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/doctor-elise/list?title_no=8012"
+      },
+      {
+        "id": "8167",
+        "title": "Accidental Assassin",
+        "cover": "https://webtoon-phinf.pstatic.net/20250603_176/1748902778758GTtVS_JPEG/Thumb_Poster_8167.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/accidental-assassin/list?title_no=8167"
+      },
+      {
+        "id": "10476",
+        "title": "The Northern Warrior’s Beloved Bride",
+        "cover": "https://webtoon-phinf.pstatic.net/20260711_268/1783701874323a1Uda_JPEG/7Thumb_Poster_10476.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/the-northern-warriors-beloved-bride/list?title_no=10476"
+      },
+      {
+        "id": "2027",
+        "title": "The Boxer",
+        "cover": "https://webtoon-phinf.pstatic.net/20250204_229/1738646040437AnWgK_JPEG/2027.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/sports/the-boxer/list?title_no=2027"
+      },
+      {
+        "id": "3453",
+        "title": "The Druid of Seoul Station",
+        "cover": "https://webtoon-phinf.pstatic.net/20250205_291/1738718982584EeWt9_JPEG/3453.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/action/the-druid-of-seoul-station/list?title_no=3453"
+      },
+      {
+        "id": "6054",
+        "title": "The Price Is Your Everything",
+        "cover": "https://webtoon-phinf.pstatic.net/20260721_86/1784569866003QcJrg_JPEG/4Thumb_Poster_6054.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/drama/the-price-is-your-everything/list?title_no=6054"
+      },
+      {
+        "id": "3596",
+        "title": "The Greatest Estate Developer",
+        "cover": "https://webtoon-phinf.pstatic.net/20251025_293/1761325561566Csj4Q_JPEG/Thumb_Poster_3596.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/the-greatest-estate-developer/list?title_no=3596"
+      },
+      {
+        "id": "7004",
+        "title": "Absolute Regression",
+        "cover": "https://webtoon-phinf.pstatic.net/20250204_245/1738646137042DpYTt_JPEG/7004.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/absolute-regression/list?title_no=7004"
+      },
+      {
+        "id": "7182",
+        "title": "Oversummoned, Overpowered, and Over It!",
+        "cover": "https://webtoon-phinf.pstatic.net/20250204_161/1738646150895CQwby_JPEG/7182.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/oversummoned-overpowered-and-over-it/list?title_no=7182"
+      }
+    ],
+    "latest": [
+      {
+        "id": "7591",
+        "title": "Change Your Story",
+        "cover": "https://webtoon-phinf.pstatic.net/20250819_94/1755535695863OzNkK_JPEG/Thumb_Poster_7591.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/comedy/change-your-story/list?title_no=7591"
+      },
+      {
+        "id": "9321",
+        "title": "The Patron of Villains",
+        "cover": "https://webtoon-phinf.pstatic.net/20260116_54/1768529545749srvpX_JPEG/4) Thumb_Poster_9321.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/the-patron-of-villains/list?title_no=9321"
+      },
+      {
+        "id": "9578",
+        "title": "Sweet Romance, Spicy Roommates",
+        "cover": "https://webtoon-phinf.pstatic.net/20260223_221/17718141445867C9sh_JPEG/2Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/sweet-romance-spicy-roommates/list?title_no=9578"
+      },
+      {
+        "id": "5515",
+        "title": "Surviving the Game as a Barbarian",
+        "cover": "https://webtoon-phinf.pstatic.net/20261007_119/1791319491654DV3vf_JPEG/9Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/surviving-the-game-as-a-barbarian/list?title_no=5515"
+      },
+      {
+        "id": "2159",
+        "title": "Suitor Armor",
+        "cover": "https://webtoon-phinf.pstatic.net/20261001_291/1790813269686fnHNm_JPEG/5Thumb_Poster_2159.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/suitor-armor/list?title_no=2159"
+      },
+      {
+        "id": "2740",
+        "title": "Nevermore",
+        "cover": "https://webtoon-phinf.pstatic.net/20250314_194/1741906005629p0mUT_JPEG/Thumb_Poster_2740.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/supernatural/nevermore/list?title_no=2740"
+      },
+      {
+        "id": "11235",
+        "title": "Goth Boy and the Jock",
+        "cover": "https://webtoon-phinf.pstatic.net/20260925_236/1790269654093W3rA4_JPEG/3Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/goth-boy-and-the-jock/list?title_no=11235"
+      },
+      {
+        "id": "8177",
+        "title": "Dungeon Crawler Carl",
+        "cover": "https://webtoon-phinf.pstatic.net/20250724_97/1753303516771gNqB3_JPEG/DungeonCrawlerCarl_Launch_250721_Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/dungeon-crawler-carl/list?title_no=8177"
+      },
+      {
+        "id": "9702",
+        "title": "Too Many Heroes for the Demon Lord",
+        "cover": "https://webtoon-phinf.pstatic.net/20260325_156/1774389014856Ecx0t_JPEG/2Thumb_Poster_9702.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/action/too-many-heroes-for-the-demon-lord/list?title_no=9702"
+      },
+      {
+        "id": "11640",
+        "title": "The Remarried Empress: Spin-off",
+        "cover": "https://webtoon-phinf.pstatic.net/20261105_139/1793851151219PSAho_JPEG/5EN.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/the-remarried-empress-spin-off/list?title_no=11640"
+      },
+      {
+        "id": "986",
+        "title": "I Love Yoo",
+        "cover": "https://webtoon-phinf.pstatic.net/20251118_74/17634215100065nlfb_JPEG/Thumb_Poster_986.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/drama/i-love-yoo/list?title_no=986"
+      },
+      {
+        "id": "7585",
+        "title": "Words Left Unspoken",
+        "cover": "https://webtoon-phinf.pstatic.net/20260515_145/1778809533532mEoJk_JPEG/3Words_Left_Unspoken_Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/supernatural/words-left-unspoken/list?title_no=7585"
+      },
+      {
+        "id": "11069",
+        "title": "I Won’t Let My Son Become the Evil Male Lead!",
+        "cover": "https://webtoon-phinf.pstatic.net/20260916_47/1789508365719EYsrN_JPEG/2I_Won_t_Let_My_Son_Become_the_Evil_Male_Lead_Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/i-wont-let-my-son-become-the-evil-male-lead/list?title_no=11069"
+      },
+      {
+        "id": "11351",
+        "title": "The White Tiger Clan’s Little Fluff",
+        "cover": "https://webtoon-phinf.pstatic.net/20261015_286/1791997520744UQhOw_JPEG/1Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/the-white-tiger-clans-little-fluff/list?title_no=11351"
+      },
+      {
+        "id": "6922",
+        "title": "Cinderelle",
+        "cover": "https://webtoon-phinf.pstatic.net/20260821_10/1787252045767O9oza_JPEG/6Thumb_Poster_6922.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/cinderelle/list?title_no=6922"
+      },
+      {
+        "id": "10565",
+        "title": "Rise of the Limitless Necromancer",
+        "cover": "https://webtoon-phinf.pstatic.net/20260630_43/1782786985336qScAR_JPEG/6Rise_of_the_Limitless_Necromancer_Thumb_Poster.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/action/rise-of-the-limitless-necromancer/list?title_no=10565"
+      },
+      {
+        "id": "7346",
+        "title": "Funtime Phobia",
+        "cover": "https://webtoon-phinf.pstatic.net/20251114_180/1763078677283vN1id_JPEG/Thumb_Poster_7346.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/funtime-phobia/list?title_no=7346"
+      },
+      {
+        "id": "6849",
+        "title": "Return of the Runebound Professor",
+        "cover": "https://webtoon-phinf.pstatic.net/20250205_206/1738719883514mSgaU_JPEG/6849.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/fantasy/return-of-the-runebound-professor/list?title_no=6849"
+      },
+      {
+        "id": "6412",
+        "title": "A Flame Reborn",
+        "cover": "https://webtoon-phinf.pstatic.net/20250204_189/1738646116314VXOUo_JPEG/6412.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/action/a-flame-reborn/list?title_no=6412"
+      },
+      {
+        "id": "8474",
+        "title": "The Returned C-Rank Tank Won't Die!",
+        "cover": "https://webtoon-phinf.pstatic.net/20250829_157/17564293515737TIxm_PNG/Thumb_Poster_8474.png?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/action/the-returned-c-rank-tank-wont-die/list?title_no=8474"
+      },
+      {
+        "id": "3779",
+        "title": "Murim RPG Simulation",
+        "cover": "https://webtoon-phinf.pstatic.net/20251003_33/1759424445591eH1uT_JPEG/4) Thumb_Poster_3779.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/action/murim-rpg-simulation/list?title_no=3779"
+      },
+      {
+        "id": "958",
+        "title": "My Giant Nerd Boyfriend",
+        "cover": "https://webtoon-phinf.pstatic.net/20251118_197/1763421148017h0bc9_JPEG/Thumb_Poster_958.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/slice-of-life/my-giant-nerd-boyfriend/list?title_no=958"
+      },
+      {
+        "id": "10057",
+        "title": "May Sleep Befall Death",
+        "cover": "https://webtoon-phinf.pstatic.net/20260521_183/1779317963989vWLjN_JPEG/0Thumb_Poster_10057.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/romance/may-sleep-befall-death/list?title_no=10057"
+      },
+      {
+        "id": "6080",
+        "title": "Stalker x Stalker",
+        "cover": "https://webtoon-phinf.pstatic.net/20250205_240/1738719668499GGI7l_JPEG/6080.jpg?type=q90",
+        "source": "WEBTOON",
+        "officialUrl": "https://www.webtoons.com/en/comedy/stalker-x-stalker/list?title_no=6080"
+      }
+    ]
+  }
+}

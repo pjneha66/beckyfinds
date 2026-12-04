@@ -22,27 +22,56 @@ async function mangaImage(url, signal) {
   const start = performance.now();
   let response;
   let blob;
-  let networkFailure = false;
+  let success = false;
   try {
-    response = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-    if (!response.ok) throw new Error('Page unavailable');
-    blob = await response.blob();
-    if (!blob.type.startsWith('image/')) throw new Error('Invalid page image');
-    return URL.createObjectURL(blob);
-  } catch (error) {
-    networkFailure = true;
-    throw error;
+    let src;
+    try {
+      response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]),
+        credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!response.ok) throw new Error('Page unavailable');
+      blob = await response.blob();
+      if (!blob.type.startsWith('image/')) throw new Error('Invalid page image');
+      src = URL.createObjectURL(blob);
+      await verifyImage(src, signal);
+    } catch (error) {
+      if (src) URL.revokeObjectURL(src);
+      if (signal.aborted || (response && !response.ok)) throw error;
+      await verifyImage(url, signal);
+      src = url;
+    }
+    success = true;
+    return src;
   } finally {
     if (!signal.aborted && !/(?:^|\.)mangadex\.org$/i.test(new URL(url).hostname)) {
       fetch('https://api.mangadex.network/report', {
         method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          url, success: !networkFailure, cached: /^hit/i.test(response?.headers.get('X-Cache') || ''),
+          url, success, cached: /^hit/i.test(response?.headers.get('X-Cache') || ''),
           bytes: blob?.size || 0, duration: Math.round(performance.now() - start),
         }),
       }).catch(() => {});
     }
   }
+}
+
+function verifyImage(url, signal) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const timeout = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
+    function finish(error) {
+      timeout.removeEventListener('abort', abort);
+      if (error) {
+        image.removeAttribute('src');
+        reject(error);
+      } else resolve();
+    }
+    function abort() { finish(timeout.reason); }
+    if (timeout.aborted) return abort();
+    timeout.addEventListener('abort', abort, { once: true });
+    image.referrerPolicy = 'no-referrer';
+    image.src = url;
+    image.decode().then(() => finish(), finish);
+  });
 }
 
 function getImage(url, signal) {
@@ -61,7 +90,7 @@ function disconnect() {
 function cleanup() {
   disconnect();
   session?.controller.abort();
-  for (const pending of cache.values()) pending.then(url => URL.revokeObjectURL(url)).catch(() => {});
+  for (const pending of cache.values()) pending.then(url => { if (url.startsWith('blob:')) URL.revokeObjectURL(url); }).catch(() => {});
   cache.clear();
   session = null;
   stage.replaceChildren();
@@ -72,11 +101,18 @@ async function loadSheet(sheet, index, current) {
   sheet.dataset.loading = 'yes';
   let url;
   try {
-    const pages = current.pages[quality].length ? current.pages[quality] : current.pages.regular;
-    url = await getImage(pages[index], current.controller.signal);
+    const original = current.pages;
+    try {
+      url = await pageImage(original, index, current.controller.signal);
+    } catch {
+      current.controller.signal.throwIfAborted();
+      if (!sheet.isConnected) return;
+      url = await pageImage(await refreshPages(current, original), index, current.controller.signal);
+    }
     if (session !== current || !sheet.isConnected) return;
     const image = document.createElement('img');
     image.alt = 'Page ' + (index + 1);
+    image.referrerPolicy = 'no-referrer';
     image.src = url;
     sheet.replaceChildren(image);
   } catch {
@@ -87,19 +123,44 @@ async function loadSheet(sheet, index, current) {
     retry.addEventListener('click', async () => {
       retry.disabled = true;
       try {
-        const response = await fetch('./api/pages/' + current.chapter.id, { signal: current.controller.signal });
-        if (!response.ok) throw new Error();
-        const changed = await response.json();
+        await refreshPages(current, current.pages);
         if (session !== current) return;
-        current.pages = changed;
         delete sheet.dataset.loading;
         loadSheet(sheet, index, current);
       } catch {
         retry.disabled = false;
       }
     });
-    sheet.replaceChildren(retry);
+    const unavailable = document.createElement('p');
+    unavailable.textContent = 'The chapter server could not load this page.';
+    sheet.replaceChildren(unavailable, retry);
   }
+}
+
+async function pageImage(pages, index, signal) {
+  const otherQuality = quality === 'saver' ? 'regular' : 'saver';
+  for (const url of new Set([pages[quality]?.[index], pages[otherQuality]?.[index]])) {
+    if (!url) continue;
+    try { return await getImage(url, signal); }
+    catch { signal.throwIfAborted(); }
+  }
+  throw new Error('Page unavailable');
+}
+
+async function fetchPages(current) {
+  const response = await fetch('./api/pages/' + current.chapter.id, { signal: current.controller.signal, cache: 'no-store' });
+  const pages = await response.json();
+  if (!response.ok || !pages.regular?.length) throw new Error(pages.error || 'Chapter pages are unavailable.');
+  return pages;
+}
+
+function refreshPages(current, previous) {
+  if (current.pages !== previous) return Promise.resolve(current.pages);
+  current.refresh ??= fetchPages(current).then(pages => {
+    current.pages = pages;
+    return pages;
+  }).finally(() => { current.refresh = null; });
+  return current.refresh;
 }
 
 function showPosition(index) {
@@ -188,9 +249,7 @@ export async function openReader(item, chapter, start, update) {
   for (const id of ['reader-mode', 'reader-page', 'prev-page', 'next-page', 'reader-quality']) byId(id).disabled = true;
   if (!dialog.open) dialog.showModal();
   try {
-    const response = await fetch('./api/pages/' + chapter.id, { signal: current.controller.signal });
-    const pages = await response.json();
-    if (!response.ok || !pages.regular?.length) throw new Error(pages.error || 'Chapter pages are unavailable.');
+    const pages = await fetchPages(current);
     if (session !== current) return;
     current.pages = pages;
     byId('reader-credit').textContent = 'MangaDex' + (pages.groups?.length ? ' · ' + pages.groups.map(group => group.name).join(', ') : '');

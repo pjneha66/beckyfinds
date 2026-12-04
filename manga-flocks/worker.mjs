@@ -1,3 +1,5 @@
+import browseFallback from './browse-fallback.json';
+
 const dex = 'https://api.mangadex.org';
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const ratings = ['safe', 'suggestive'];
@@ -83,7 +85,7 @@ export function weebTitles(html) {
   });
 }
 
-async function weebCatalog(query, feed, offset) {
+async function liveWeebCatalog(query, feed, offset) {
   const params = new URLSearchParams({
     text: query, display_mode: 'Full Display', sort: query ? 'Best Match' : feed === 'latest' ? 'Latest Update' : 'Popularity',
     order: 'Descending', official: 'Any', adult: 'False', offset: String(offset * 32 / pageSize),
@@ -93,17 +95,64 @@ async function weebCatalog(query, feed, offset) {
   return { items, more: items.length === 32 };
 }
 
-async function webtoonCatalog(query) {
-  if (!query) return { items: [], more: false };
+async function browseWebtoon(feed) {
+  const url = 'https://www.webtoons.com/en/' + (feed === 'latest' ? 'originals' : 'top');
+  const response = await upstream(url, {
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 300, '400-599': 0 } },
+  });
+  const items = webtoonListings(await response.text());
+  if (!items.length) throw new Error('WEBTOON listings unavailable');
+  return items;
+}
+
+export function webtoonListings(html) {
+  const items = new Map();
+  const listing = /<a\b[^>]*href="(https:\/\/www\.webtoons\.com\/en\/[a-z0-9/~-]+\/list\?title_no=(\d+))"[^>]*>([\s\S]*?)<\/a>/gi;
+  for (const [, officialUrl, id, body] of html.matchAll(listing)) {
+    const title = body.match(/<strong class="title">([^<]+)<\/strong>/)?.[1];
+    const cover = body.match(/<img\b[^>]*\bsrc="(https:\/\/webtoon-phinf\.pstatic\.net\/[^"]+)"/i)?.[1];
+    if (!title || items.has(id)) continue;
+    items.set(id, { id, title: decode(title.trim()), cover: cover ? decode(cover) : '', source: 'WEBTOON', officialUrl });
+    if (items.size >= pageSize) break;
+  }
+  return [...items.values()];
+}
+
+async function weebCatalog(query, feed, offset) {
+  try {
+    return await liveWeebCatalog(query, feed, offset);
+  } catch (error) {
+    if (query && !offset) return searchSource(query, 'weebcentral');
+    if (query || offset) throw error;
+    return { items: browseFallback.weeb, more: false, notice: 'Showing featured titles while the live WeebCentral catalog is unavailable.' };
+  }
+}
+
+async function webtoonCatalog(query, feed, offset) {
+  if (query) return offset ? { items: [], more: false } : searchSource(query, 'webtoon');
+  try {
+    return { items: await browseWebtoon(feed), more: false };
+  } catch {
+    return { items: browseFallback.webtoon[feed], more: false, notice: 'Showing the last saved WEBTOON listings.' };
+  }
+}
+
+async function searchSource(query, source) {
   const response = await upstream('https://comick-source-api.notaspider.dev/api/search', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, source: 'webtoon' }),
+    body: JSON.stringify({ query, source }),
   }, 10);
   const payload = (await response.text()).split('\n').flatMap(line => {
     try { return JSON.parse(line).results ?? []; } catch { return []; }
   });
   const seen = new Set();
   const items = payload.flatMap(item => {
+    if (source === 'weebcentral') {
+      if (!/^[a-z0-9]{26}$/i.test(item.id) || typeof item.title !== 'string' || seen.has(item.id)) return [];
+      seen.add(item.id);
+      return [{ id: item.id, title: item.title, source: 'WeebCentral',
+        cover: 'https://temp.compsci88.com/cover/fallback/' + item.id + '.jpg' }];
+    }
     if (!/^\d{1,10}$/.test(String(item.id)) || typeof item.title !== 'string' || seen.has(String(item.id))) return [];
     try {
       const official = new URL(item.url);
@@ -115,6 +164,26 @@ async function webtoonCatalog(query) {
     } catch { return []; }
   });
   return { items, more: false };
+}
+
+async function dexCover(id, filename) {
+  const root = 'https://uploads.mangadex.org/covers/' + id + '/' + filename;
+  for (const suffix of ['.256.jpg', '']) {
+    try {
+      const response = await upstream(root + suffix, {
+        headers: { Accept: 'image/*' }, redirect: 'error',
+        cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 86400, '400-599': 0 } },
+      }, 5);
+      const type = response.headers.get('content-type');
+      if (type && /^image\/(jpeg|png|webp|gif|avif)$/i.test(type)) {
+        return new Response(response.body, { headers: {
+          'Content-Type': type, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff',
+        } });
+      }
+      await response.body?.cancel();
+    } catch {}
+  }
+  return reply({ error: 'Cover unavailable.' }, 0, 502);
 }
 
 function chapterLabel(attributes) {
@@ -154,13 +223,15 @@ export default {
     try {
       const language = languages.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
       const offset = Math.max(0, Math.min(9984, Math.floor(Number(url.searchParams.get('offset')) || 0)));
+      const cover = url.pathname.match(/^\/api\/cover\/([a-f0-9-]+)\/([a-f0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif))$/i);
+      if (cover && UUID.test(cover[1]) && UUID.test(cover[2].split('.')[0])) return await dexCover(cover[1], cover[2]);
       if (url.pathname === '/api/catalog') {
         const query = url.searchParams.get('q')?.trim() || '';
         if (query.length > 100) return reply({ error: 'Use up to 100 characters.' }, 0, 400);
         const source = url.searchParams.get('source');
         const feed = url.searchParams.get('feed') === 'latest' ? 'latest' : 'popular';
         if (source === 'weeb') return reply(await weebCatalog(query, feed, offset), 180);
-        if (source === 'webtoon') return reply(await webtoonCatalog(query), 180);
+        if (source === 'webtoon') return reply(await webtoonCatalog(query, feed, offset), 180);
         return reply(await dexCatalog(query, feed, language, offset), 180);
       }
       const title = url.pathname.match(/^\/api\/title\/([a-f0-9-]+)$/i)?.[1];

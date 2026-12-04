@@ -44,7 +44,7 @@ h2 { font: 720 clamp(2rem,5vw,3rem)/1 var(--display); }
 #catalog-status:empty { display: none; }
 .grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 1.15rem .8rem; }
 .card { display: grid; align-content: start; gap: .3rem; text-align: left; min-width: 0; width: 100%; background: none; border: 0; padding: 0; }
-.cover { display: grid; place-items: center; overflow: hidden; position: relative; width: 100%; aspect-ratio: 2/3; padding: .5rem; border-radius: .45rem; border: 1px solid var(--border); background: linear-gradient(145deg,#2c2544,#543358); text-align: center; font: 700 1.65rem/1 var(--display); }
+.cover { display: grid; place-items: center; overflow: hidden; position: relative; width: 100%; aspect-ratio: 2/3; padding: .5rem; border-radius: .45rem; border: 1px solid var(--border); background: linear-gradient(145deg,#2c2544,#543358); text-align: center; overflow-wrap: anywhere; font: 700 1.65rem/1 var(--display); }
 .cover img { position: absolute; width: 100%; height: 100%; inset: 0; object-fit: cover; }
 .card:hover .cover { border-color: var(--accent); }
 .card-title { line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
