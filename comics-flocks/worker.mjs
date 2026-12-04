@@ -1,9 +1,10 @@
 import { hostedComicPage } from './comick-sources.mjs';
+import episodeIndex from './pepper-carrot-episodes.json';
 
 const sanka = ['https://www.sankavollerei.web.id/', 'https://www.sankavollerei.com/'];
 const prahaRelay = 'https://praha-stream-relay.vercel.app/api/relay';
 const comick = 'https://comick-source-api.notaspider.dev';
-const labels = { bacakomik: 'BacaKomik', komikindo: 'Komikindo', shinigami: 'Shinigami', kiryuu: 'Kiryuu', comick: 'Comick' };
+const labels = { bacakomik: 'BacaKomik', komikindo: 'Komikindo', shinigami: 'Shinigami', kiryuu: 'Kiryuu', comick: 'Comick', peppercarrot: 'Pepper&Carrot' };
 const safeId = /^[a-z0-9][a-z0-9_.-]{0,159}$/i;
 const imageType = /^image\/(?:jpeg|png|webp|gif|avif)$/i;
 const imageExtension = /\.(?:jpe?g|png|webp|gif|avif)$/i;
@@ -18,6 +19,7 @@ const imageHosts = new Map([
   ['ss.rasainginberak.asia', 'https://komikindo.ch/'],
   ['blogger.googleusercontent.com', 'https://komikindo.ch/'],
   ['webtoon-phinf.pstatic.net', 'https://www.webtoons.com/'],
+  ['www.peppercarrot.com', 'https://www.peppercarrot.com/'],
 ]);
 
 function json(data, status = 200, maxAge = 0) {
@@ -60,7 +62,7 @@ function normalized(source, record) {
   const id = text(record.slug, record.manga_id, record.id);
   const title = text(record.title, record.name, record.judul);
   if (!safeId.test(id) || !title) return null;
-  const cover = imageUrl(text(record.cover_portrait, record.cover, record.image, record.thumbnail, record.coverImage));
+  const cover = imageUrl(text(record.cover_portrait, record.cover, record.image, record.imageSrc, record.thumbnail, record.coverImage));
   const url = source === 'comick' ? hostedComicPage(record.url) : null;
   if (source === 'comick' && !url) return null;
   return {
@@ -191,7 +193,8 @@ async function titleDetail(source, id, url) {
     return { chapters: chaptersFrom((await result.json()).chapters, source) };
   }
   const base = 'comic/' + source + '/';
-  const detail = await sankaRequest(['detail', 'manga', 'comic'].map(route => base + route + '/' + id), payload => {
+  const detailRoutes = source === 'kiryuu' ? ['manga', 'detail', 'comic'] : ['detail', 'manga', 'comic'];
+  const detail = await sankaRequest(detailRoutes.map(route => base + route + '/' + id), payload => {
     const record = payload.detail || payload.data || payload;
     return typeof record?.title === 'string' ? record : null;
   });
@@ -229,7 +232,8 @@ async function pages(source, id, url) {
   } else {
     const base = 'comic/' + source + '/';
     const routes = source === 'shinigami' ? ['read', 'chapter'] : ['chapter', 'read'];
-    rows = await sankaRequest(routes.map(route => base + route + '/' + id), payload => {
+    const candidates = [...routes.map(route => base + route + '/' + id), 'comic/chapter/' + id];
+    rows = await sankaRequest(candidates, payload => {
       const data = payload.data || payload;
       const values = [data.images, data.pages, data.image_list, data.chapter?.images].find(list => Array.isArray(list) && list.length);
       return values?.map(value => typeof value === 'string' ? value : text(value.url, value.src, value.image, value.image_url));
@@ -240,11 +244,48 @@ async function pages(source, id, url) {
   return { regular: direct.map(url => imageRelay(new URL(url)) || url), fallback: direct, saver: [] };
 }
 
+const pepperOrigin = 'https://www.peppercarrot.com';
+const pepperEpisodes = episodeIndex.filter(([, , languages]) => languages.split(' ').includes('en'))
+  .map(([id, count]) => {
+    const [episode, title] = id.split('_');
+    return { id, source: 'peppercarrot', count, number: episode.slice(2),
+      title: 'Episode ' + Number(episode.slice(2)) + ' · ' + title.replaceAll('-', ' ') };
+  }).reverse();
+
+function pepperImage(episode, suffix = '') {
+  return pepperOrigin + '/0_sources/' + episode.id + '/low-res/en_Pepper-and-Carrot_by-David-Revoy_E' + episode.number + suffix + '.jpg';
+}
+
+function pepperCarrot(pathname, params) {
+  if (pathname === '/api/catalog') {
+    const term = (params.get('q') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const matches = 'pepperandcarrotdavidrevoyfantasywebcomic'.includes(term)
+      || 'peppercarrot'.includes(term);
+    const item = { id: 'pepper-carrot', key: 'peppercarrot:pepper-carrot', title: 'Pepper&Carrot', source: 'peppercarrot',
+      provider: 'David Revoy · Pepper&Carrot', cover: pepperImage(pepperEpisodes.at(-1)), url: pepperOrigin + '/en/webcomics/peppercarrot.html',
+      summary: 'A fantasy webcomic about a young witch and her cat.' };
+    return json({ items: matches && Number(params.get('page') || 1) === 1 ? [item] : [], more: false });
+  }
+  if (pathname === '/api/title' && params.get('id') === 'pepper-carrot') return json({ chapters: pepperEpisodes });
+  if (pathname === '/api/pages') {
+    const episode = pepperEpisodes.find(item => item.id === params.get('id'));
+    if (episode) {
+      const fallback = Array.from({ length: Number(episode.count) + 1 }, (_, index) =>
+        pepperImage(episode, 'P' + String(index).padStart(2, '0')));
+      return json({ regular: fallback.map(url => imageRelay(new URL(url))), fallback, saver: [] });
+    }
+  }
+  return json({ error: 'Pepper&Carrot item not found.' }, 404);
+}
+
 async function serveImage(raw) {
   const url = imageUrl(raw);
   const relay = imageRelay(url);
   if (!relay || url.pathname.length > 1000 || url.search.length > 600 ||
       /%(?:2f|5c|00)/i.test(url.pathname)) return json({ error: 'Unsupported image address.' }, 400);
+  if (url.hostname === 'www.peppercarrot.com' && !/^\/0_sources\/ep[0-9][a-z0-9_-]*\/low-res\//i.test(url.pathname)) {
+    return json({ error: 'Unsupported image address.' }, 400);
+  }
   if (/^i[012]\.wp\.com$/.test(url.hostname) &&
       !/^\/(?:bacakomik\.my|komikindo\.ch)\/wp-content\//i.test(url.pathname)) {
     return json({ error: 'Unsupported image address.' }, 400);
@@ -268,6 +309,7 @@ export default {
       if (pathname === '/api/image') return await serveImage(searchParams.get('url'));
       const source = searchParams.get('source') || 'bacakomik';
       if (!Object.hasOwn(labels, source)) return json({ error: 'Unknown source.' }, 400);
+      if (source === 'peppercarrot') return pepperCarrot(pathname, searchParams);
       if (pathname === '/api/catalog') {
         const query = searchParams.get('q')?.trim() || '';
         if (query.length > 100) return json({ error: 'Use up to 100 characters.' }, 400);

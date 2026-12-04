@@ -18,7 +18,7 @@ p, h1, h2, h3 { margin: 0; }
 nav { display: flex; gap: 1rem; }
 nav a { color: var(--subtle); text-decoration: none; }
 nav a:hover { color: var(--accent); }
-.hero { min-height: 390px; margin-top: 1.4rem; display: grid; grid-template-columns: minmax(0,1.7fr) minmax(150px,.65fr); align-items: center; gap: 2rem; padding: clamp(1.15rem, 5vw, 3.2rem); overflow: hidden; border-radius: .8rem; border: 1px solid #74588a; background: radial-gradient(ellipse at 86% 22%,#794e46 0%,#302340 40%,transparent 65%),linear-gradient(135deg,#201a2c,#211b30 60%,#372442); }
+.hero { min-height: 390px; margin-top: 1.4rem; display: grid; grid-template-columns: minmax(0,1.7fr) minmax(150px,.65fr); align-items: center; gap: 2rem; padding: clamp(1.15rem, 5vw, 3.2rem); overflow: hidden; border-radius: .8rem; border: 1px solid #74588a; background: radial-gradient(ellipse at 85% 20%, #7b4e3a 0%, #3a2a36 50%, #251f2d 85%); }
 .hero h1 { font: 800 clamp(4.4rem, 11vw, 9.6rem)/.78 var(--display); letter-spacing: -.04em; text-transform: uppercase; }
 .hero h1 em { color: var(--accent); font-style: normal; display: block; }
 .hero-copy p { margin: 1.2rem 0 1rem; color: #decee7; max-width: 42ch; line-height: 1.55; }
@@ -95,6 +95,3 @@ dialog::backdrop { background: #09070de1; }
   .detail-head { grid-template-columns: minmax(0,95px) minmax(0,1fr); }
   .reader-bar button, .reader-bar select { font-size: .85rem; padding: .45rem .5rem; }
 }
-
-.hero { background: radial-gradient(ellipse at 85% 20%, #7b4e3a 0%, #3a2a36 50%, #251f2d 85%); }
-.hero h1 em { text-transform: uppercase; }
