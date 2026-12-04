@@ -46,6 +46,7 @@ function dexTitle(item) {
   } catch {}
   return {
     id: item.id, title, source: 'MangaDex',
+    aliases: (data.altTitles || []).flatMap(entry => Object.values(entry)).filter(value => typeof value === 'string'),
     cover: cover ? 'https://uploads.mangadex.org/covers/' + item.id + '/' + encodeURIComponent(cover) + '.256.jpg' : '',
     author: item.relationships?.find(relation => relation.type === 'author')?.attributes?.name || '',
     description: localized(data.description),
@@ -175,6 +176,42 @@ async function searchSource(query, source) {
   return { items, more: false };
 }
 
+async function coverImage(value) {
+  let image;
+  try { image = new URL(value); }
+  catch { return reply({ error: 'Invalid cover.' }, 0, 400); }
+  const dexPath = /^\/covers\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(?:jpg|jpeg|png|webp)(?:\.(?:256|512)\.jpg)?$/i;
+  const webtoonPath = /^\/\d{8}_\d+\/[a-z0-9_-]+\/[a-z0-9_.%()-]{1,210}\.(?:jpg|jpeg|png|webp)$/i;
+  const fromDex = image.hostname === 'uploads.mangadex.org' && dexPath.test(image.pathname);
+  const fromWebtoon = image.hostname === 'webtoon-phinf.pstatic.net' && webtoonPath.test(image.pathname);
+  if (image.protocol !== 'https:' || image.username || image.password || image.port ||
+      (!fromDex && !fromWebtoon)) return reply({ error: 'Invalid cover.' }, 0, 400);
+
+  const variant = image.searchParams.get('type');
+  image.search = '';
+  image.hash = '';
+  if (fromWebtoon && /^(?:q|w)\d{2,3}$/.test(variant)) image.searchParams.set('type', variant);
+  const hosts = fromDex ? ['uploads.mangadex.org', 'mangadex.org'] : [image.hostname];
+  const referer = fromDex ? 'https://mangadex.org/' : 'https://www.webtoons.com/';
+  for (const host of hosts) {
+    image.hostname = host;
+    try {
+      const response = await upstream(image.href, {
+        redirect: 'manual', headers: { Accept: 'image/*', Referer: referer },
+        cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 86400, '400-599': 0 } },
+      }, 5);
+      const type = response.headers.get('Content-Type')?.split(';')[0].trim();
+      if (/^image\/(?:jpeg|png|webp|gif|avif)$/i.test(type)) {
+        return new Response(response.body, { headers: {
+          'Content-Type': type, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff',
+        } });
+      }
+      await response.body?.cancel();
+    } catch (error) { console.warn('Cover source unavailable:', host, error.message); }
+  }
+  return reply({ error: 'Cover unavailable.' }, 0, 502);
+}
+
 function chapterLabel(attributes) {
   const name = attributes.chapter ? 'Chapter ' + attributes.chapter : 'One-shot';
   return attributes.title ? name + ' · ' + attributes.title : name;
@@ -212,6 +249,7 @@ export default {
     try {
       const language = languages.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
       const offset = Math.max(0, Math.min(9984, Math.floor(Number(url.searchParams.get('offset')) || 0)));
+      if (url.pathname === '/api/cover') return await coverImage(url.searchParams.get('url'));
       if (url.pathname === '/api/catalog') {
         const query = url.searchParams.get('q')?.trim() || '';
         if (query.length > 100) return reply({ error: 'Use up to 100 characters.' }, 0, 400);

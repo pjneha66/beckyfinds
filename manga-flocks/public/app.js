@@ -1,4 +1,5 @@
 import { openReader } from './reader.js?v=2';
+import { bundledCovers } from './cover-index.js?v=1';
 
 const byId = id => document.getElementById(id);
 const titleDialog = byId('title-dialog');
@@ -46,7 +47,10 @@ function cover(item) {
     image.referrerPolicy = 'no-referrer';
     const dexCover = item.cover.match(/^https:\/\/uploads\.mangadex\.org\/covers\/([a-f0-9-]+\/[a-f0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif))(?:\.256\.jpg)?$/i);
     const alternate = dexCover ? 'https://mangadex.org/covers/' + dexCover[1] : '';
-    const urls = alternate ? [alternate + '.256.jpg', item.cover, alternate] : [item.cover];
+    const relay = './api/cover?url=' + encodeURIComponent(item.cover);
+    const urls = alternate ? [alternate + '.256.jpg', item.cover, relay] : item.source === 'WEBTOON' ? [relay, item.cover] : [item.cover];
+    const key = item.source === 'WEBTOON' ? 'webtoon-' + item.id : item.id;
+    if (bundledCovers.has(key)) urls.unshift('./covers/' + key + '.webp');
     image.addEventListener('error', () => {
       if (urls.length) image.src = urls.shift();
       else image.remove();
@@ -152,15 +156,27 @@ async function openTitle(item) {
     officialLink(item.officialUrl);
     return;
   }
+  let mangaId = item.id;
   if (item.source === 'WeebCentral') {
-    copy.textContent = 'Catalog listing. Check MangaDex for chapters available in the reader.';
-    actions.append(button('Search MangaDex', () => {
-      source.value = 'dex';
-      query = byId('query').value = item.title;
-      titleDialog.close();
-      loadCatalog();
-    }));
-    return;
+    copy.textContent = 'Checking for a matching series with chapters…';
+    const normalize = title => title.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    try {
+      const result = await api('./api/catalog', { source: 'dex', q: item.title, lang: language.value });
+      if (current !== detailId || !titleDialog.open) return;
+      const title = normalize(item.title);
+      const match = title && result.items.find(candidate =>
+        [candidate.title, ...(candidate.aliases || [])].some(name => normalize(name) === title));
+      if (!match) {
+        copy.textContent = 'No matching MangaDex title with chapters was found.';
+        return;
+      }
+      mangaId = match.id;
+      copy.textContent = 'Chapters provided by MangaDex.';
+      officialLink(match.officialUrl);
+    } catch {
+      if (current === detailId) copy.textContent = 'Could not check for chapters. Reopen this title to retry.';
+      return;
+    }
   }
 
   const tools = node('div', '', 'chapter-tools');
@@ -185,7 +201,7 @@ async function openTitle(item) {
     if (!append) list.replaceChildren();
     state.textContent = 'Loading chapters…';
     try {
-      const result = await api('./api/chapters/' + item.id, { lang: choices.value, offset: append ? nextOffset : 0 });
+      const result = await api('./api/chapters/' + mangaId, { lang: choices.value, offset: append ? nextOffset : 0 });
       if (current !== detailId || request !== chapterRequest) return;
       for (const chapter of result.items) {
         const row = node('li');
@@ -204,7 +220,8 @@ async function openTitle(item) {
     }
   }
   loadChapters();
-  api('./api/title/' + item.id).then(result => {
+  if (item.source !== 'MangaDex') return;
+  api('./api/title/' + mangaId).then(result => {
     if (current !== detailId) return;
     item = { ...item, ...result.item };
     meta.textContent = [item.author, item.year, item.status, item.source].filter(Boolean).join(' · ');
