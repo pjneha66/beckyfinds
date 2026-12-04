@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=4">
-  <script type="module" src="./app.js?v=8"></script>
+  <script type="module" src="./app.js?v=9"></script>
 </head>
 <body>
   <header class="masthead"><div class="shell bar">
@@ -31,8 +31,13 @@
       <div class="spotlight" id="spotlight"></div>
     </section>
     <section id="resume" class="section" aria-labelledby="resume-heading" hidden>
-      <h2 id="resume-heading">Continue reading</h2><div id="resume-grid" class="grid"></div>
+      <div class="section-head">
+        <h2 id="resume-heading">Continue reading</h2>
+        <button id="clear-resume" type="button" aria-label="Clear Continue reading">Clear</button>
+      </div>
+      <div id="resume-grid" class="grid"></div>
     </section>
+    <p id="resume-status" class="sr-only" role="status"></p>
     <section id="catalog" class="section" aria-labelledby="catalog-heading">
       <div class="section-head">
         <h2 id="catalog-heading">Discover</h2>
@@ -42,8 +47,8 @@
         </div>
       </div>
       <div class="toolbar">
-        <label>Source <select id="source"><option value="dex">MangaDex</option><option value="weeb">WeebCentral</option><option value="webtoon">WEBTOON</option></select></label>
-        <label id="browse-language-label">Chapter language <select id="browse-language"><option value="en">English</option><option value="all">All languages</option><option value="es">Spanish</option><option value="es-la">Latin American Spanish</option><option value="fr">French</option><option value="pt-br">Brazilian Portuguese</option><option value="ja">Japanese</option><option value="id">Indonesian</option></select></label>
+        <label>Source <select id="source"><option value="weeb" selected>WeebCentral</option><option value="dex">MangaDex</option><option value="webtoon">WEBTOON</option></select></label>
+        <label id="browse-language-label" hidden>Chapter language <select id="browse-language"><option value="en">English</option><option value="all">All languages</option><option value="es">Spanish</option><option value="es-la">Latin American Spanish</option><option value="fr">French</option><option value="pt-br">Brazilian Portuguese</option><option value="ja">Japanese</option><option value="id">Indonesian</option></select></label>
       </div>
       <p id="catalog-status" role="status"></p>
       <div id="catalog-grid" class="grid"></div>

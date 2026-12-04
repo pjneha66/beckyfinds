@@ -104,6 +104,10 @@ async function loadCatalog(append = false) {
     const result = await api('./api/catalog', { source: activeSource, q: query, feed, lang: language.value, offset: start });
     if (current !== requestId) return;
     paintCatalog(result.items, append);
+    const spotlight = byId('spotlight');
+    if (activeSource === 'weeb' && !append && !query && feed === 'popular' && !spotlight.children.length && result.items[0]) {
+      spotlight.append(tile(result.items[0]));
+    }
     offset = start + 24;
     more.hidden = !result.more;
     message.textContent = result.notice || (result.items.length ? '' : 'No titles found.');
@@ -267,10 +271,13 @@ for (const value of ['popular', 'latest']) {
 source.addEventListener('change', () => loadCatalog());
 language.addEventListener('change', () => loadCatalog());
 byId('catalog-more').addEventListener('click', () => loadCatalog(true));
+byId('clear-resume').addEventListener('click', () => {
+  progress = [];
+  store('manga-flocks-progress', progress);
+  shelves();
+  byId('resume-status').textContent = 'Continue reading cleared.';
+  byId('popular').focus();
+});
 shelves();
-try {
-  snapshot = await api('./spotlight.json');
-  const featured = snapshot.popular.items.find(item => item.title.startsWith('Kage no Jitsuryokusha')) || snapshot.popular.items[0];
-  if (featured) byId('spotlight').append(tile(featured));
-} catch {}
-if (!requestId) loadCatalog();
+loadCatalog();
+api('./spotlight.json').then(data => { snapshot = data; }).catch(() => {});
