@@ -1,3 +1,4 @@
+import { comixCatalog, comixCover, comixTitle } from './comix-catalog.mjs';
 import browseFallback from './browse-fallback.json';
 
 const weeb = 'https://weebcentral.com';
@@ -406,12 +407,20 @@ export default {
         if (order === 'asc') chapters.reverse();
         return reply({ items: chapters.slice(offset, offset + 48), next: offset + 48 < chapters.length ? offset + 48 : null }, 120);
       }
+      if (url.pathname === '/api/comix/cover') {
+        return await comixCover(url.searchParams.get('path')) || reply({ error: 'Invalid Comix cover.' }, 0, 404);
+      }
+      if (url.pathname === '/api/comix/title') {
+        const item = await comixTitle(url.searchParams.get('id'));
+        return item ? reply({ item }, 180) : reply({ error: 'Comix title details are unavailable.' }, 0, 404);
+      }
       if (url.pathname === '/api/cover') return await coverImage(url.searchParams.get('url'));
       if (url.pathname === '/api/catalog') {
         const query = url.searchParams.get('q')?.trim() || '';
         if (query.length > 100) return reply({ error: 'Use up to 100 characters.' }, 0, 400);
         const source = url.searchParams.get('source');
         const feed = url.searchParams.get('feed') === 'latest' ? 'latest' : 'popular';
+        if (source === 'comix') return reply(await comixCatalog(query, feed, offset), 120);
         if (source === 'weeb') return reply(await weebCatalog(query, feed, offset), 180);
         if (source === 'webtoon') return reply(await webtoonCatalog(query, feed, offset), 180);
         return reply(await dexCatalog(query, feed, language, offset), 180);

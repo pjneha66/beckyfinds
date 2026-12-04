@@ -160,6 +160,24 @@ async function openTitle(item) {
     link.rel = 'noopener noreferrer';
     actions.append(link);
   }
+  if (item.source === 'Comix') {
+    const availability = node('p', 'Comix reader pages are unavailable. Search WeebCentral for a readable edition.', 'chapter-status');
+    info.append(availability);
+    actions.append(button('Find on WeebCentral', () => {
+      source.value = 'weeb';
+      query = byId('query').value = item.title;
+      titleDialog.close();
+      loadCatalog();
+      byId('catalog').scrollIntoView();
+    }));
+    api('./api/comix/title', { id: item.id }).then(({ item: detail }) => {
+      if (current !== detailId) return;
+      meta.textContent = [detail.author, detail.year, detail.source].filter(Boolean).join(' · ');
+      copy.textContent = detail.description || '';
+    }).catch(() => {});
+    return;
+  }
+
   const fromWebtoon = item.source === 'WEBTOON';
   if (fromWebtoon) {
     copy.textContent = item.latestChapter ? 'Latest episode on the catalog: ' + item.latestChapter : 'Official WEBTOON listing.';
