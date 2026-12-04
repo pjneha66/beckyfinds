@@ -4,6 +4,8 @@ FlockPie is a film and series discovery site with two independent pies. The audi
 
 FlockPie community votes and optional reviews are separate. Changing a verdict replaces the previous vote for that title and browser. The watchlist and the anonymous voting key are stored in the browser. Reviews and votes are stored in one SQLite-backed Cloudflare Durable Object per title.
 
+Use **Create post** to preview an editable 1080 × 1080 PNG with title artwork, a caption, and the audience pie. If publisher artwork fails, the Worker checks alternate image hosts and can match a poster by exact title and year.
+
 ## Run and deploy
 
 ```sh

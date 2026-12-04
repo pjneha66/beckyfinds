@@ -118,3 +118,10 @@ textarea { width: 100%; resize: vertical; }
   .detail-audience > div { grid-template-columns: 104px minmax(0, 1fr); gap: .65rem; }
   .detail-audience .pie { --chart-size: 88px; }
 }
+
+#post-dialog { max-width: min(600px, calc(100% - 1.25rem)); }
+.post-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
+.post-heading h2 { font: 400 2rem/1 var(--serif); }
+#post-canvas { display: block; width: 100%; max-height: 60vh; object-fit: contain; }
+#post-download { display: inline-block; padding: .6rem .9rem; border-radius: .45rem; text-decoration: none; }
+#post-status { margin-top: .6rem; color: var(--muted); font-size: .875rem; }

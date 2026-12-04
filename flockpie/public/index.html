@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <script src="./app.js?v=2" defer type="module"></script>
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script src="./app.js?v=3" defer type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -37,6 +37,7 @@
         <p class="hero-description" id="hero-description"></p>
         <div class="actions">
           <button class="primary" id="hero-open" type="button" disabled>View film</button>
+          <button id="hero-post" type="button" disabled>Create post</button>
           <button id="hero-save" type="button" disabled>Add to watchlist</button>
         </div>
       </div>
@@ -65,6 +66,21 @@
   <dialog id="title-dialog" aria-labelledby="detail-title">
     <div class="dialog-top"><form method="dialog"><button type="submit">Close</button></form></div>
     <div id="detail"></div>
+  </dialog>
+  <dialog id="post-dialog" aria-labelledby="post-title">
+    <div class="post-heading">
+      <h2 id="post-title">Create a FlockPie post</h2>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+    <canvas id="post-canvas" width="1080" height="1080" aria-label="Square FlockPie post preview" hidden></canvas>
+    <label class="review-label" for="post-caption">Post caption
+      <textarea id="post-caption" rows="3" maxlength="400" disabled></textarea>
+    </label>
+    <div class="actions">
+      <button id="post-update" type="button" disabled>Update preview</button>
+      <a id="post-download" class="primary" download hidden>Download PNG</a>
+    </div>
+    <p id="post-status" role="status"></p>
   </dialog>
   <footer class="shell">FlockPie · Discover films and series.</footer>
 </body>

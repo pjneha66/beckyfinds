@@ -1,3 +1,6 @@
+import { loadArtwork } from './artwork.js';
+import { openPost } from './post.js';
+
 const byId = id => document.getElementById(id);
 const dialog = byId('title-dialog');
 const shelves = byId('shelves');
@@ -52,6 +55,9 @@ async function api(path, options = {}) {
   return value;
 }
 
+function makePost(item) {
+  openPost(item, api(titlePath(item)).then(response => response.item || item));
+}
 function tastePath(item) { return './api/taste/' + encodeURIComponent(item.id); }
 function titlePath(item) { return './api/title/' + item.type + '/' + encodeURIComponent(item.id); }
 function tasteHeaders() { return { 'X-Flockpie-Key': voter }; }
@@ -87,14 +93,11 @@ function showPie(target, counts, audience = false) {
 
 function artwork(item) {
   const frame = node('span', item.title, 'art');
-  if (item.poster) {
-    const poster = node('img');
-    poster.alt = '';
-    poster.src = item.poster;
-    poster.loading = 'lazy';
-    poster.addEventListener('error', () => poster.remove(), { once: true });
-    frame.append(poster);
-  }
+  const poster = node('img');
+  poster.alt = '';
+  poster.loading = 'lazy';
+  loadArtwork(poster, item, 'poster', () => poster.remove());
+  frame.append(poster);
   return frame;
 }
 
@@ -196,7 +199,7 @@ async function openTitle(item) {
   let fullItem = item;
   const saveButton = button('', () => toggleSave(fullItem, saveButton));
   syncSave(item, saveButton);
-  actions.append(saveButton);
+  actions.append(saveButton, button('Create post', () => makePost(fullItem)));
   details.append(heading, meta, description, actions);
   panel.append(artwork(item), details);
   target.append(panel);
@@ -342,13 +345,15 @@ try {
   const featured = catalog.featured;
   const open = byId('hero-open');
   const saveControl = byId('hero-save');
-  byId('hero-image').src = featured.background;
-  byId('hero-image').addEventListener('error', event => { event.currentTarget.hidden = true; }, { once: true });
+  const backdrop = byId('hero-image');
+  loadArtwork(backdrop, featured, 'background', () => { backdrop.hidden = true; });
   byId('hero-title').textContent = featured.title;
   byId('hero-meta').textContent = [featured.year, ...featured.genres.slice(0, 2)].filter(Boolean).join(' · ');
   byId('hero-description').textContent = featured.description;
   open.disabled = false;
   saveControl.disabled = false;
+  byId('hero-post').disabled = false;
+  byId('hero-post').addEventListener('click', () => makePost(featured));
   open.addEventListener('click', () => openTitle(featured));
   saveControl.addEventListener('click', () => toggleSave(featured, saveControl));
   syncSave(featured, saveControl);

@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { catalogId, featuredShelves, searchTitles, titleDetails } from './moctale.mjs';
+import { artwork } from './artwork.mjs';
 
 const verdicts = ['essential', 'worth', 'mixed', 'pass'];
 
@@ -76,6 +77,7 @@ export default {
     }
     if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
     try {
+      if (url.pathname === '/api/art') return artwork(url.searchParams);
       if (url.pathname === '/api/search') {
         const query = url.searchParams.get('q')?.trim() || '';
         if (query.length < 2 || query.length > 100) return json({ error: 'Enter 2–100 characters.' }, 400);
