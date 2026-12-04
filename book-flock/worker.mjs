@@ -40,6 +40,26 @@ function matchKey(value) {
   return value.normalize('NFKC').toLowerCase().replace(/\$[a-z]\b/gi, '').replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
+async function findEdition(params) {
+  const title = params.get('title')?.trim() || '';
+  const author = params.get('author')?.trim() || '';
+  if (!title || title.length > 240 || !author || author.length > 240 || !matchKey(title) || !matchKey(author)) {
+    return reply({ error: 'A valid book title and author are required.' }, 0, 400);
+  }
+  const { results } = await data(gutenberg + '?' + new URLSearchParams({ search: title }));
+  const titleKey = matchKey(title);
+  const authorKey = matchKey(author);
+  for (const book of results ?? []) {
+    const edition = gutenbergBook(book);
+    if (!edition || matchKey(edition.title) !== titleKey || !book.formats?.['text/plain; charset=utf-8']) continue;
+    if (matchKey(edition.author) === authorKey ||
+        (book.authors?.length === 1 && matchKey(book.authors[0].name) === authorKey)) {
+      return reply({ item: edition }, 900);
+    }
+  }
+  return reply({ item: null }, 300);
+}
+
 function libraryBook(book) {
   if (!/^\/works\/OL\d+W$/.test(book.key) || typeof book.title !== 'string') return null;
   return {
@@ -157,6 +177,7 @@ export default {
     if (request.method !== 'GET') return reply({ error: 'Method not allowed.' }, 0, 405);
     const url = new URL(request.url);
     try {
+      if (url.pathname === '/api/edition') return await findEdition(url.searchParams);
       if (url.pathname === '/api/search') {
         const query = url.searchParams.get('q')?.trim() || '';
         if (query.length < 2 || query.length > 120) return reply({ error: 'Enter 2–120 characters.' }, 0, 400);

@@ -4,6 +4,7 @@ import { bookSections, readingPages } from './reader.mjs';
 const bundledCovers = new Set(['108', '11', '1260', '1342', '1661', '174', '2350', '2701', '35', '69700', '834', '84']);
 const byId = id => document.getElementById(id);
 const modal = byId('book-dialog');
+const editionLookup = byId('find-edition');
 const knownBooks = [...classics, ...sherlockVolumes];
 const bundledBooks = new Set(knownBooks.map(book => book.id));
 let selected;
@@ -175,7 +176,10 @@ async function openEdition(book, collectionTitle = '') {
   byId('reader-notices').hidden = true;
   byId('reader-notices').open = false;
   byId('notice-text').textContent = '';
-  byId('book-status').textContent = readable ? 'Opening the edition…' : 'A readable edition is unavailable here.';
+  editionLookup.hidden = readable || !book.author || book.title.length > 240 || book.author.length > 240;
+  editionLookup.disabled = false;
+  byId('book-status').textContent = readable ? 'Opening the edition…'
+    : editionLookup.hidden ? 'A readable edition is unavailable here.' : 'Catalog listing';
   if (!modal.open) modal.showModal();
   if (book.access === 'scan' && /^ia:[a-z0-9][a-z0-9_.-]{0,149}$/i.test(book.id)) {
     const frame = node('iframe', '', 'scan-reader');
@@ -216,6 +220,27 @@ async function openEdition(book, collectionTitle = '') {
     if (current === reading) byId('book-status').textContent = error.message || 'This edition is temporarily unavailable.';
   }
 }
+
+editionLookup.addEventListener('click', async () => {
+  const book = selected;
+  const current = reading;
+  const status = byId('book-status');
+  editionLookup.disabled = true;
+  status.textContent = 'Looking for a readable edition…';
+  try {
+    const { item } = await api('./api/edition?' + new URLSearchParams({ title: book.title, author: book.author }));
+    if (current !== reading || !modal.open) return;
+    if (item) {
+      await openBook(item);
+      return;
+    }
+    status.textContent = 'No matching readable edition found.';
+  } catch (error) {
+    if (current === reading && modal.open) status.textContent = error.message || 'Edition lookup is temporarily unavailable.';
+  } finally {
+    if (current === reading) editionLookup.disabled = false;
+  }
+});
 
 byId('previous').addEventListener('click', () => showPage(page - 1));
 byId('next').addEventListener('click', () => showPage(page + 1));
