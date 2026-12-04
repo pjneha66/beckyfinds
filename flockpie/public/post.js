@@ -70,7 +70,7 @@ function paint() {
   const captionY = 656 + heading.length * 55;
   ctx.fillStyle = '#ded1c7';
   ctx.font = '31px system-ui,sans-serif';
-  lines(caption.value, 620, Math.floor((989 - captionY) / 40))
+  lines(active.caption, 620, Math.floor((989 - captionY) / 40))
     .forEach((line, index) => ctx.fillText(line, 50, captionY + index * 40));
 
   const total = keys.reduce((sum, key) => sum + (counts?.[key] || 0), 0);
@@ -117,7 +117,7 @@ function paint() {
   ctx.textAlign = 'right';
   ctx.fillStyle = '#f0be73';
   ctx.font = '700 32px Georgia,serif';
-  ctx.fillText('FlockPie', 1030, 1043);
+  ctx.fillText('Movies Flock', 1030, 1043);
   ctx.textAlign = 'left';
 }
 
@@ -126,12 +126,17 @@ function redraw() {
   const current = ++revision;
   paint();
   download.hidden = true;
+  if (active.loadingArtwork) return;
   canvas.toBlob(blob => {
     if (!blob || current !== revision || !dialog.open) return;
+    if (caption.value !== active.caption) {
+      status.textContent = 'Update the preview to use your edits.';
+      return;
+    }
     if (downloadUrl) URL.revokeObjectURL(downloadUrl);
     downloadUrl = URL.createObjectURL(blob);
     const slug = active.item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 75);
-    download.download = 'flockpie' + (slug ? '-' + slug : '') + '.png';
+    download.download = 'movies-flock' + (slug ? '-' + slug : '') + '.png';
     download.href = downloadUrl;
     download.hidden = false;
     status.textContent = image ? '1080 × 1080 PNG' : '1080 × 1080 PNG · Artwork unavailable';
@@ -139,36 +144,59 @@ function redraw() {
 }
 
 async function postImage(item) {
-  for (const kind of ['background', 'poster']) {
+  const kinds = item.background ? ['background', 'poster'] : ['poster'];
+  const attempts = kinds.map(async (kind, index) => {
+    if (index) await new Promise(resolve => setTimeout(resolve, 250));
     const candidate = new Image();
     candidate.src = artworkPath(item, kind);
-    try {
-      await candidate.decode();
-      return candidate;
-    } catch { /* Try the other image size. */ }
+    await candidate.decode();
+    return candidate;
+  });
+  let timeout;
+  try {
+    return await Promise.race([
+      Promise.any(attempts).catch(() => null),
+      new Promise(resolve => { timeout = setTimeout(() => resolve(null), 4500); }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
   }
-  return null;
 }
 
-export async function openPost(item, details) {
-  const current = ++revision;
-  active = null;
+export function openPost(item, details) {
+  const state = {
+    item,
+    caption: (item.description || '').slice(0, 400),
+    loadingArtwork: true,
+  };
+  active = state;
   image = null;
-  canvas.hidden = true;
-  download.hidden = true;
-  caption.disabled = true;
-  update.disabled = true;
-  caption.value = '';
-  status.textContent = 'Preparing the post…';
-  if (!dialog.open) dialog.showModal();
-  const [art, richer] = await Promise.all([postImage(item), details.catch(() => item)]);
-  if (current !== revision || !dialog.open) return;
-  active = { item: richer?.audienceCounts ? richer : { ...richer, audienceCounts: item.audienceCounts } };
-  image = art;
-  caption.value = (richer?.description || item.description || '').slice(0, 400);
+  caption.value = state.caption;
   caption.disabled = update.disabled = false;
   canvas.hidden = false;
+  status.textContent = 'Loading artwork…';
+  if (!dialog.open) dialog.showModal();
   redraw();
+  const current = () => active === state && dialog.open;
+
+  const artwork = postImage(item).then(art => {
+    if (!current()) return;
+    image = art;
+    state.loadingArtwork = false;
+    redraw();
+  });
+
+  if (!item.audienceCounts || !item.description) {
+    details.then(richer => {
+      if (!current() || !richer) return;
+      state.item = { ...richer, audienceCounts: richer.audienceCounts ?? state.item.audienceCounts };
+      if (!state.caption && !caption.value && richer.description) {
+        caption.value = state.caption = richer.description.slice(0, 400);
+      }
+      redraw();
+    }).catch(() => {});
+  }
+  return artwork;
 }
 
 caption.addEventListener('input', () => {
@@ -176,8 +204,13 @@ caption.addEventListener('input', () => {
   download.hidden = true;
   status.textContent = 'Update the preview to use your edits.';
 });
-update.addEventListener('click', redraw);
+update.addEventListener('click', () => {
+  if (!active) return;
+  active.caption = caption.value;
+  redraw();
+});
 dialog.addEventListener('close', () => {
+  active = null;
   revision++;
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
   downloadUrl = undefined;

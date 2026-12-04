@@ -1,5 +1,5 @@
 import { loadArtwork } from './artwork.js';
-import { openPost } from './post.js';
+import { openPost } from './post.js?v=4';
 
 const byId = id => document.getElementById(id);
 const dialog = byId('title-dialog');
@@ -55,8 +55,24 @@ async function api(path, options = {}) {
   return value;
 }
 
+const titleRequests = new Map();
+
+function getTitle(item) {
+  const path = titlePath(item);
+  if (!titleRequests.has(path)) {
+    titleRequests.set(path, api(path).catch(error => {
+      titleRequests.delete(path);
+      throw error;
+    }));
+  }
+  return titleRequests.get(path);
+}
+
 function makePost(item) {
-  openPost(item, api(titlePath(item)).then(response => response.item || item));
+  const details = item.audienceCounts && item.description
+    ? Promise.resolve(item)
+    : getTitle(item).then(response => response.item || item);
+  openPost(item, details);
 }
 function tastePath(item) { return './api/taste/' + encodeURIComponent(item.id); }
 function titlePath(item) { return './api/title/' + item.type + '/' + encodeURIComponent(item.id); }
@@ -179,7 +195,7 @@ async function heroTaste(item) {
   const current = ++heroTasteVersion;
   showPie(byId('hero-pie'), item.audienceCounts, true);
   try {
-    const { item: detail } = await api(titlePath(item));
+    const { item: detail } = await getTitle(item);
     if (current === heroTasteVersion && detail) showPie(byId('hero-pie'), detail.audienceCounts, true);
   } catch { /* Keep the catalog snapshot. */ }
 }
@@ -285,7 +301,7 @@ async function openTitle(item) {
     }
   });
 
-  api(titlePath(item)).then(response => {
+  getTitle(item).then(response => {
     if (!response.item || current !== detailVersion) return;
     fullItem = response.item;
     showMetadata(fullItem);
