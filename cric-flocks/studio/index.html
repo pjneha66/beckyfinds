@@ -45,6 +45,7 @@ if (location.hostname === 'pjneha66.github.io') location.replace("https://world-
     <button type="button" id="disconnect" hidden>Disconnect selected channel</button>
   </div>
   <label id="channel-field" hidden>Broadcast channel <select id="channels"></select></label>
+  <label style="display:flex;align-items:center"><input id="remember-channel" type="checkbox" style="width:auto"> Remember YouTube sign-in on this device</label>
   <p id="selection" class="muted"></p>
   <p id="status" role="status"></p>
 </section>
@@ -97,8 +98,9 @@ if (location.hostname === 'pjneha66.github.io') location.replace("https://world-
   <label>Broadcast title <input id="live-title" maxlength="90" required value="Cric Flocks Live"></label>
   <label>Visibility <select id="live-privacy"><option value="unlisted">Unlisted</option><option value="private">Private</option><option value="public">Public</option></select></label>
   <label>Made for kids <select id="live-audience" required><option value="">Choose an audience</option><option value="no">No</option><option value="yes">Yes</option></select></label>
-  <div class="actions"><button type="button" class="primary" id="go-live">Go Live</button><button type="button" id="end-live" hidden>End broadcast</button></div>
+  <div class="actions"><button type="button" class="primary" id="go-live">Go Live</button><button type="button" id="end-live" disabled>End Stream</button></div>
   <p id="live-status" role="status">Connect a channel and start your camera preview to broadcast.</p>
+  <p id="live-eligibility" hidden><a href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer">Open YouTube Studio to enable live streaming</a></p>
   <a id="live-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a>
   <p><a href="https://world-cricket-scores.plant-currency-6c1.workers.dev/">Open the Cric Flocks scoreboard</a></p>
 </section>

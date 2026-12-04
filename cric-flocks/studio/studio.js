@@ -3,6 +3,7 @@ const channels = new Map();
 const connect = document.querySelector('#connect');
 const disconnect = document.querySelector('#disconnect');
 const picker = document.querySelector('#channels');
+const rememberChannel = document.querySelector('#remember-channel');
 const status = document.querySelector('#status');
 const selection = document.querySelector('#selection');
 const video = document.querySelector('#camera');
@@ -15,6 +16,49 @@ let preview;
 let activeFacing;
 let cameraRequest = 0;
 let expiryTimer;
+const channelSessionKey = 'cric-youtube-channels:' + clientId;
+const broadcastSessionKey = 'cric-youtube-broadcast:' + clientId;
+const rememberKey = channelSessionKey + ':remember';
+
+function sessionValue(key) {
+  try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; }
+}
+
+function saveSession(key, value) {
+  try {
+    if (value == null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key,JSON.stringify(value));
+  } catch {}
+}
+
+function rememberedChannels() {
+  try {
+    rememberChannel.checked = localStorage.getItem(rememberKey) === '1';
+    return rememberChannel.checked ? JSON.parse(localStorage.getItem(channelSessionKey)) : null;
+  } catch { return null; }
+}
+
+function saveChannels(value) {
+  saveSession(channelSessionKey,value);
+  try {
+    if (rememberChannel.checked) localStorage.setItem(rememberKey,'1');
+    else localStorage.removeItem(rememberKey);
+    if (rememberChannel.checked && value) localStorage.setItem(channelSessionKey,JSON.stringify(value));
+    else localStorage.removeItem(channelSessionKey);
+  } catch {}
+}
+
+function restoreChannels() {
+  const remembered = rememberedChannels();
+  const saved = sessionValue(channelSessionKey);
+  for (const channel of [...(remembered?.channels ?? []),...(saved?.channels ?? [])]) {
+    if (channel.id && channel.token && channel.expires > Date.now() && (channels.get(channel.id)?.expires ?? 0) < channel.expires) {
+      channels.set(channel.id,channel);
+    }
+  }
+  refreshPicker(saved?.selected || remembered?.selected || '');
+  if (channels.size) status.textContent = 'YouTube sign-in restored.';
+}
 
 function refreshPicker(preferred = picker.value) {
   const now = Date.now();
@@ -29,6 +73,7 @@ function refreshPicker(preferred = picker.value) {
   const channel = channels.get(picker.value);
   connect.textContent = channels.size ? 'Add another YouTube channel' : 'Sign in to YouTube';
   selection.textContent = channel ? 'Selected channel · ' + channel.title + (channel.handle ? ' · ' + channel.handle : '') : '';
+  saveChannels(channels.size ? {selected:picker.value,channels:[...channels.values()]} : null);
   clearTimeout(expiryTimer);
   if (channels.size) {
     const nextExpiry = Math.min(...[...channels.values()].map(channel => channel.expires));
@@ -60,6 +105,7 @@ function showError(message) {
 }
 
 picker.onchange = () => refreshPicker();
+rememberChannel.onchange = () => refreshPicker();
 disconnect.onclick = () => {
   channels.delete(picker.value);
   refreshPicker();
@@ -84,6 +130,7 @@ connect.onclick = () => {
           const expires = Date.now() + Math.max(1, Number(response.expires_in) || 1) * 1000;
           for (const channel of owned) channels.set(channel.id, {...channel, expires, token:response.access_token});
           refreshPicker(owned[0].id);
+          recoverBroadcast();
           status.textContent = owned.length === 1 ? 'Connected ' + owned[0].title + '.' : 'YouTube channels connected.';
         } catch (error) {showError(error.message);}
         finally {connect.disabled = false;}
@@ -162,6 +209,7 @@ const liveButton = document.querySelector('#go-live');
 const endButton = document.querySelector('#end-live');
 const liveStatus = document.querySelector('#live-status');
 const liveLink = document.querySelector('#live-link');
+const eligibility = document.querySelector('#live-eligibility');
 const liveTitle = document.querySelector('#live-title');
 const livePrivacy = document.querySelector('#live-privacy');
 const audience = document.querySelector('#live-audience');
@@ -478,7 +526,13 @@ async function youtube(token, path, query, method = 'GET', body) {
     signal:AbortSignal.timeout(10000)});
   if (response.status === 204) return {};
   const data = await response.json();
-  if (!response.ok) throw Error(data.error?.message || 'YouTube rejected the request.');
+  if (!response.ok) {
+    const reason = data.error?.errors?.[0]?.reason;
+    const error = Error(data.error?.message || 'YouTube rejected the request.');
+    error.reason = reason;
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -502,6 +556,36 @@ async function loadBroadcastMatches() {
   } catch {}
 }
 
+function battingIndicators(summary, competition, deliveries) {
+  const status = competition.status;
+  if (status?.type?.state !== 'in') return {};
+  const team = competition.competitors.find(item=>String(item.team?.id ?? item.id)===String(status.battingTeamId));
+  const activeInnings = (team?.linescores ?? []).find(inning=>inning.isCurrent && inning.isBatting) ||
+    (team?.linescores ?? []).filter(inning=>inning.isBatting).at(-1) ||
+    competition.competitors.flatMap(item=>item.linescores ?? []).find(inning=>inning.isCurrent && inning.isBatting);
+  const overs = String(activeInnings?.overs ?? '').match(/^(\d+)(?:\.([0-6]))?$/);
+  const balls = overs ? Number(overs[1])*6+Number(overs[2] || 0) : 0;
+  const latest = deliveries[0];
+  const runRate = balls && Number.isFinite(activeInnings?.runs) ? activeInnings.runs*6/balls :
+    latest && (status.period == null || Number(latest.period) === Number(status.period)) ? latest.innings?.runRate : undefined;
+  const eligible = (summary.rosters ?? []).filter(group=>!status.battingTeamId || String(group.team?.id)===String(status.battingTeamId));
+  const roster = eligible.flatMap(group=>group.roster ?? []);
+  function batter(role) {
+    const player = roster.find(entry=>entry.active && entry.activeName?.trim().toLowerCase()===role);
+    const athlete = player?.athlete;
+    if (!athlete) return undefined;
+    const name = athlete.displayName || athlete.shortName || athlete.name;
+    if (!name) return undefined;
+    const inning = [...(player.linescores ?? [])].reverse().find(line=>Number(line.period)===Number(status.period));
+    const stats = (inning?.statistics?.categories ?? []).flatMap(category=>category.stats ?? []);
+    const runs = stats.find(stat=>stat.name==='runs')?.value;
+    const faced = stats.find(stat=>stat.name==='ballsFaced')?.value;
+    return name + (Number.isFinite(runs) && Number.isFinite(faced) ? '  '+runs+' ('+faced+')' : '');
+  }
+  return {runRate:Number.isFinite(runRate) ? runRate.toFixed(2) : undefined,
+    striker:batter('striker'), nonStriker:batter('non-striker')};
+}
+
 async function updateBroadcastMatch(session) {
   if (!session.match) return;
   try {
@@ -519,6 +603,8 @@ async function updateBroadcastMatch(session) {
     const players = activePlayers(summary, competition, balls);
     session.graphics = {
       players,
+      ...battingIndicators(summary,competition,balls),
+      live:competition.status?.type?.state === 'in',
       scores:competition.competitors.map(team=>[team.team?.abbreviation || team.team?.displayName || 'Team',team.score || '—']),
       status:competition.status?.summary || competition.status?.type?.detail || 'Live match updates',
       headlines:balls.slice(0,3).map(item=>item.shortText || item.text),
@@ -603,6 +689,7 @@ function configureCanvas() {
 function seedGraphics(match) {
   if (!match) return null;
   return {
+    live:(match.fullStatus?.type?.state || match.status) === 'in',
     scores:match.competitors.map(team=>[team.abbreviation || team.displayName || team.name,team.score || '—']),
     status:match.fullStatus?.longSummary || match.summary || 'Match updates',
     headlines:[],points:[]
@@ -732,7 +819,7 @@ function paintBroadcast(session) {
   const players = graphics?.players ?? [];
   const theme = broadcastThemes[broadcastTheme.value] || broadcastThemes.blue;
   const videoWidth = width;
-  const videoHeight = graphics && portrait ? (players.length ? 579 : 640) : height;
+  const videoHeight = graphics && portrait ? 579 : height;
   ctx.fillStyle='#090b10';
   ctx.fillRect(0,0,width,height);
   const text = (value,x,y,size,max,fill=theme.text) => {
@@ -761,8 +848,18 @@ function paintBroadcast(session) {
     ctx.fillRect(x, y, 4, 46);
     text(name + '  ' + score, x + 13, y + 32, 26, cardWidth - 24);
   });
+  if (graphics.live) {
+    const rate = 'Run rate ' + (graphics.runRate ?? '—');
+    const striker = 'On strike · ' + (graphics.striker ?? '—');
+    const other = 'Non-striker · ' + (graphics.nonStriker ?? '—');
+    text(rate,315,videoHeight+25,16,160,theme.highlight);
+    if (!players.length) {
+      text(striker,20,687,18,500,theme.highlight);
+      text(other,20,713,18,500);
+    }
+  }
   if (players.length) paintPlayers(ctx,players,theme,videoWidth,videoHeight+85,text);
-  text(graphics.status,20,751,15,videoWidth-40);
+  text(graphics.status,20,746,15,videoWidth-40);
   const sx=16, sy=800, sw=235;
   text('Commentary',sx,sy,20,sw,theme.highlight);
   for (const [index,line] of (graphics.headlines.length ? graphics.headlines : ['Waiting for delivery updates']).entries()) {
@@ -821,31 +918,100 @@ function refreshComposition() {
 function setBroadcastControls(busy) {
   for (const control of liveInputs) control.disabled=busy;
   liveButton.disabled=busy;
-  endButton.hidden=!busy;
+  endButton.disabled=!busy;
+}
+
+async function broadcastState(session, token) {
+  const response = await youtube(token,'liveBroadcasts',{part:'status',id:session.eventId});
+  return response.items?.[0]?.status?.lifeCycleStatus;
+}
+
+async function finishOnYouTube(session) {
+  const token = channels.get(session.channelId)?.token;
+  if (!token) return 'Reconnect the broadcast channel to confirm YouTube ended.';
+  try {
+    const state = await broadcastState(session,token);
+    if (state === 'complete' || state === 'revoked') {
+      saveSession(broadcastSessionKey,null);
+      return 'Broadcast ended on YouTube.';
+    }
+    if (state === 'live' || state === 'testing') {
+      await youtube(token,'liveBroadcasts/transition',{
+        part:'status',id:session.eventId,broadcastStatus:'complete'
+      },'POST');
+      saveSession(broadcastSessionKey,null);
+      return 'Broadcast ended on YouTube.';
+    }
+    if (state === 'ready' || state === 'created') {
+      await youtube(token,'liveBroadcasts',{id:session.eventId},'DELETE');
+      saveSession(broadcastSessionKey,null);
+      return 'Broadcast was stopped before it went live.';
+    }
+    if (!state) saveSession(broadcastSessionKey,null);
+  } catch {}
+  return 'Video stopped. YouTube is configured to end the broadcast automatically.';
+}
+
+async function recoverBroadcast() {
+  const session = sessionValue(broadcastSessionKey);
+  if (!session?.eventId || broadcast) return;
+  liveLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(session.eventId);
+  liveLink.hidden = false;
+  const token = channels.get(session.channelId)?.token;
+  if (!token) {
+    liveStatus.textContent = 'Reconnect the previous YouTube channel to check or end its broadcast.';
+    return;
+  }
+  try {
+    const state = await broadcastState(session,token);
+    if (!state || state === 'complete' || state === 'revoked') {
+      saveSession(broadcastSessionKey,null);
+      liveStatus.textContent = 'The previous YouTube broadcast has ended.';
+      return;
+    }
+  } catch {}
+  if (broadcast) return;
+  endButton.disabled=false;
+  liveButton.disabled=true;
+  liveStatus.textContent = 'A previous broadcast may still be open on YouTube. Tap End Stream.';
 }
 
 async function endBroadcast(reason) {
   const session = broadcast;
-  if (!session || session.stopping) return;
+  if (!session) {
+    const saved = sessionValue(broadcastSessionKey);
+    if (!saved) return;
+    endButton.disabled=true;
+    liveStatus.textContent = await finishOnYouTube(saved);
+    liveButton.disabled=Boolean(sessionValue(broadcastSessionKey));
+    endButton.disabled=!liveButton.disabled;
+    return;
+  }
+  if (session.stopping) return;
   session.stopping=true;
   endButton.disabled=true;
   clearInterval(session.drawTimer);
   clearInterval(session.matchTimer);
+  clearInterval(session.statusTimer);
   if (session.recorder && session.recorder.state !== 'inactive') session.recorder.stop();
   await Promise.race([session.closed ?? Promise.resolve(),new Promise(resolve=>setTimeout(resolve,3500))]);
   if (session.id) await relayCall('/stop',{method:'POST'},session.id).catch(()=>{});
   for (const track of session.canvasStream?.getTracks() ?? []) track.stop();
+  const result = session.ingestStarted ? await finishOnYouTube(session) : '';
   if (broadcast === session) {
     broadcast=undefined;
     refreshComposition();
     setBroadcastControls(false);
     startCamera.disabled=!!preview;
-    endButton.disabled=false;
-    liveStatus.textContent=reason || 'Encoder stopped. YouTube will end the broadcast after the feed stops.';
+    const hasPending = Boolean(sessionValue(broadcastSessionKey));
+    liveButton.disabled=hasPending;
+    endButton.disabled=!hasPending;
+    liveStatus.textContent=[reason,result].filter(Boolean).join(' ') || 'Broadcast stopped.';
   }
 }
 
 liveButton.onclick = async () => {
+  eligibility.hidden=true;
   const channel = channels.get(picker.value);
   if (!channel?.token || channel.expires <= Date.now()) {liveStatus.textContent='Connect and select a YouTube channel first.';return;}
   if (!preview) {liveStatus.textContent='Start the camera and microphone preview first.';return;}
@@ -883,6 +1049,8 @@ liveButton.onclick = async () => {
       contentDetails:{enableAutoStart:true,enableAutoStop:true}
     });
     eventId=event.id;
+    session.eventId=eventId;
+    session.channelId=channel.id;
     const source=await youtube(token,'liveStreams',{part:'snippet,cdn,contentDetails'},'POST',{
       snippet:{title:'Cric Flocks · '+liveTitle.value.trim().slice(0,70)},
       cdn:{ingestionType:'rtmp',resolution:'720p',frameRate:'30fps'},
@@ -913,12 +1081,21 @@ liveButton.onclick = async () => {
       if (session.queued > 6*1024*1024) {endBroadcast('The encoder could not keep up. Broadcast stopped.');return;}
       session.sending=session.sending.then(async()=>{
         const state=await relayCall('/media',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:event.data},session.id);
-        if (state.encoding && !session.stopping) liveStatus.textContent='Video is being sent to YouTube as '+channel.title+'. YouTube starts the broadcast once it receives the feed.';
+        if (state.encoding && !session.stopping && !session.live) liveStatus.textContent='Video is being sent to YouTube as '+channel.title+'. Waiting for YouTube to confirm the broadcast is live…';
       }).catch(()=>{endBroadcast('Encoder connection dropped. Broadcast stopped.');}).finally(()=>{session.queued-=event.data.size;});
     };
     recorder.onerror=()=>endBroadcast('The browser encoder stopped.');
     recorder.start(750);
     session.ingestStarted=true;
+    saveSession(broadcastSessionKey,{eventId,channelId:channel.id});
+    session.statusTimer=setInterval(async()=>{
+      try {
+        if (await broadcastState(session,token) === 'live' && broadcast === session && !session.stopping) {
+          session.live=true;
+          liveStatus.textContent='Live on YouTube · '+channel.title;
+        }
+      } catch {}
+    },10000);
     endButton.disabled=false;
     liveLink.href='https://www.youtube.com/watch?v='+encodeURIComponent(eventId);
     liveLink.hidden=false;
@@ -930,7 +1107,12 @@ liveButton.onclick = async () => {
       if (streamId) cleanup.push(youtube(channel.token,'liveStreams',{id:streamId},'DELETE'));
       await Promise.allSettled(cleanup);
     }
-    await endBroadcast(error.message);
+    const unavailable = ['liveStreamingNotEnabled','livePermissionBlocked'].includes(error.reason)
+      || /not enabled for live streaming/i.test(error.message);
+    if (unavailable) eligibility.hidden=false;
+    if (error.status === 401) {channels.delete(channel.id); refreshPicker();}
+    await endBroadcast(unavailable ? 'YouTube has not enabled live streaming for '+channel.title+'. Verify the channel and enable live in YouTube Studio.' :
+      error.status === 401 ? 'This YouTube session expired. Sign in again.' : error.message);
   }
 };
 endButton.onclick = () => endBroadcast();
@@ -1030,5 +1212,7 @@ headshotRemove.onclick = () => {
   headshotStatus.textContent = 'Photo removed.';
   paintBroadcast(broadcast || previewScene);
 };
+restoreChannels();
+recoverBroadcast();
 refreshComposition();
 loadBroadcastMatches();
