@@ -1,0 +1,226 @@
+const byId = id => document.getElementById(id);
+const dialog = byId('reader');
+const stage = byId('reader-pages');
+const status = byId('reader-status');
+let session;
+let observer;
+let visibility;
+const cache = new Map();
+
+function saved(key, fallback) {
+  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+}
+
+function remember(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
+}
+
+let mode = saved('manga-flocks-mode', 'paged') === 'scroll' ? 'scroll' : 'paged';
+let quality = saved('manga-flocks-quality', 'saver') === 'regular' ? 'regular' : 'saver';
+
+async function mangaImage(url, signal) {
+  const start = performance.now();
+  let response;
+  let blob;
+  let networkFailure = false;
+  try {
+    response = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!response.ok) throw new Error('Page unavailable');
+    blob = await response.blob();
+    if (!blob.type.startsWith('image/')) throw new Error('Invalid page image');
+    return URL.createObjectURL(blob);
+  } catch (error) {
+    networkFailure = true;
+    throw error;
+  } finally {
+    if (!signal.aborted && !/(?:^|\.)mangadex\.org$/i.test(new URL(url).hostname)) {
+      fetch('https://api.mangadex.network/report', {
+        method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url, success: !networkFailure, cached: /^hit/i.test(response?.headers.get('X-Cache') || ''),
+          bytes: blob?.size || 0, duration: Math.round(performance.now() - start),
+        }),
+      }).catch(() => {});
+    }
+  }
+}
+
+function getImage(url, signal) {
+  if (!cache.has(url)) cache.set(url, mangaImage(url, signal).catch(error => {
+    cache.delete(url);
+    throw error;
+  }));
+  return cache.get(url);
+}
+
+function disconnect() {
+  observer?.disconnect();
+  visibility?.disconnect();
+}
+
+function cleanup() {
+  disconnect();
+  session?.controller.abort();
+  for (const pending of cache.values()) pending.then(url => URL.revokeObjectURL(url)).catch(() => {});
+  cache.clear();
+  session = null;
+  stage.replaceChildren();
+}
+
+async function loadSheet(sheet, index, current) {
+  if (sheet.dataset.loading) return;
+  sheet.dataset.loading = 'yes';
+  let url;
+  try {
+    const pages = current.pages[quality].length ? current.pages[quality] : current.pages.regular;
+    url = await getImage(pages[index], current.controller.signal);
+    if (session !== current || !sheet.isConnected) return;
+    const image = document.createElement('img');
+    image.alt = 'Page ' + (index + 1);
+    image.src = url;
+    sheet.replaceChildren(image);
+  } catch {
+    if (session !== current || !sheet.isConnected) return;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Retry page ' + (index + 1);
+    retry.addEventListener('click', async () => {
+      retry.disabled = true;
+      try {
+        const response = await fetch('./api/pages/' + current.chapter.id, { signal: current.controller.signal });
+        if (!response.ok) throw new Error();
+        const changed = await response.json();
+        if (session !== current) return;
+        current.pages = changed;
+        delete sheet.dataset.loading;
+        loadSheet(sheet, index, current);
+      } catch {
+        retry.disabled = false;
+      }
+    });
+    sheet.replaceChildren(retry);
+  }
+}
+
+function showPosition(index) {
+  if (!session || session.index === index) return;
+  session.index = index;
+  byId('reader-page').value = String(index);
+  byId('prev-page').disabled = index === 0;
+  byId('next-page').disabled = index >= session.pages.regular.length - 1;
+  session.update(index);
+}
+
+function render(anchor, store = true) {
+  const current = session;
+  if (!current?.pages) return;
+  disconnect();
+  const total = current.pages.regular.length;
+  const index = Math.min(total - 1, Math.max(0, anchor));
+  stage.className = mode;
+  byId('reader-mode').textContent = mode === 'paged' ? 'Pages' : 'Scroll';
+  byId('reader-mode').setAttribute('aria-pressed', String(mode === 'scroll'));
+  const jump = byId('reader-page');
+  const options = Array.from({ length: total }, (_, i) => new Option(String(i + 1) + ' / ' + total, String(i)));
+  jump.replaceChildren(...options);
+  jump.value = String(index);
+  if (store) { current.index = -1; showPosition(index); }
+  else current.index = index;
+
+  function sheet(i) {
+    const figure = document.createElement('figure');
+    figure.className = 'reader-sheet';
+    figure.dataset.index = String(i);
+    const label = document.createElement('p');
+    label.textContent = 'Loading page ' + (i + 1) + '…';
+    figure.append(label);
+    return figure;
+  }
+
+  if (mode === 'paged') {
+    const element = sheet(index);
+    stage.replaceChildren(element);
+    stage.scrollTop = 0;
+    loadSheet(element, index, current);
+    return;
+  }
+
+  const sheets = Array.from({ length: total }, (_, i) => sheet(i));
+  stage.replaceChildren(...sheets);
+  stage.scrollTop = sheets[index].offsetTop - sheets[0].offsetTop;
+  const pageObserver = new IntersectionObserver(entries => {
+    if (session !== current) return;
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      pageObserver.unobserve(entry.target);
+      loadSheet(entry.target, Number(entry.target.dataset.index), current);
+    }
+  }, { root: stage, rootMargin: '360px 0px' });
+  observer = pageObserver;
+  visibility = new IntersectionObserver(entries => {
+    const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+    if (visible.length && session === current) showPosition(Number(visible[0].target.dataset.index));
+  }, { root: stage, threshold: .45 });
+  for (const element of sheets) {
+    observer.observe(element);
+    visibility.observe(element);
+  }
+}
+
+function move(index) {
+  if (!session?.pages || index < 0 || index >= session.pages.regular.length) return;
+  if (mode === 'paged') render(index);
+  else {
+    const sheet = stage.children[index];
+    if (sheet) stage.scrollTop = sheet.offsetTop - stage.children[0].offsetTop;
+    showPosition(index);
+  }
+}
+
+export async function openReader(item, chapter, start, update) {
+  cleanup();
+  const current = { chapter, controller: new AbortController(), index: start, update };
+  session = current;
+  status.textContent = 'Loading chapter…';
+  byId('reader-title').textContent = item.title + ' · ' + chapter.title;
+  byId('reader-credit').textContent = 'MangaDex' + (chapter.groups?.length ? ' · ' + chapter.groups.map(group => group.name).join(', ') : '');
+  byId('reader-quality').value = quality;
+  for (const id of ['reader-mode', 'reader-page', 'prev-page', 'next-page', 'reader-quality']) byId(id).disabled = true;
+  if (!dialog.open) dialog.showModal();
+  try {
+    const response = await fetch('./api/pages/' + chapter.id, { signal: current.controller.signal });
+    const pages = await response.json();
+    if (!response.ok || !pages.regular?.length) throw new Error(pages.error || 'Chapter pages are unavailable.');
+    if (session !== current) return;
+    current.pages = pages;
+    byId('reader-credit').textContent = 'MangaDex' + (pages.groups?.length ? ' · ' + pages.groups.map(group => group.name).join(', ') : '');
+    for (const id of ['reader-mode', 'reader-page', 'reader-quality']) byId(id).disabled = false;
+    status.textContent = '';
+    render(start);
+  } catch (error) {
+    if (session === current) status.textContent = error.message;
+  }
+}
+
+byId('reader-mode').addEventListener('click', () => {
+  if (!session?.pages) return;
+  mode = mode === 'paged' ? 'scroll' : 'paged';
+  remember('manga-flocks-mode', mode);
+  render(session.index);
+});
+byId('reader-quality').addEventListener('change', event => {
+  quality = event.currentTarget.value;
+  remember('manga-flocks-quality', quality);
+  if (session?.pages) render(session.index);
+});
+byId('prev-page').addEventListener('click', () => move((session?.index ?? 0) - 1));
+byId('next-page').addEventListener('click', () => move((session?.index ?? 0) + 1));
+byId('reader-page').addEventListener('change', event => move(Number(event.currentTarget.value)));
+dialog.addEventListener('keydown', event => {
+  if (event.target.tagName === 'SELECT' || mode !== 'paged' || !session?.pages) return;
+  if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    event.preventDefault();
+    move(session.index + (event.key === 'ArrowLeft' ? -1 : 1));
+  }
+});
+dialog.addEventListener('close', cleanup);

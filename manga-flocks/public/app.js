@@ -1,0 +1,237 @@
+import { openReader } from './reader.js';
+
+const byId = id => document.getElementById(id);
+const titleDialog = byId('title-dialog');
+const source = byId('source');
+const language = byId('browse-language');
+let query = '';
+let feed = 'popular';
+let offset = 0;
+let requestId = 0;
+let detailId = 0;
+let snapshot;
+let saved = stored('manga-flocks-saved', []);
+let progress = stored('manga-flocks-progress', []);
+
+function stored(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function store(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+function button(label, action, className) {
+  const control = node('button', label, className);
+  control.type = 'button';
+  control.addEventListener('click', action);
+  return control;
+}
+async function api(path, query) {
+  const response = await fetch(path + (query ? '?' + new URLSearchParams(query) : ''));
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Source unavailable.');
+  return data;
+}
+function cover(item) {
+  const frame = node('span', item.title, 'cover');
+  if (item.cover) {
+    const image = node('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.referrerPolicy = 'no-referrer';
+    image.src = item.cover;
+    image.addEventListener('error', () => image.remove(), { once: true });
+    frame.append(image);
+  }
+  return frame;
+}
+function tile(item, resume) {
+  const card = button('', () => resume ? readChapter(item, resume.chapter, resume.page) : openTitle(item), 'card');
+  card.append(cover(item), node('span', item.title, 'card-title'),
+    node('span', resume ? resume.chapter.title + ' · Page ' + (resume.page + 1) : item.source, 'card-source'));
+  return card;
+}
+function shelves() {
+  byId('saved-grid').replaceChildren(...saved.map(item => tile(item)));
+  byId('empty-saved').hidden = !!saved.length;
+  byId('resume').hidden = !progress.length;
+  byId('resume-grid').replaceChildren(...progress.map(entry => tile(entry.item, entry)));
+}
+function readChapter(item, chapter, at) {
+  const prior = progress.find(entry => entry.chapter.id === chapter.id);
+  openReader(item, chapter, at ?? prior?.page ?? 0, page => {
+    progress = [{ item, chapter, page }, ...progress.filter(entry => entry.item.id !== item.id)].slice(0, 12);
+    store('manga-flocks-progress', progress);
+    shelves();
+  });
+}
+function paintCatalog(items, append) {
+  const grid = byId('catalog-grid');
+  if (!append) grid.replaceChildren();
+  grid.append(...items.map(item => tile(item)));
+}
+
+async function loadCatalog(append = false) {
+  const current = ++requestId;
+  const activeSource = source.value;
+  const start = append ? offset : 0;
+  const message = byId('catalog-status');
+  const more = byId('catalog-more');
+  const snapshotAvailable = !append && !query && activeSource === 'dex' && language.value === 'en' && snapshot?.[feed];
+  byId('browse-language-label').hidden = activeSource !== 'dex';
+  byId('catalog-heading').textContent = query ? 'Search results' : 'Discover';
+  more.hidden = true;
+  if (snapshotAvailable) paintCatalog(snapshot[feed].items, false);
+  else if (!append) paintCatalog([], false);
+  message.textContent = snapshotAvailable ? '' : 'Loading titles…';
+  if (activeSource === 'webtoon' && !query) {
+    message.textContent = 'Search for a WEBTOON title to see official listings.';
+    return;
+  }
+  try {
+    const result = await api('./api/catalog', { source: activeSource, q: query, feed, lang: language.value, offset: start });
+    if (current !== requestId) return;
+    paintCatalog(result.items, append);
+    offset = start + 24;
+    more.hidden = !result.more;
+    message.textContent = result.items.length ? '' : 'No titles found.';
+  } catch (error) {
+    if (current !== requestId) return;
+    message.textContent = snapshotAvailable ? 'Showing the saved catalog while MangaDex is unavailable.' : error.message;
+    more.hidden = !append;
+  }
+}
+
+async function openTitle(item) {
+  const current = ++detailId;
+  const target = byId('title-detail');
+  byId('title-name').textContent = item.title;
+  target.replaceChildren();
+  const head = node('div', '', 'detail-head');
+  const info = node('div');
+  const meta = node('p', item.source, 'detail-meta');
+  const copy = node('p', item.description, 'detail-copy');
+  const actions = node('div', '', 'detail-actions');
+  const saveButton = button('', () => {
+    if (saved.some(entry => entry.id === item.id)) saved = saved.filter(entry => entry.id !== item.id);
+    else saved = [item, ...saved];
+    store('manga-flocks-saved', saved);
+    syncSaved();
+    shelves();
+  });
+  function syncSaved() {
+    const onShelf = saved.some(entry => entry.id === item.id);
+    saveButton.textContent = onShelf ? 'Remove from shelf' : 'Save to shelf';
+    saveButton.setAttribute('aria-pressed', String(onShelf));
+  }
+  syncSaved();
+  actions.append(saveButton);
+  info.append(meta, copy, actions);
+  head.append(cover(item), info);
+  target.append(head);
+  if (!titleDialog.open) titleDialog.showModal();
+
+  function officialLink(url) {
+    if (!url) return;
+    const link = node('a', item.source === 'WEBTOON' ? 'Read on WEBTOON' : 'Official edition');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    actions.append(link);
+  }
+  if (item.source === 'WEBTOON') {
+    copy.textContent = item.latestChapter ? 'Latest episode on the catalog: ' + item.latestChapter : 'Official WEBTOON listing.';
+    officialLink(item.officialUrl);
+    return;
+  }
+  if (item.source === 'WeebCentral') {
+    copy.textContent = 'Catalog listing. Check MangaDex for chapters available in the reader.';
+    actions.append(button('Search MangaDex', () => {
+      source.value = 'dex';
+      query = byId('query').value = item.title;
+      titleDialog.close();
+      loadCatalog();
+    }));
+    return;
+  }
+
+  const tools = node('div', '', 'chapter-tools');
+  const choices = byId('browse-language').cloneNode(true);
+  choices.removeAttribute('id');
+  choices.setAttribute('aria-label', 'Chapter language');
+  choices.value = language.value;
+  tools.append(node('h3', 'Chapters'), choices);
+  const state = node('p', 'Loading chapters…', 'chapter-status');
+  state.setAttribute('role', 'status');
+  const list = node('ul', '', 'chapter-list');
+  let nextOffset = 0;
+  let chapterRequest = 0;
+  const loadMore = button('Load more chapters', () => loadChapters(true));
+  loadMore.hidden = true;
+  target.append(tools, state, list, loadMore);
+  choices.addEventListener('change', () => loadChapters());
+
+  async function loadChapters(append = false) {
+    const request = ++chapterRequest;
+    loadMore.hidden = true;
+    if (!append) list.replaceChildren();
+    state.textContent = 'Loading chapters…';
+    try {
+      const result = await api('./api/chapters/' + item.id, { lang: choices.value, offset: append ? nextOffset : 0 });
+      if (current !== detailId || request !== chapterRequest) return;
+      for (const chapter of result.items) {
+        const row = node('li');
+        row.append(button([chapter.title, chapter.language.toUpperCase(), ...chapter.groups.map(group => group.name)].join(' · '),
+          () => readChapter(item, chapter)));
+        list.append(row);
+      }
+      nextOffset = result.next;
+      loadMore.hidden = nextOffset === null;
+      state.textContent = list.children.length ? '' : 'No chapters in this language.';
+    } catch (error) {
+      if (current === detailId && request === chapterRequest) {
+        state.textContent = error.message;
+        loadMore.hidden = !append;
+      }
+    }
+  }
+  loadChapters();
+  api('./api/title/' + item.id).then(result => {
+    if (current !== detailId) return;
+    item = { ...item, ...result.item };
+    meta.textContent = [item.author, item.year, item.status, item.source].filter(Boolean).join(' · ');
+    copy.textContent = [item.tags?.join(' · '), item.description].filter(Boolean).join('\n\n');
+    officialLink(item.officialUrl);
+  }).catch(() => {});
+}
+
+titleDialog.addEventListener('close', () => detailId++);
+byId('search-form').addEventListener('submit', event => {
+  event.preventDefault();
+  query = byId('query').value.trim();
+  loadCatalog();
+  byId('catalog').scrollIntoView();
+});
+for (const value of ['popular', 'latest']) {
+  byId(value).addEventListener('click', () => {
+    feed = value;
+    query = byId('query').value = '';
+    for (const tab of ['popular', 'latest']) byId(tab).setAttribute('aria-pressed', String(tab === value));
+    loadCatalog();
+  });
+}
+source.addEventListener('change', () => loadCatalog());
+language.addEventListener('change', () => loadCatalog());
+byId('catalog-more').addEventListener('click', () => loadCatalog(true));
+shelves();
+try {
+  snapshot = await api('./spotlight.json');
+  const featured = snapshot.popular.items.find(item => item.title.startsWith('Kage no Jitsuryokusha')) || snapshot.popular.items[0];
+  if (featured) byId('spotlight').append(tile(featured));
+} catch {}
+if (!requestId) loadCatalog();

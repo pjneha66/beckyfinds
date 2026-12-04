@@ -1,0 +1,194 @@
+const dex = 'https://api.mangadex.org';
+const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const ratings = ['safe', 'suggestive'];
+const languages = new Set(['en', 'es', 'es-la', 'fr', 'pt-br', 'ja', 'id', 'all']);
+const pageSize = 24;
+
+function reply(data, maxAge = 0, status = 200) {
+  return Response.json(data, { status, headers: {
+    'Cache-Control': maxAge ? 'public, max-age=' + maxAge : 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  } });
+}
+
+async function upstream(url, options = {}, seconds = 9) {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(seconds * 1000),
+    headers: { Accept: 'application/json, text/html', 'User-Agent': 'Manga Flocks (https://github.com/pjneha66/beckyfinds)' },
+    ...options,
+  });
+  if (!response.ok) throw new Error('Upstream ' + response.status);
+  return response;
+}
+
+async function getDex(path, params) {
+  const response = await upstream(dex + path + (params ? '?' + params : ''), {
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': path.startsWith('/at-home/') ? 0 : 120, '400-599': 0 } },
+  });
+  return response.json();
+}
+
+function localized(values) {
+  return values?.en || values?.['ja-ro'] || Object.values(values || {}).find(Boolean) || '';
+}
+
+function dexTitle(item) {
+  const data = item.attributes;
+  const title = localized(data.title);
+  const cover = item.relationships?.find(relation => relation.type === 'cover_art')?.attributes?.fileName;
+  if (!title || !UUID.test(item.id) || !ratings.includes(data.contentRating)) return null;
+  const official = data.links?.engtl;
+  let officialUrl = '';
+  try {
+    if (new URL(official).protocol === 'https:') officialUrl = official;
+  } catch {}
+  return {
+    id: item.id, title, source: 'MangaDex',
+    cover: cover ? 'https://uploads.mangadex.org/covers/' + item.id + '/' + encodeURIComponent(cover) + '.256.jpg' : '',
+    author: item.relationships?.find(relation => relation.type === 'author')?.attributes?.name || '',
+    description: localized(data.description),
+    tags: (data.tags || []).map(tag => localized(tag.attributes.name)).filter(Boolean).slice(0, 12),
+    year: data.year, status: data.status, officialUrl,
+  };
+}
+
+export async function dexCatalog(query, feed, language, offset = 0) {
+  const params = new URLSearchParams({ limit: String(pageSize), offset: String(offset), hasAvailableChapters: 'true', 'includes[]': 'cover_art' });
+  for (const rating of ratings) params.append('contentRating[]', rating);
+  if (language !== 'all') params.set('availableTranslatedLanguage[]', language);
+  if (query) params.set('title', query);
+  else params.set(feed === 'latest' ? 'order[latestUploadedChapter]' : 'order[followedCount]', 'desc');
+  const { data = [], total = 0 } = await getDex('/manga', params);
+  return { items: data.map(dexTitle).filter(Boolean), more: offset + data.length < Math.min(total, 10000) };
+}
+
+function decode(value) {
+  const codes = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' };
+  return value.replace(/&(amp|quot|apos|lt|gt|#\d+);/gi, (match, key) => {
+    if (key[0] !== '#') return codes[key.toLowerCase()];
+    const code = Number(key.slice(1));
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+  });
+}
+
+export function weebTitles(html) {
+  return [...html.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/gi)].slice(0, 32).flatMap(([, article]) => {
+    const id = article.match(/href="[^"]*\/series\/([a-z0-9]{26})(?:\/|")/i)?.[1];
+    const title = article.match(/class="[^"]*(?:line-clamp-1|link-hover)[^"]*"[^>]*>([^<]+)<\/a>/i)?.[1]?.trim()
+      || article.match(/alt="([^"]+?)\s+cover"/i)?.[1];
+    if (!id || !title) return [];
+    return [{ id, title: decode(title).replace(/^Official\s+/i, ''), source: 'WeebCentral',
+      cover: 'https://temp.compsci88.com/cover/small/' + id + '.webp',
+      tags: [article.match(/data-tip="(Manga|Manhwa|Manhua|OEL)"/i)?.[1] || 'Manga'] }];
+  });
+}
+
+async function weebCatalog(query, feed, offset) {
+  const params = new URLSearchParams({
+    text: query, display_mode: 'Full Display', sort: query ? 'Best Match' : feed === 'latest' ? 'Latest Update' : 'Popularity',
+    order: 'Descending', official: 'Any', adult: 'False', offset: String(offset * 32 / pageSize),
+  });
+  const response = await upstream('https://weebcentral.com/search/data?' + params);
+  const items = weebTitles(await response.text());
+  return { items, more: items.length === 32 };
+}
+
+async function webtoonCatalog(query) {
+  if (!query) return { items: [], more: false };
+  const response = await upstream('https://comick-source-api.notaspider.dev/api/search', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, source: 'webtoon' }),
+  }, 10);
+  const payload = (await response.text()).split('\n').flatMap(line => {
+    try { return JSON.parse(line).results ?? []; } catch { return []; }
+  });
+  const seen = new Set();
+  const items = payload.flatMap(item => {
+    if (!/^\d{1,10}$/.test(String(item.id)) || typeof item.title !== 'string' || seen.has(String(item.id))) return [];
+    try {
+      const official = new URL(item.url);
+      if (official.protocol !== 'https:' || !['webtoons.com', 'www.webtoons.com'].includes(official.hostname)) return [];
+      seen.add(String(item.id));
+      return [{ id: String(item.id), title: item.title, source: 'WEBTOON', officialUrl: official.href,
+        cover: typeof item.coverImage === 'string' && item.coverImage.startsWith('https://webtoon-phinf.pstatic.net/') ? item.coverImage : '',
+        tags: ['Webtoon'], latestChapter: Number(item.latestChapter) || null }];
+    } catch { return []; }
+  });
+  return { items, more: false };
+}
+
+function chapterLabel(attributes) {
+  const name = attributes.chapter ? 'Chapter ' + attributes.chapter : 'One-shot';
+  return attributes.title ? name + ' · ' + attributes.title : name;
+}
+
+function chapterInfo(item) {
+  return {
+    id: item.id, title: chapterLabel(item.attributes), language: item.attributes.translatedLanguage,
+    groups: (item.relationships || []).filter(relation => relation.type === 'scanlation_group')
+      .map(relation => ({ id: relation.id, name: relation.attributes?.name || 'Scanlation group' })),
+  };
+}
+
+async function chapterPages(id, blockedGroups) {
+  const chapter = await getDex('/chapter/' + id, new URLSearchParams([['includes[]', 'scanlation_group'], ['includes[]', 'manga']]));
+  const data = chapter.data;
+  const manga = data.relationships?.find(relation => relation.type === 'manga');
+  const info = chapterInfo(data);
+  if (!manga?.attributes || !ratings.includes(manga.attributes.contentRating) || data.attributes.externalUrl ||
+      info.groups.some(group => blockedGroups.has(group.id))) return null;
+
+  const pages = await getDex('/at-home/server/' + id, new URLSearchParams({ forcePort443: 'true' }));
+  const origin = new URL(pages.baseUrl);
+  if (origin.protocol !== 'https:' || origin.username || origin.password || !/^[a-f0-9]{32}$/i.test(pages.chapter.hash)) return null;
+  const toUrls = (names, mode) => (names ?? []).map(name =>
+    origin.href.replace(/\/$/, '') + '/' + mode + '/' + pages.chapter.hash + '/' + encodeURIComponent(name));
+  return { ...info, regular: toUrls(pages.chapter.data, 'data'), saver: toUrls(pages.chapter.dataSaver, 'data-saver') };
+}
+
+export default {
+  async fetch(request, env) {
+    const blockedGroups = new Set((env?.MANGADEX_BLOCKED_GROUPS || '').split(',').map(id => id.trim()).filter(id => UUID.test(id)));
+    const url = new URL(request.url);
+    if (request.method !== 'GET') return reply({ error: 'Method not allowed.' }, 0, 405);
+    try {
+      const language = languages.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
+      const offset = Math.max(0, Math.min(9984, Math.floor(Number(url.searchParams.get('offset')) || 0)));
+      if (url.pathname === '/api/catalog') {
+        const query = url.searchParams.get('q')?.trim() || '';
+        if (query.length > 100) return reply({ error: 'Use up to 100 characters.' }, 0, 400);
+        const source = url.searchParams.get('source');
+        const feed = url.searchParams.get('feed') === 'latest' ? 'latest' : 'popular';
+        if (source === 'weeb') return reply(await weebCatalog(query, feed, offset), 180);
+        if (source === 'webtoon') return reply(await webtoonCatalog(query), 180);
+        return reply(await dexCatalog(query, feed, language, offset), 180);
+      }
+      const title = url.pathname.match(/^\/api\/title\/([a-f0-9-]+)$/i)?.[1];
+      if (UUID.test(title)) {
+        const { data } = await getDex('/manga/' + title, new URLSearchParams([['includes[]', 'cover_art'], ['includes[]', 'author']]));
+        const item = dexTitle(data);
+        return item ? reply({ item }, 300) : reply({ error: 'Title unavailable.' }, 0, 404);
+      }
+      const feed = url.pathname.match(/^\/api\/chapters\/([a-f0-9-]+)$/i)?.[1];
+      if (UUID.test(feed)) {
+        const params = new URLSearchParams({ limit: '48', offset: String(offset), includeExternalUrl: '0', 'order[chapter]': 'asc' });
+        if (language !== 'all') params.set('translatedLanguage[]', language);
+        for (const rating of ratings) params.append('contentRating[]', rating);
+        params.append('includes[]', 'scanlation_group');
+        const { data = [], total = 0 } = await getDex('/manga/' + feed + '/feed', params);
+        return reply({ items: data.filter(item => item.attributes.pages && !item.attributes.externalUrl)
+          .map(chapterInfo).filter(chapter => !chapter.groups.some(group => blockedGroups.has(group.id))),
+          next: offset + data.length < Math.min(total, 10000) ? offset + data.length : null }, 180);
+      }
+      const chapterId = url.pathname.match(/^\/api\/pages\/([a-f0-9-]+)$/i)?.[1];
+      if (UUID.test(chapterId)) {
+        const chapter = await chapterPages(chapterId, blockedGroups);
+        return chapter?.regular.length ? reply(chapter) : reply({ error: 'Pages are unavailable.' }, 0, 404);
+      }
+      return reply({ error: 'Not found.' }, 0, 404);
+    } catch (error) {
+      console.warn('Manga source unavailable:', error.message);
+      return reply({ error: 'The source did not respond. Please try again.' }, 0, 502);
+    }
+  },
+};
