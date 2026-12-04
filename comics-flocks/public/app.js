@@ -90,6 +90,14 @@ function read(item, chapter, initialPage) {
   });
 }
 
+function browseGoldenAge() {
+  source.value = 'archive';
+  query = queryInput.value = '';
+  if (titleDialog.open) titleDialog.close();
+  load();
+  byId('catalog').scrollIntoView();
+}
+
 async function load(append = false) {
   const request = ++catalogRequest;
   const status = byId('catalog-status');
@@ -114,6 +122,9 @@ async function load(append = false) {
     page = requestedPage;
     more.hidden = !result.more;
     status.textContent = result.notice || (result.items.length ? '' : 'No titles found.');
+    if (activeSource === 'batcave' && result.notice) {
+      status.append(document.createTextNode(' '), button('Browse Golden Age Comics', browseGoldenAge));
+    }
   } catch (error) {
     if (request !== catalogRequest) return;
     status.replaceChildren(document.createTextNode(error.message + ' '), button('Retry', () => load(append)));
@@ -147,6 +158,7 @@ async function showTitle(item) {
     original.target = '_blank';
     actions.append(original);
   }
+  if (item.source === 'batcave') actions.append(button('Browse Golden Age Comics', browseGoldenAge));
   const info = el('div');
   info.append(el('p', item.provider, 'detail-meta'), summary, actions);
   const head = el('div', '', 'detail-head');
@@ -155,7 +167,7 @@ async function showTitle(item) {
   const order = el('select');
   order.setAttribute('aria-label', 'Chapter order');
   order.append(new Option('Newest first', 'desc'), new Option('Oldest first', 'asc'));
-  controls.append(el('h3', 'Chapters'), order);
+  if (item.source !== 'archive') controls.append(el('h3', 'Chapters'), order);
   controls.hidden = item.source === 'getcomics' || item.source === 'batcave';
   const state = el('p', 'Loading chapters…', 'chapter-status');
   state.setAttribute('role', 'status');
