@@ -114,6 +114,10 @@ async function loadCatalog(append = false) {
   }
 }
 
+function synopsis(description = '') {
+  return description.split(/^\s*(?:---+\s*\n\s*)?(?:\*\*|#{1,6}\s*)?Links\s*:/im)[0].trim();
+}
+
 async function openTitle(item) {
   const current = ++detailId;
   const target = byId('title-detail');
@@ -122,7 +126,7 @@ async function openTitle(item) {
   const head = node('div', '', 'detail-head');
   const info = node('div');
   const meta = node('p', item.source, 'detail-meta');
-  const copy = node('p', item.description, 'detail-copy');
+  const copy = node('p', synopsis(item.description), 'detail-copy');
   const actions = node('div', '', 'detail-actions');
   const saveButton = button('', () => {
     if (saved.some(entry => entry.id === item.id)) saved = saved.filter(entry => entry.id !== item.id);
@@ -142,6 +146,7 @@ async function openTitle(item) {
   head.append(cover(item), info);
   target.append(head);
   if (!titleDialog.open) titleDialog.showModal();
+  titleDialog.scrollTo(0, 0);
 
   function officialLink(url) {
     if (!url) return;
@@ -173,6 +178,11 @@ async function openTitle(item) {
   choices.value = language.value;
   tools.append(node('h3', 'Chapters'));
   if (!fromWeeb) tools.append(choices);
+  const order = node('select');
+  order.setAttribute('aria-label', 'Chapter order');
+  order.append(new Option('Ascending', 'asc'), new Option('Descending', 'desc'));
+  order.value = fromWeeb ? 'desc' : 'asc';
+  tools.append(order);
   const state = node('p', 'Loading chapters…', 'chapter-status');
   state.setAttribute('role', 'status');
   const list = node('ul', '', 'chapter-list');
@@ -180,16 +190,32 @@ async function openTitle(item) {
   let chapterRequest = 0;
   const loadMore = button('Load more chapters', () => loadChapters(true));
   loadMore.hidden = true;
-  target.append(tools, state, list, loadMore);
+  const alternatives = node('div', '', 'detail-actions');
+  const allLanguages = button('Show all languages', () => {
+    choices.value = 'all';
+    loadChapters();
+  });
+  const weebSearch = button('Find on WeebCentral', () => {
+    source.value = 'weeb';
+    query = byId('query').value = item.englishTitle || item.title;
+    titleDialog.close();
+    loadCatalog();
+    byId('catalog').scrollIntoView();
+  });
+  alternatives.append(allLanguages, weebSearch);
+  alternatives.hidden = true;
+  target.append(tools, state, list, loadMore, alternatives);
+  order.addEventListener('change', () => loadChapters());
   choices.addEventListener('change', () => loadChapters());
 
   async function loadChapters(append = false) {
     const request = ++chapterRequest;
     loadMore.hidden = true;
+    alternatives.hidden = true;
     if (!append) list.replaceChildren();
     state.textContent = 'Loading chapters…';
     try {
-      const result = await api((fromWeeb ? './api/weeb/chapters/' : './api/chapters/') + item.id, { lang: choices.value, offset: append ? nextOffset : 0 });
+      const result = await api((fromWeeb ? './api/weeb/chapters/' : './api/chapters/') + item.id, { lang: choices.value, order: order.value, offset: append ? nextOffset : 0 });
       if (current !== detailId || request !== chapterRequest) return;
       for (const chapter of result.items) {
         const row = node('li');
@@ -199,7 +225,12 @@ async function openTitle(item) {
       }
       nextOffset = result.next;
       loadMore.hidden = nextOffset === null;
-      state.textContent = list.children.length ? '' : 'No chapters in this language.';
+      const empty = !list.children.length && nextOffset === null;
+      state.textContent = list.children.length ? '' : empty
+        ? (choices.value === 'all' || fromWeeb ? 'No chapters are available from this source.' : 'No chapters in this language on MangaDex.')
+        : 'No readable chapters on this page.';
+      alternatives.hidden = !empty || fromWeeb;
+      allLanguages.hidden = choices.value === 'all';
     } catch (error) {
       if (current === detailId && request === chapterRequest) {
         state.textContent = error.message;
@@ -213,7 +244,7 @@ async function openTitle(item) {
     if (current !== detailId) return;
     item = { ...item, ...result.item };
     meta.textContent = [item.author, item.year, item.status, item.source].filter(Boolean).join(' · ');
-    copy.textContent = [item.tags?.join(' · '), item.description].filter(Boolean).join('\n\n');
+    copy.textContent = [item.tags?.join(' · '), synopsis(item.description)].filter(Boolean).join('\n\n');
     officialLink(item.officialUrl);
   }).catch(() => {});
 }

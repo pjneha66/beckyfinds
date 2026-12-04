@@ -55,12 +55,17 @@ dialog { width: min(850px,calc(100% - 1rem)); max-height: calc(100dvh - 1rem); p
 dialog::backdrop { background: #09070de1; }
 .dialog-bar, .reader-bar { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
 .dialog-bar { margin-bottom: .8rem; align-items: start; }
+#title-dialog { overflow-x: hidden; }
+#title-name { min-width: 0; overflow-wrap: anywhere; }
+.dialog-bar form { flex: none; }
 .detail-head { display: grid; grid-template-columns: minmax(0,140px) minmax(0,1fr); gap: .8rem; }
-.detail-copy { margin-top: .35rem; color: var(--subtle); line-height: 1.5; white-space: pre-line; }
+.detail-copy { margin-top: .35rem; color: var(--subtle); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; align-items: center; }
 .detail-actions a { color: var(--accent); }
 .chapter-tools { display: flex; justify-content: space-between; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: 1.2rem; }
-.chapter-tools h3 { font: 700 1.8rem var(--display); }
+.chapter-tools h3 { flex-basis: 100%; font: 700 1.8rem var(--display); }
+.chapter-tools select { max-width: 100%; }
+.detail-actions > * { max-width: 100%; overflow-wrap: anywhere; }
 .chapter-list { list-style: none; padding: 0; display: grid; gap: .35rem; }
 .chapter-list button { width: 100%; text-align: left; }
 .chapter-status { color: var(--subtle); margin-top: .65rem; }

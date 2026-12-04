@@ -50,6 +50,7 @@ function dexTitle(item) {
   } catch {}
   return {
     id: item.id, title, source: 'MangaDex',
+    englishTitle: data.title?.en || data.altTitles?.find(entry => entry.en)?.en || '',
     cover: cover ? 'https://uploads.mangadex.org/covers/' + item.id + '/' + encodeURIComponent(cover) + '.256.jpg' : '',
     author: item.relationships?.find(relation => relation.type === 'author')?.attributes?.name || '',
     description: localized(data.description),
@@ -297,6 +298,7 @@ export default {
     if (request.method !== 'GET') return reply({ error: 'Method not allowed.' }, 0, 405);
     try {
       const language = languages.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
+      const order = url.searchParams.get('order');
       const offset = Math.max(0, Math.min(9984, Math.floor(Number(url.searchParams.get('offset')) || 0)));
       if (url.pathname === '/api/weeb/image') return await weebImage(url.searchParams.get('path'));
       const weebRoute = url.pathname.match(new RegExp('^/api/weeb/(chapters|pages)/(' + ULID + ')$'));
@@ -308,6 +310,7 @@ export default {
         }
         const chapters = weebChapterList(await weebFragment('/series/' + id + '/full-chapter-list'));
         if (!chapters.length) return reply({ error: 'WeebCentral chapters are unavailable.' }, 0, 502);
+        if (order === 'asc') chapters.reverse();
         return reply({ items: chapters.slice(offset, offset + 48), next: offset + 48 < chapters.length ? offset + 48 : null }, 120);
       }
       if (url.pathname === '/api/cover') return await coverImage(url.searchParams.get('url'));
@@ -328,7 +331,7 @@ export default {
       }
       const feed = url.pathname.match(/^\/api\/chapters\/([a-f0-9-]+)$/i)?.[1];
       if (UUID.test(feed)) {
-        const params = new URLSearchParams({ limit: '48', offset: String(offset), includeExternalUrl: '0', 'order[chapter]': 'asc' });
+        const params = new URLSearchParams({ limit: '48', offset: String(offset), includeExternalUrl: '0', 'order[chapter]': order === 'desc' ? 'desc' : 'asc' });
         if (language !== 'all') params.set('translatedLanguage[]', language);
         for (const rating of ratings) params.append('contentRating[]', rating);
         params.append('includes[]', 'scanlation_group');
