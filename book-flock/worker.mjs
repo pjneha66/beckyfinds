@@ -29,17 +29,21 @@ export function gutenbergBook(book) {
   return {
     id: 'pg:' + book.id, title: book.title,
     author: (book.authors || []).map(person => person.name.split(', ').reverse().join(' ')).join(', '),
-    cover: 'https://www.mirrorservice.org/sites/ftp.ibiblio.org/pub/docs/books/gutenberg/' +
-      book.id.toString().slice(0, -1).split('').join('/') + (book.id < 10 ? '0' : '') + '/' + book.id + '/images/cover.jpg',
+    cover: mirror + (book.id.toString().slice(0, -1).split('').join('/') || '0') + '/' +
+      book.id + '/' + book.id + '-h/images/cover.jpg',
     source: 'Project Gutenberg', access: 'read', book: String(book.id),
     url: 'https://www.gutenberg.org/ebooks/' + book.id,
   };
 }
 
+function matchKey(value) {
+  return value.normalize('NFKC').toLowerCase().replace(/\$[a-z]\b/gi, '').replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
 function libraryBook(book) {
   if (!/^\/works\/OL\d+W$/.test(book.key) || typeof book.title !== 'string') return null;
   return {
-    id: 'ol:' + book.key.split('/').at(-1), title: book.title, author: book.author_name?.join(', ') || '',
+    id: 'ol:' + book.key.split('/').at(-1), title: book.title.replace(/\s*\$[a-z]\s*/gi, ' '), author: book.author_name?.join(', ') || '',
     cover: Number.isSafeInteger(book.cover_i) ? 'https://covers.openlibrary.org/b/id/' + book.cover_i + '-M.jpg?default=false' : '',
     source: 'Open Library', access: book.ebook_access === 'borrowable' ? 'borrow' : 'catalog',
     year: book.first_publish_year, url: 'https://openlibrary.org' + book.key,
@@ -104,7 +108,7 @@ async function readGutenberg(id) {
       if (/project gutenberg/i.test(text.slice(0, 3500)) && text.length > 300) return reply({ text }, 3600);
     } catch { /* Check the alternate plain-text file. */ }
   }
-  return reply({ error: 'A plain-text edition is unavailable here. Open the source edition for other formats.' }, 0, 404);
+  return reply({ error: 'A plain-text edition is unavailable here.' }, 0, 404);
 }
 
 async function readStandard(slug, assets, origin) {
@@ -140,7 +144,14 @@ export default {
             .then(value => (value.docs ?? []).map(libraryBook).filter(Boolean)),
         ]);
         if (results.every(result => result.status === 'rejected')) return reply({ error: 'Search is temporarily unavailable.' }, 0, 502);
-        return reply({ items: results.flatMap(result => result.status === 'fulfilled' ? result.value : []),
+        const libraryResults = results[1].status === 'fulfilled' ? results[1].value : [];
+        const matches = new Map(libraryResults.filter(item => item.cover)
+          .map(item => [matchKey(item.title + ' ' + item.author), item.cover]));
+        const items = results.flatMap(result => result.status === 'fulfilled' ? result.value : []).map(item => ({
+          ...item, alternateCover: item.source === 'Project Gutenberg'
+            ? matches.get(matchKey(item.title + ' ' + item.author)) || '' : '',
+        }));
+        return reply({ items,
           partial: results.some(result => result.status === 'rejected') }, 300);
       }
       if (url.pathname === '/api/releases') {

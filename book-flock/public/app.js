@@ -1,5 +1,6 @@
-import { classics, sources } from './catalog.js';
+import { classics, sources } from './catalog.js?v=2';
 
+const bundledCovers = new Set(['108', '11', '1260', '1342', '1661', '174', '2350', '2701', '35', '69700', '834', '84']);
 const byId = id => document.getElementById(id);
 const modal = byId('book-dialog');
 let selected;
@@ -29,12 +30,21 @@ function tile(book) {
   button.type = 'button';
   button.setAttribute('aria-label', 'Open ' + book.title);
   const cover = node('span', book.title, 'cover');
-  if (book.cover) {
-    const image = node('img');
-    image.alt = '';
-    image.loading = 'lazy';
-    image.addEventListener('error', () => image.remove(), { once: true });
-    image.src = book.cover;
+  const image = node('img');
+  image.alt = '';
+  image.loading = 'lazy';
+  const id = book.id.startsWith('pg:') ? book.book : null;
+  const bundled = id && bundledCovers.has(id) ? './covers/pg-' + id + '.jpg' : '';
+  const curated = classics.find(classic => classic.id === book.id)?.cover;
+  const covers = [...new Set([bundled, book.cover, book.alternateCover, curated].filter(Boolean))];
+  function nextCover() {
+    const next = covers.shift();
+    if (next) image.src = next;
+    else image.remove();
+  }
+  if (covers.length) {
+    image.addEventListener('error', nextCover);
+    nextCover();
     cover.append(image);
   }
   button.append(cover, node('span', book.title, 'book-title'),
@@ -43,6 +53,19 @@ function tile(book) {
   else if (book.access === 'borrow') button.append(node('span', 'Borrow', 'book-access'));
   button.addEventListener('click', () => openBook(book));
   return button;
+}
+
+function bookSections(text) {
+  const start = /^\*\*\* +START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[\s\S]*?\*\*\*[^\S\n]*$/im.exec(text);
+  if (!start) return { content: text, notices: '' };
+  const offset = start.index + start[0].length;
+  const body = text.slice(offset);
+  const end = /^\*\*\* +END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[\s\S]*?\*\*\*[^\S\n]*$/im.exec(body);
+  return {
+    content: (end ? body.slice(0, end.index) : body).trim(),
+    notices: [text.slice(0, start.index).trim(), end ? body.slice(end.index + end[0].length).trim() : '']
+      .filter(Boolean).join('\n\n'),
+  };
 }
 
 function paginate(text) {
@@ -80,11 +103,11 @@ async function openBook(book) {
   byId('book-meta').textContent = [book.author, book.year, book.source].filter(Boolean).join(' · ');
   byId('reader').replaceChildren();
   byId('reader-nav').hidden = true;
-  const edition = byId('edition');
-  edition.href = book.url;
-  edition.textContent = book.access === 'borrow' ? 'Check borrowing options' : 'Open source edition';
+  byId('reader-notices').hidden = true;
+  byId('reader-notices').open = false;
+  byId('notice-text').textContent = '';
   byId('book-status').textContent = book.access === 'read' ? 'Loading the book…' :
-    book.access === 'borrow' ? 'Availability may depend on your library account.' : 'Catalog listing.';
+    book.access === 'borrow' ? 'Library lending record. Full text is unavailable here.' : 'Catalog record. Full text is unavailable here.';
   if (!modal.open) modal.showModal();
   if (book.access !== 'read') return;
 
@@ -98,7 +121,10 @@ async function openBook(book) {
         })
       : (await api('./api/read/' + source + '?' + new URLSearchParams({ book: book.book }))).text;
     if (current !== reading) return;
-    readerPages = paginate(text);
+    const { content, notices } = book.source === 'Project Gutenberg' ? bookSections(text) : { content: text, notices: '' };
+    byId('notice-text').textContent = notices;
+    byId('reader-notices').hidden = !notices;
+    readerPages = paginate(content);
     const start = Math.min(readerPages.length - 1, Math.max(0, Number(progress[book.id]) || 0));
     showPage(start);
     byId('reader-nav').hidden = false;
@@ -115,13 +141,9 @@ modal.addEventListener('close', () => reading++);
 
 byId('feature').append(tile(classics[0]));
 byId('classics').append(...classics.map(tile));
-byId('directory').append(...sources.map(([name, description, url]) => {
+byId('directory').append(...sources.map(([name, description]) => {
   const row = node('li');
-  const link = node('a', name);
-  link.href = url;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  row.append(link, node('p', description));
+  row.append(node('strong', name), node('p', description));
   return row;
 }));
 
@@ -136,7 +158,6 @@ byId('search-form').addEventListener('submit', async event => {
   if (query.length < 2) return;
   const current = ++searching;
   byId('search-results').hidden = false;
-  byId('anna-search').href = 'https://annas-archive.gl/search?' + new URLSearchParams({ q: query });
   byId('results-title').textContent = 'Results for “' + query + '”';
   byId('search-status').textContent = 'Searching…';
   byId('results').replaceChildren();

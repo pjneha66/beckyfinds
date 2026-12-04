@@ -34,7 +34,7 @@ const sources = [
   ['Gutenberg in the Wayback Machine', 'Archived catalog', 'https://web.archive.org/web/20261107011234/https://www.gutenberg.org/ebooks/search/'],
   ['Gutenberg in Kiwix', 'Offline library catalog', 'https://browse.library.kiwix.org/#lang=&category=gutenberg'],
   ['GITenberg', 'Book text repositories', 'https://github.com/GITenberg'],
-  ['Anna’s Archive', 'External search', 'https://annas-archive.gl/search'],
+  ['Anna’s Archive', 'Search unavailable in Book Flock', 'https://annas-archive.gl/search'],
 ];
 
 export { classics, sources };

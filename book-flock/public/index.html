@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=2">
+  <script type="module" src="./app.js?v=2"></script>
 </head>
 <body>
   <header class="header">
@@ -37,7 +37,7 @@
       <div id="feature" class="hero-book"></div>
     </section>
     <section id="search-results" aria-labelledby="results-title" hidden>
-      <div class="section-heading"><h2 id="results-title">Search results</h2><a id="anna-search" rel="noopener noreferrer" target="_blank">Search Anna’s Archive</a></div>
+      <div class="section-heading"><h2 id="results-title">Search results</h2></div>
       <p id="search-status" role="status"></p>
       <div id="results" class="shelf"></div>
     </section>
@@ -68,7 +68,10 @@
       <span id="position"></span>
       <button id="next" type="button">Next</button>
     </div>
-    <a id="edition" target="_blank" rel="noopener noreferrer">Open source edition</a>
+    <details id="reader-notices" hidden>
+      <summary>Edition and license notes</summary>
+      <pre id="notice-text"></pre>
+    </details>
   </dialog>
   <footer class="shell">Book Flock</footer>
 </body>
