@@ -123,8 +123,16 @@ async function weebCatalog(query, feed, offset) {
     const result = await liveWeebCatalog(query, feed, offset);
     if (result.items.length || query || offset) return result;
   } catch (error) {
-    if (query && !offset) return searchSource(query, 'weebcentral');
-    if (query || offset) throw error;
+    if (offset) throw error;
+    if (query) {
+      try {
+        return await searchSource(query, 'weebcentral');
+      } catch {
+        const items = browseFallback.weeb.filter(item => item.title.toLowerCase().includes(query.toLowerCase()));
+        if (!items.length) throw error;
+        return { items, more: false, notice: 'Showing matching featured titles while live search is unavailable.' };
+      }
+    }
   }
   return { items: browseFallback.weeb, more: false, notice: 'Showing featured titles while the live WeebCentral catalog is unavailable.' };
 }
