@@ -50,6 +50,25 @@ function libraryBook(book) {
   };
 }
 
+async function archiveSearch(query) {
+  const escaped = query.replace(/["\\]/g, '\\$&');
+  const params = new URLSearchParams({
+    q: 'mediatype:texts AND (title:"' + escaped + '" OR creator:"' + escaped + '")',
+    rows: '12', output: 'json',
+  });
+  for (const field of ['identifier', 'title', 'creator', 'year']) params.append('fl[]', field);
+  const result = await data('https://archive.org/advancedsearch.php?' + params);
+  return (result.response?.docs ?? []).flatMap(book => {
+    if (!/^[a-z0-9][a-z0-9_.-]{0,149}$/i.test(book.identifier) || typeof book.title !== 'string') return [];
+    return [{
+      id: 'ia:' + book.identifier, title: book.title,
+      author: Array.isArray(book.creator) ? book.creator.join(', ') : book.creator || '',
+      cover: 'https://archive.org/services/img/' + encodeURIComponent(book.identifier),
+      source: 'Internet Archive', access: 'catalog', year: String(book.year || '').slice(0, 4),
+    }];
+  });
+}
+
 function decode(text) {
   const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
   return text.replace(/&(#x[\da-f]+|#\d+|amp|quot|apos|lt|gt|nbsp);/gi, (entity, key) => {
@@ -142,6 +161,7 @@ export default {
             .then(value => (value.results ?? []).slice(0, 12).map(gutenbergBook).filter(Boolean)),
           data('https://openlibrary.org/search.json?' + new URLSearchParams({ q: query, limit: '18', fields: 'key,title,author_name,cover_i,first_publish_year,ebook_access' }))
             .then(value => (value.docs ?? []).map(libraryBook).filter(Boolean)),
+          archiveSearch(query),
         ]);
         if (results.every(result => result.status === 'rejected')) return reply({ error: 'Search is temporarily unavailable.' }, 0, 502);
         const libraryResults = results[1].status === 'fulfilled' ? results[1].value : [];
@@ -151,8 +171,15 @@ export default {
           ...item, alternateCover: item.source === 'Project Gutenberg'
             ? matches.get(matchKey(item.title + ' ' + item.author)) || '' : '',
         }));
-        return reply({ items,
-          partial: results.some(result => result.status === 'rejected') }, 300);
+        const seen = new Set();
+        const unique = items.filter(item => {
+          const key = matchKey(item.title + ' ' + item.author) || item.id;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        return reply({ items: unique, unavailable: ['Project Gutenberg', 'Open Library', 'Internet Archive']
+          .filter((_, index) => results[index].status === 'rejected') }, 300);
       }
       if (url.pathname === '/api/releases') {
         try {

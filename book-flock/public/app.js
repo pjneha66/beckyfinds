@@ -167,7 +167,7 @@ byId('search-form').addEventListener('submit', async event => {
     byId('results').replaceChildren(...result.items.map(tile));
     const count = result.items.length;
     byId('search-status').textContent = (count ? count + (count === 1 ? ' title' : ' titles') : 'No matching titles') +
-      (result.partial ? ' · One catalog is temporarily unavailable.' : '');
+      (result.unavailable?.length ? ' · Could not reach ' + result.unavailable.join(', ') + '.' : '');
   } catch (error) {
     if (current !== searching) return;
     const queryText = query.toLocaleLowerCase();
