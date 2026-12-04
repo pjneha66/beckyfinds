@@ -17,8 +17,8 @@ h1{font-size:clamp(1.85rem,7vw,2.5rem);line-height:1.15;letter-spacing:-.04em}
 h2{font-size:1.15rem}
 section,details{background:#121620;border:1px solid #293045;border-radius:.75rem;padding:1rem;margin:.75rem 0}
 label{display:grid;gap:.35rem;margin:.6rem 0}
-input,select,button{font:inherit;background:#171c2a;color:inherit;border:1px solid #46506b;border-radius:.45rem;padding:.55rem .7rem}
-input,select{width:100%;min-width:0}
+input,select,button,textarea{font:inherit;background:#171c2a;color:inherit;border:1px solid #46506b;border-radius:.45rem;padding:.55rem .7rem}
+input,select,textarea{width:100%;min-width:0}
 button{cursor:pointer}
 button:disabled{opacity:.55;cursor:wait}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
@@ -72,6 +72,15 @@ if (location.hostname === 'pjneha66.github.io') location.replace("https://world-
   <details>
     <summary>Player headshots</summary>
     <label>Active player <select id="headshot-player" disabled><option value="">Choose a live match</option></select></label>
+    <button type="button" id="headshot-find" disabled>Find player photo</button>
+    <div id="headshot-candidate" hidden>
+      <img id="headshot-preview" width="128" alt="">
+      <p id="headshot-credit"></p>
+      <button type="button" id="headshot-use">Use this photo</button>
+    </div>
+    <label id="headshot-credits-label" hidden>Photo credits for your YouTube description
+      <textarea id="headshot-credits" rows="4" readonly></textarea>
+    </label>
     <label>Player photo <input id="headshot-file" type="file" accept="image/jpeg,image/png,image/webp" disabled></label>
     <button type="button" id="headshot-remove" disabled>Remove photo</button>
     <p id="headshot-status" class="muted" role="status"></p>
@@ -94,6 +103,6 @@ if (location.hostname === 'pjneha66.github.io') location.replace("https://world-
 </section>
 </main>
 <script src="./studio-config.js"></script>
-<script src="./studio.js?v=match-desk-9"></script>
+<script src="./studio.js?v=player-photos-10"></script>
 </body>
 </html>

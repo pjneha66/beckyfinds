@@ -177,7 +177,64 @@ const headshotPlayer = document.querySelector('#headshot-player');
 const headshotFile = document.querySelector('#headshot-file');
 const headshotRemove = document.querySelector('#headshot-remove');
 const headshotStatus = document.querySelector('#headshot-status');
+const headshotFind = document.querySelector('#headshot-find');
+const headshotCandidate = document.querySelector('#headshot-candidate');
+const headshotPreview = document.querySelector('#headshot-preview');
+const headshotCredit = document.querySelector('#headshot-credit');
+const headshotUse = document.querySelector('#headshot-use');
+const headshotCredits = document.querySelector('#headshot-credits');
 const playerPhotos = new Map();
+const photoCredits = new Set();
+let photoCandidate;
+let lookupRequest = 0;
+
+function resetPhotoLookup() {
+  lookupRequest++;
+  photoCandidate = undefined;
+  headshotCandidate.hidden = true;
+  headshotPreview.removeAttribute('src');
+  headshotFind.disabled = !headshotPlayer.value;
+}
+
+async function mediaWiki(host, params) {
+  const query = new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',...params});
+  const response = await fetch('https://' + host + '/w/api.php?' + query, {
+    credentials:'omit', signal:AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error('Photo lookup is temporarily unavailable.');
+  const result = await response.json();
+  if (result.error) throw new Error('Photo lookup is temporarily unavailable.');
+  return result.query?.pages?.[0];
+}
+
+async function findPlayerPhoto(player) {
+  const article = await mediaWiki('en.wikipedia.org', {
+    titles:player.name, redirects:'1', prop:'pageimages|description', piprop:'name|thumbnail',
+    pilicense:'free', pithumbsize:'320'
+  });
+  if (!article?.pageimage || !/cricket/i.test(article.description ?? '')) return null;
+  const file = await mediaWiki('commons.wikimedia.org', {
+    titles:'File:' + article.pageimage, prop:'imageinfo', iiprop:'url|extmetadata|mime', iiurlwidth:'320',
+    iiextmetadatafilter:'Artist|Attribution|License|LicenseShortName|LicenseUrl'
+  });
+  const info = file?.imageinfo?.[0];
+  const metadata = info?.extmetadata;
+  const license = metadata?.License?.value ?? '';
+  if (!/^(?:cc-by(?:-sa)?-[234]\.0|cc-zero|pd)$/.test(license)) return null;
+  const creditHtml = metadata.Attribution?.value || metadata.Artist?.value || '';
+  const credit = new DOMParser().parseFromString(creditHtml,'text/html').body.textContent.trim();
+  if (license.startsWith('cc-by') && (!credit || !metadata.LicenseUrl?.value)) return null;
+  if (!info.thumburl || !info.descriptionurl || !/^image\/(?:jpeg|png|webp)$/.test(info.mime)) return null;
+  const imageUrl = new URL(info.thumburl);
+  const source = new URL(info.descriptionurl);
+  if (imageUrl.protocol !== 'https:' || !['thumb.wikimedia.org','upload.wikimedia.org'].includes(imageUrl.hostname) ||
+      source.protocol !== 'https:' || source.hostname !== 'commons.wikimedia.org') return null;
+  const response = await fetch(imageUrl,{credentials:'omit',signal:AbortSignal.timeout(8000)});
+  if (!response.ok) throw new Error('Could not load the matching photo.');
+  const blob = await response.blob();
+  return {blob,credit,source:source.href,license:metadata.LicenseShortName?.value || license,
+    licenseUrl:metadata.LicenseUrl?.value || ''};
+}
 let headshotPlayers = [];
 let photoRequest = 0;
 
@@ -191,6 +248,7 @@ function updateHeadshotPlayers(players) {
     : [new Option('Waiting for active players', '')]));
   if (players.some(player => player.id === previous)) headshotPlayer.value = previous;
   headshotPlayer.disabled = headshotFile.disabled = !players.length;
+  if (previous !== headshotPlayer.value) resetPhotoLookup();
   headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value);
 }
 
@@ -717,7 +775,63 @@ window.addEventListener('pagehide',()=>{
 });
 orientation.onchange = matchField.onchange = refreshComposition;
 broadcastTheme.onchange = () => paintBroadcast(broadcast || previewScene);
-headshotPlayer.onchange = () => { headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value); };
+headshotPlayer.onchange = () => {
+  resetPhotoLookup();
+  headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value);
+  headshotStatus.textContent = '';
+};
+headshotFind.onclick = async () => {
+  const player = headshotPlayers.find(item => item.id === headshotPlayer.value);
+  if (!player) return;
+  resetPhotoLookup();
+  const request = lookupRequest;
+  headshotFind.disabled = true;
+  headshotStatus.textContent = 'Looking up ' + player.name + '…';
+  try {
+    const result = await findPlayerPhoto(player);
+    if (request !== lookupRequest) return;
+    if (!result) {
+      headshotStatus.textContent = 'No verified photo found for ' + player.name + '. You can still add a file.';
+      return;
+    }
+    const image = await createImageBitmap(result.blob);
+    const photo = document.createElement('canvas');
+    photo.width = photo.height = 128;
+    const scale = 128 / Math.max(image.width,image.height);
+    const width = image.width*scale, height = image.height*scale;
+    photo.getContext('2d').drawImage(image,(128-width)/2,(128-height)/2,width,height);
+    image.close();
+    if (request !== lookupRequest) return;
+    photoCandidate = {id:player.id,photo,credit:[player.name + ' photo',result.credit,result.license,
+      result.licenseUrl,result.source,'Resized for broadcast'].filter(Boolean).join(' · ')};
+    const link = document.createElement('a');
+    link.href = result.source;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'View Wikimedia Commons file';
+    headshotCredit.replaceChildren(document.createTextNode(photoCandidate.credit + ' '),link);
+    headshotPreview.src = photo.toDataURL();
+    headshotPreview.alt = 'Suggested photo for ' + player.name;
+    headshotStatus.textContent = 'Confirm this photo shows ' + player.name + ' before using it.';
+    headshotCandidate.hidden = false;
+  } catch (error) {
+    if (request === lookupRequest) headshotStatus.textContent = error.message || 'Photo lookup is temporarily unavailable.';
+  } finally {
+    if (request === lookupRequest) headshotFind.disabled = false;
+  }
+};
+headshotUse.onclick = () => {
+  if (!photoCandidate || photoCandidate.id !== headshotPlayer.value) return;
+  photoRequest++;
+  playerPhotos.set(photoCandidate.id,photoCandidate.photo);
+  photoCredits.add(photoCandidate.credit);
+  headshotCredits.value = [...photoCredits].join('\n');
+  document.querySelector('#headshot-credits-label').hidden = false;
+  headshotRemove.disabled = false;
+  headshotStatus.textContent = 'Photo added. Copy the credit into your YouTube description.';
+  resetPhotoLookup();
+  paintBroadcast(broadcast || previewScene);
+};
 headshotFile.onchange = async () => {
   const id = headshotPlayer.value;
   const file = headshotFile.files[0];
