@@ -269,9 +269,21 @@ function paintBroadcast(session) {
     ctx.fillText(value || '',x,y,max);
   };
   if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
-    const ratio = Math.min(videoWidth/video.videoWidth,videoHeight/video.videoHeight);
-    const w=video.videoWidth*ratio,h=video.videoHeight*ratio;
-    ctx.drawImage(video,(videoWidth-w)/2,(videoHeight-h)/2,w,h);
+    const sourceWidth = video.videoWidth;
+    const sourceHeight = video.videoHeight;
+    if (portrait) {
+      const scale = Math.min(videoWidth / sourceWidth, videoHeight / sourceHeight);
+      const fittedWidth = sourceWidth * scale;
+      const fittedHeight = sourceHeight * scale;
+      ctx.drawImage(video, (videoWidth - fittedWidth) / 2, (videoHeight - fittedHeight) / 2, fittedWidth, fittedHeight);
+    } else {
+      // Fill the landscape camera area without stretching or rotating the image.
+      const scale = Math.max(videoWidth / sourceWidth, videoHeight / sourceHeight);
+      const cropWidth = videoWidth / scale;
+      const cropHeight = videoHeight / scale;
+      ctx.drawImage(video, (sourceWidth - cropWidth) / 2, (sourceHeight - cropHeight) / 2,
+        cropWidth, cropHeight, 0, 0, videoWidth, videoHeight);
+    }
   } else {
     text('Start camera preview',20,videoHeight/2,22,videoWidth-40,'#b2bdd1');
   }
