@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#14121b">
-  <meta name="description" content="Discover manga, manhwa and webtoons, and pick up your reading where you left off.">
+  <meta name="description" content="Browse manga, manhwa and webtoons from Comix.">
   <title>Manga Flocks — Your manga shelf</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=4">
-  <script type="module" src="./app.js?v=11"></script>
+  <script type="module" src="./app.js?v=12"></script>
 </head>
 <body>
   <header class="masthead"><div class="shell bar">
@@ -21,7 +21,7 @@
     <section class="hero" aria-labelledby="hero-heading">
       <div class="hero-copy">
         <h1 id="hero-heading">Manga <em>Flocks.</em></h1>
-        <p>Discover manga, manhwa and webtoons. Pick up right where you left off.</p>
+        <p>Browse manga, manhwa and webtoons from Comix.</p>
         <form id="search-form" role="search">
           <label class="sr-only" for="query">Search manga titles</label>
           <input id="query" type="search" maxlength="100" placeholder="Search a title…">
@@ -30,14 +30,6 @@
       </div>
       <div class="spotlight" id="spotlight"></div>
     </section>
-    <section id="resume" class="section" aria-labelledby="resume-heading" hidden>
-      <div class="section-head">
-        <h2 id="resume-heading">Continue reading</h2>
-        <button id="clear-resume" type="button" aria-label="Clear Continue reading">Clear</button>
-      </div>
-      <div id="resume-grid" class="grid"></div>
-    </section>
-    <p id="resume-status" class="sr-only" role="status"></p>
     <section id="catalog" class="section" aria-labelledby="catalog-heading">
       <div class="section-head">
         <h2 id="catalog-heading">Discover</h2>
@@ -45,10 +37,6 @@
           <button id="popular" type="button" aria-pressed="true">Popular</button>
           <button id="latest" type="button" aria-pressed="false">Latest</button>
         </div>
-      </div>
-      <div class="toolbar">
-        <label>Source <select id="source"><option value="weeb" selected>WeebCentral</option><option value="dex">MangaDex</option><option value="webtoon">WEBTOON</option><option value="comix">Comix</option></select></label>
-        <label id="browse-language-label" hidden>Chapter language <select id="browse-language"><option value="en">English</option><option value="all">All languages</option><option value="es">Spanish</option><option value="es-la">Latin American Spanish</option><option value="fr">French</option><option value="pt-br">Brazilian Portuguese</option><option value="ja">Japanese</option><option value="id">Indonesian</option></select></label>
       </div>
       <p id="catalog-status" role="status"></p>
       <div id="catalog-grid" class="grid"></div>
@@ -62,21 +50,6 @@
     <div class="dialog-bar"><h2 id="title-name">Title</h2><form method="dialog"><button type="submit">Close</button></form></div>
     <div id="title-detail"></div>
   </dialog>
-  <dialog id="reader" aria-labelledby="reader-title">
-    <header class="reader-bar">
-      <form method="dialog"><button type="submit">Close</button></form>
-      <div class="reader-heading"><h2 id="reader-title"></h2><p id="reader-credit"></p></div>
-      <button id="reader-mode" type="button" aria-label="Switch reader layout">Pages</button>
-    </header>
-    <p id="reader-status" role="status"></p>
-    <div id="reader-pages" tabindex="0" aria-label="Chapter pages"></div>
-    <footer class="reader-bar reader-footer">
-      <button id="prev-page" type="button">Previous</button>
-      <label class="reader-page-label">Page <select id="reader-page" aria-label="Jump to page"></select></label>
-      <button id="next-page" type="button">Next</button>
-      <label class="reader-quality-label">Quality <select id="reader-quality"><option value="regular">Original</option><option value="saver">Data saver</option></select></label>
-    </footer>
-  </dialog>
-  <footer class="shell credits">Chapters are provided by MangaDex and WeebCentral. Catalogs from MangaDex, WeebCentral, WEBTOON and Comix. ComicK source service supports catalog search.</footer>
+  <footer class="shell credits">Catalog and covers from Comix.</footer>
 </body>
 </html>
