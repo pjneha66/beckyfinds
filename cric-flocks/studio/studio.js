@@ -267,7 +267,7 @@ function photoName(value) {
 }
 
 async function findOpenversePhoto(player) {
-  const query = new URLSearchParams({title:player.name,category:'photograph',
+  const query = new URLSearchParams({q:player.name,
     license:'by,by-sa,cc0,pdm',page_size:'12',filter_dead:'true'});
   const response = await fetch('https://api.openverse.org/v1/images/?' + query, {
     credentials:'omit',signal:AbortSignal.timeout(8000)
