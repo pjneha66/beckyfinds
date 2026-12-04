@@ -13,6 +13,21 @@ const classics = [
   url: 'https://www.gutenberg.org/ebooks/' + id,
 }));
 
+const sherlockVolumes = [
+  [244, 'A Study in Scarlet'],
+  [2097, 'The Sign of the Four'],
+  [2852, 'The Hound of the Baskervilles'],
+  [3289, 'The Valley of Fear'],
+  [1661, 'The Adventures of Sherlock Holmes'],
+  [834, 'The Memoirs of Sherlock Holmes'],
+  [108, 'The Return of Sherlock Holmes'],
+  [2350, 'His Last Bow'],
+  [69700, 'The Case-Book of Sherlock Holmes'],
+].map(([id, title]) => ({
+  id: 'pg:' + id, book: String(id), title, author: 'Arthur Conan Doyle',
+  source: 'Project Gutenberg', access: 'read',
+}));
+
 const sources = [
   ['Project Gutenberg', 'Public-domain ebooks', 'https://www.gutenberg.org/'],
   ['Standard Ebooks', 'Edited public-domain editions', 'https://standardebooks.org/'],
@@ -34,7 +49,8 @@ const sources = [
   ['Gutenberg in the Wayback Machine', 'Archived catalog', 'https://web.archive.org/web/20261107011234/https://www.gutenberg.org/ebooks/search/'],
   ['Gutenberg in Kiwix', 'Offline library catalog', 'https://browse.library.kiwix.org/#lang=&category=gutenberg'],
   ['GITenberg', 'Book text repositories', 'https://github.com/GITenberg'],
+  ['Bookracy', 'Search service currently unavailable', 'https://bookracy.com/'],
   ['Anna’s Archive', 'Search unavailable in Book Flock', 'https://annas-archive.gl/search'],
 ];
 
-export { classics, sources };
+export { classics, sherlockVolumes, sources };

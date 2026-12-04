@@ -1,15 +1,56 @@
-import { classics, sources } from './catalog.js?v=2';
+import { classics, sherlockVolumes, sources } from './catalog.js?v=4';
+import { bookSections, readingPages } from './reader.mjs';
 
 const bundledCovers = new Set(['108', '11', '1260', '1342', '1661', '174', '2350', '2701', '35', '69700', '834', '84']);
 const byId = id => document.getElementById(id);
 const modal = byId('book-dialog');
+const knownBooks = [...classics, ...sherlockVolumes];
+const bundledBooks = new Set(knownBooks.map(book => book.id));
 let selected;
+let collection = [];
+let chapters = [];
+let searchItems = [];
+let readingShelf = [];
+let printSize = 19;
 let readerPages = [];
 let page = 0;
 let reading = 0;
 let searching = 0;
 let progress = {};
-try { progress = JSON.parse(localStorage.getItem('book-flock-progress')) ?? {}; } catch {}
+try {
+  progress = JSON.parse(localStorage.getItem('book-flock-chapter-progress')) ?? {};
+  readingShelf = JSON.parse(localStorage.getItem('book-flock-continue')) ?? [];
+  printSize = Number(localStorage.getItem('book-flock-type')) || 19;
+  modal.classList.toggle('night', localStorage.getItem('book-flock-night') === 'true');
+} catch {}
+modal.style.setProperty('--reading-size', printSize + 'px');
+const nightMode = modal.classList.contains('night');
+byId('reader-theme').setAttribute('aria-pressed', String(nightMode));
+byId('reader-theme').textContent = nightMode ? 'Day mode' : 'Night mode';
+
+function key(value) {
+  return value.toLowerCase().replace(/\bthe\b|[^\p{L}\p{N}]/gu, '');
+}
+
+function knownEdition(book) {
+  if (book.access === 'read' || book.access === 'scan') return book;
+  const sameAuthor = candidate => {
+    const names = candidate.author.toLowerCase().match(/[\p{L}]+/gu) ?? [];
+    const incoming = (book.author || '').toLowerCase();
+    return names.length && names.every(name => incoming.includes(name));
+  };
+  const exact = knownBooks.find(item => key(item.title) === key(book.title) && sameAuthor(item));
+  if (exact) return { ...exact, cover: book.cover || exact.cover };
+  const holmes = sameAuthor(sherlockVolumes[0]);
+  if (holmes && /sherlock holmes/i.test(book.title) && /complete|collection|collected/i.test(book.title)) {
+    return { ...book, title: 'The Complete Sherlock Holmes', access: 'collection', source: 'Project Gutenberg' };
+  }
+  if (holmes) {
+    const variant = sherlockVolumes.find(item => key(book.title).startsWith(key(item.title)));
+    if (variant) return { ...variant, cover: book.cover || variant.cover };
+  }
+  return book;
+}
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -49,95 +90,143 @@ function tile(book) {
   }
   button.append(cover, node('span', book.title, 'book-title'),
     node('span', book.author || book.source, 'book-meta'));
-  if (book.access === 'read') button.append(node('span', 'Read here', 'book-access'));
-  else if (book.access === 'borrow') button.append(node('span', 'Borrow', 'book-access'));
+  const access = knownEdition(book).access;
+  if (['read', 'scan', 'collection'].includes(access)) button.append(node('span', 'Read here', 'book-access'));
+  else button.append(node('span', 'Catalog details', 'book-meta'));
   button.addEventListener('click', () => openBook(book));
   return button;
 }
 
-function bookSections(text) {
-  const start = /^\*\*\* +START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[\s\S]*?\*\*\*[^\S\n]*$/im.exec(text);
-  if (!start) return { content: text, notices: '' };
-  const offset = start.index + start[0].length;
-  const body = text.slice(offset);
-  const end = /^\*\*\* +END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[\s\S]*?\*\*\*[^\S\n]*$/im.exec(body);
-  return {
-    content: (end ? body.slice(0, end.index) : body).trim(),
-    notices: [text.slice(0, start.index).trim(), end ? body.slice(end.index + end[0].length).trim() : '']
-      .filter(Boolean).join('\n\n'),
-  };
-}
-
-function paginate(text) {
-  const pages = [[]];
-  let size = 0;
-  for (const paragraph of text.replace(/\r\n?/g, '\n').split(/\n\s*\n/)) {
-    const clean = paragraph.replace(/\s+/g, ' ').trim();
-    if (!clean) continue;
-    if (size + clean.length > 8500 && size) {
-      pages.push([]);
-      size = 0;
-    }
-    pages.at(-1).push(clean);
-    size += clean.length;
-  }
-  return pages;
+function renderContinue() {
+  byId('continue').hidden = !readingShelf.length;
+  byId('resume-shelf').replaceChildren(...readingShelf.map(tile));
 }
 
 function showPage(index) {
   page = index;
   const reader = byId('reader');
-  reader.replaceChildren(...readerPages[page].map(paragraph => node('p', paragraph)));
+  const current = readerPages[page];
+  const paragraphs = current.paragraphs.map(paragraph => node('p', paragraph));
+  if (current.title) paragraphs.unshift(node('h3', current.title, 'chapter-title'));
+  reader.replaceChildren(...paragraphs);
   reader.scrollTop = 0;
   byId('previous').disabled = page === 0;
   byId('next').disabled = page === readerPages.length - 1;
   byId('position').textContent = (page + 1) + ' / ' + readerPages.length;
+  const chapter = chapters.findLast(item => item.page <= page);
+  if (chapter) byId('chapters').value = String(chapter.page);
   progress[selected.id] = page;
-  try { localStorage.setItem('book-flock-progress', JSON.stringify(progress)); } catch {}
+  readingShelf = [selected, ...readingShelf.filter(item => item.id !== selected.id)].slice(0, 6);
+  try {
+    localStorage.setItem('book-flock-chapter-progress', JSON.stringify(progress));
+    localStorage.setItem('book-flock-continue', JSON.stringify(readingShelf));
+  } catch {}
+}
+
+function options(control, values) {
+  control.replaceChildren(...values.map(([label, value]) => {
+    const choice = node('option', label);
+    choice.value = String(value);
+    return choice;
+  }));
 }
 
 async function openBook(book) {
+  const edition = knownEdition(book);
+  collection = edition.access === 'collection' ? sherlockVolumes : [];
+  const volumes = byId('volumes');
+  byId('volume-label').hidden = !collection.length;
+  if (collection.length) {
+    options(volumes, collection.map(item => [item.title, item.id]));
+    const resume = readingShelf.find(item => collection.some(volume => volume.id === item.id));
+    const volume = collection.find(item => item.id === resume?.id) || collection[0];
+    volumes.value = volume.id;
+    return openEdition({ ...volume, cover: book.cover }, edition.title);
+  }
+  return openEdition(edition);
+}
+
+async function openEdition(book, collectionTitle = '') {
   selected = book;
   const current = ++reading;
-  byId('book-title').textContent = book.title;
-  byId('book-meta').textContent = [book.author, book.year, book.source].filter(Boolean).join(' · ');
+  const readable = ['read', 'scan'].includes(book.access);
+  modal.classList.toggle('reading', readable);
+  byId('book-title').textContent = collectionTitle || book.title;
+  byId('book-meta').textContent = [collectionTitle ? book.title : '', book.author, book.year, book.source].filter(Boolean).join(' · ');
   byId('reader').replaceChildren();
   byId('reader-nav').hidden = true;
+  byId('reader-tools').hidden = true;
+  byId('chapter-label').hidden = true;
   byId('reader-notices').hidden = true;
   byId('reader-notices').open = false;
   byId('notice-text').textContent = '';
-  byId('book-status').textContent = book.access === 'read' ? 'Loading the book…' :
-    book.access === 'borrow' ? 'Library lending record. Full text is unavailable here.' : 'Catalog record. Full text is unavailable here.';
+  byId('book-status').textContent = readable ? 'Opening the edition…' : 'A readable edition is unavailable here.';
   if (!modal.open) modal.showModal();
+  if (book.access === 'scan' && /^ia:[a-z0-9][a-z0-9_.-]{0,149}$/i.test(book.id)) {
+    const frame = node('iframe', '', 'scan-reader');
+    frame.title = 'Public scan of ' + book.title;
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    frame.src = 'https://archive.org/embed/' + encodeURIComponent(book.id.slice(3)) + '?ui=embed';
+    byId('reader').append(frame);
+    byId('book-status').textContent = '';
+    return;
+  }
   if (book.access !== 'read') return;
-
   try {
     const source = book.source === 'Standard Ebooks' ? 'standard' : 'gutenberg';
-    const bundled = classics.some(classic => classic.id === book.id);
-    const text = bundled
+    const text = bundledBooks.has(book.id)
       ? await fetch('./text/' + book.book + '.txt').then(response => {
           if (!response.ok) throw new Error('This edition is temporarily unavailable.');
           return response.text();
         })
       : (await api('./api/read/' + source + '?' + new URLSearchParams({ book: book.book }))).text;
     if (current !== reading) return;
-    const { content, notices } = book.source === 'Project Gutenberg' ? bookSections(text) : { content: text, notices: '' };
-    byId('notice-text').textContent = notices;
-    byId('reader-notices').hidden = !notices;
-    readerPages = paginate(content);
+    const { content, notices } = source === 'gutenberg' ? bookSections(text) : { content: text, notices: '' };
+    const bookLayout = readingPages(content);
+    readerPages = bookLayout.pages;
+    chapters = bookLayout.chapters;
+    if (!readerPages.length) throw new Error('This edition has no readable text.');
+    const editionNotes = [bookLayout.front, notices].filter(Boolean).join('\n\n');
+    byId('notice-text').textContent = editionNotes;
+    byId('reader-notices').hidden = !editionNotes;
+    byId('chapter-label').hidden = !chapters.length;
+    options(byId('chapters'), chapters.map(chapter => [chapter.title, chapter.page]));
     const start = Math.min(readerPages.length - 1, Math.max(0, Number(progress[book.id]) || 0));
     showPage(start);
+    byId('reader-tools').hidden = false;
     byId('reader-nav').hidden = false;
     byId('book-status').textContent = '';
   } catch (error) {
-    if (current !== reading) return;
-    byId('book-status').textContent = error.message || 'This edition is temporarily unavailable.';
+    if (current === reading) byId('book-status').textContent = error.message || 'This edition is temporarily unavailable.';
   }
 }
 
 byId('previous').addEventListener('click', () => showPage(page - 1));
 byId('next').addEventListener('click', () => showPage(page + 1));
-modal.addEventListener('close', () => reading++);
+byId('chapters').addEventListener('change', event => showPage(Number(event.currentTarget.value)));
+byId('volumes').addEventListener('change', event => {
+  const volume = collection.find(book => book.id === event.currentTarget.value);
+  if (volume) openEdition(volume, 'The Complete Sherlock Holmes');
+});
+for (const [id, step] of [['smaller', -1], ['larger', 1]]) {
+  byId(id).addEventListener('click', () => {
+    printSize = Math.min(28, Math.max(15, printSize + step));
+    modal.style.setProperty('--reading-size', printSize + 'px');
+    try { localStorage.setItem('book-flock-type', String(printSize)); } catch {}
+  });
+}
+byId('reader-theme').addEventListener('click', event => {
+  const night = modal.classList.toggle('night');
+  event.currentTarget.setAttribute('aria-pressed', String(night));
+  event.currentTarget.textContent = night ? 'Day mode' : 'Night mode';
+  try { localStorage.setItem('book-flock-night', String(night)); } catch {}
+});
+modal.addEventListener('close', () => {
+  reading++;
+  byId('reader').replaceChildren();
+  renderContinue();
+});
+renderContinue();
 
 byId('feature').append(tile(classics[0]));
 byId('classics').append(...classics.map(tile));
@@ -152,6 +241,18 @@ api('./api/releases').then(({ items }) => {
   byId('release-status').textContent = items.length ? '' : 'No new editions found.';
 }).catch(() => { byId('release-status').textContent = 'Could not load new editions. Try again later.'; });
 
+function showResults() {
+  const source = byId('source-filter').value || 'all';
+  const items = searchItems.filter(item => source === 'all' || source === item.source);
+  byId('results').replaceChildren(...items.map(tile));
+  return items.length;
+}
+
+byId('source-filter').addEventListener('change', () => {
+  const count = showResults();
+  byId('search-status').textContent = count ? count + (count === 1 ? ' title' : ' titles') : 'No matching titles in this catalog.';
+});
+
 byId('search-form').addEventListener('submit', async event => {
   event.preventDefault();
   const query = byId('query').value.trim();
@@ -164,15 +265,16 @@ byId('search-form').addEventListener('submit', async event => {
   try {
     const result = await api('./api/search?' + new URLSearchParams({ q: query }));
     if (current !== searching) return;
-    byId('results').replaceChildren(...result.items.map(tile));
-    const count = result.items.length;
+    searchItems = result.items;
+    const count = showResults();
     byId('search-status').textContent = (count ? count + (count === 1 ? ' title' : ' titles') : 'No matching titles') +
       (result.unavailable?.length ? ' · Could not reach ' + result.unavailable.join(', ') + '.' : '');
   } catch (error) {
     if (current !== searching) return;
     const queryText = query.toLocaleLowerCase();
-    const local = classics.filter(book => (book.title + ' ' + book.author).toLocaleLowerCase().includes(queryText));
-    byId('results').replaceChildren(...local.map(tile));
+    const local = knownBooks.filter(book => (book.title + ' ' + book.author).toLocaleLowerCase().includes(queryText));
+    searchItems = local;
+    showResults();
     byId('search-status').textContent = local.length ? 'Showing matches from the classics shelf.' : error.message;
   }
 });

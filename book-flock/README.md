@@ -9,3 +9,5 @@ cd book-flock
 npx wrangler dev
 npx wrangler deploy
 ```
+
+The reader has full-screen text, chapter and volume selectors where available, adjustable text size, day and night modes, and a local Continue Reading shelf. The complete Sherlock Holmes collection links to the nine bundled Gutenberg volumes. Search results can be filtered by source; public-domain or openly licensed Internet Archive records can open a scan in the reader.

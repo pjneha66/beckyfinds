@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <script type="module" src="./app.js?v=3"></script>
+  <link rel="stylesheet" href="./styles.css?v=4">
+  <script type="module" src="./app.js?v=4"></script>
 </head>
 <body>
   <header class="header">
@@ -38,8 +38,20 @@
     </section>
     <section id="search-results" aria-labelledby="results-title" hidden>
       <div class="section-heading"><h2 id="results-title">Search results</h2></div>
+      <label class="search-source">Catalog
+        <select id="source-filter">
+          <option value="all">All catalogs</option>
+          <option>Project Gutenberg</option>
+          <option>Open Library</option>
+          <option>Internet Archive</option>
+        </select>
+      </label>
       <p id="search-status" role="status"></p>
       <div id="results" class="shelf"></div>
+    </section>
+    <section id="continue" aria-labelledby="continue-title" hidden>
+      <div class="section-heading"><h2 id="continue-title">Continue reading</h2></div>
+      <div id="resume-shelf" class="shelf"></div>
     </section>
     <section id="library" aria-labelledby="library-title">
       <div class="section-heading"><h2 id="library-title">The classics shelf</h2></div>
@@ -57,10 +69,18 @@
   </main>
   <dialog id="book-dialog" aria-labelledby="book-title">
     <div class="reader-heading">
-      <h2 id="book-title"></h2>
-      <form method="dialog"><button type="submit">Close</button></form>
+      <form method="dialog"><button type="submit">Back to books</button></form>
+      <div class="reader-title"><h2 id="book-title"></h2><p id="book-meta"></p></div>
+      <button id="reader-theme" type="button" aria-pressed="false">Night mode</button>
     </div>
-    <p id="book-meta"></p>
+    <div class="reader-tools" id="reader-tools" hidden>
+      <label id="volume-label" hidden>Volume <select id="volumes"></select></label>
+      <label id="chapter-label" hidden>Chapter <select id="chapters"></select></label>
+      <div class="type-tools" role="group" aria-label="Text size">
+        <button id="smaller" type="button" aria-label="Decrease text size">A−</button>
+        <button id="larger" type="button" aria-label="Increase text size">A+</button>
+      </div>
+    </div>
     <p id="book-status" role="status"></p>
     <div id="reader" tabindex="0" aria-label="Book text"></div>
     <div class="reader-nav" id="reader-nav" hidden>

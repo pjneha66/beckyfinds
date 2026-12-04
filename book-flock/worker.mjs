@@ -56,15 +56,19 @@ async function archiveSearch(query) {
     q: 'mediatype:texts AND (title:"' + escaped + '" OR creator:"' + escaped + '")',
     rows: '12', output: 'json',
   });
-  for (const field of ['identifier', 'title', 'creator', 'year']) params.append('fl[]', field);
+  for (const field of ['identifier', 'title', 'creator', 'year', 'collection', 'licenseurl', 'access-restricted-item']) params.append('fl[]', field);
   const result = await data('https://archive.org/advancedsearch.php?' + params);
   return (result.response?.docs ?? []).flatMap(book => {
     if (!/^[a-z0-9][a-z0-9_.-]{0,149}$/i.test(book.identifier) || typeof book.title !== 'string') return [];
+    const collections = Array.isArray(book.collection) ? book.collection : [book.collection];
+    const unrestricted = book['access-restricted-item'] !== true && book['access-restricted-item'] !== 'true';
+    const publicScan = unrestricted && (collections.includes('gutenberg') ||
+      /^https?:\/\/(?:www\.)?creativecommons\.org\/(?:publicdomain\/|licenses\/(?:by|by-sa)\/)/i.test(book.licenseurl || ''));
     return [{
       id: 'ia:' + book.identifier, title: book.title,
       author: Array.isArray(book.creator) ? book.creator.join(', ') : book.creator || '',
       cover: 'https://archive.org/services/img/' + encodeURIComponent(book.identifier),
-      source: 'Internet Archive', access: 'catalog', year: String(book.year || '').slice(0, 4),
+      source: 'Internet Archive', access: publicScan ? 'scan' : 'catalog', year: String(book.year || '').slice(0, 4),
     }];
   });
 }
