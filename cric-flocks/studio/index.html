@@ -71,7 +71,8 @@ if (location.hostname === 'pjneha66.github.io') location.replace("https://world-
   <canvas id="live-canvas" width="1280" height="720" aria-label="Broadcast preview"></canvas>
   <details>
     <summary>Player headshots</summary>
-    <label>Active player <select id="headshot-player" disabled><option value="">Choose a live match</option></select></label>
+    <p class="muted">Set up photos before going live. Saved photos appear when the player comes into play.</p>
+    <label>Roster player <select id="headshot-player" disabled><option value="">Choose a match</option></select></label>
     <button type="button" id="headshot-find" disabled>Find player photo</button>
     <div id="headshot-candidate" hidden>
       <img id="headshot-preview" width="128" alt="">
@@ -103,6 +104,6 @@ if (location.hostname === 'pjneha66.github.io') location.replace("https://world-
 </section>
 </main>
 <script src="./studio-config.js"></script>
-<script src="./studio.js?v=auto-photos-11"></script>
+<script src="./studio.js?v=roster-photos-12"></script>
 </body>
 </html>

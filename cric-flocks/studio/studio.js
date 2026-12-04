@@ -186,6 +186,28 @@ const headshotCredits = document.querySelector('#headshot-credits');
 const playerPhotos = new Map();
 const photoCredits = new Set();
 const autoPhotoAttempts = new Set();
+const removedPhotos = new Set();
+const savedPhotoPrefix = 'cric-studio-player-photo:';
+
+function readSavedPhoto(id) {
+  try { return localStorage.getItem(savedPhotoPrefix + id); } catch { return null; }
+}
+
+async function restorePlayerPhoto(player) {
+  if (playerPhotos.has(player.id)) return;
+  const source = readSavedPhoto(player.id);
+  if (!source?.startsWith('data:image/')) return;
+  try {
+    const photo = new Image();
+    photo.src = source;
+    await photo.decode();
+    if (playerPhotos.has(player.id) || readSavedPhoto(player.id) !== source) return;
+    playerPhotos.set(player.id,photo);
+    headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value);
+    paintBroadcast(broadcast || previewScene);
+  } catch {}
+}
+
 let photoCandidate;
 let lookupRequest = 0;
 
@@ -270,13 +292,17 @@ function applyPlayerPhoto(candidate) {
 }
 
 async function loadAutomaticPhoto(player) {
+  if (readSavedPhoto(player.id)) {
+    await restorePlayerPhoto(player);
+    return;
+  }
   if (autoPhotoAttempts.has(player.id) || playerPhotos.has(player.id)) return;
   autoPhotoAttempts.add(player.id);
   try {
     const result = await findPlayerPhoto(player);
     if (!result || !matchesAutomaticPhoto(player,result)) return;
     const candidate = await preparePlayerPhoto(player,result);
-    if (!playerPhotos.has(player.id)) applyPlayerPhoto(candidate);
+    if (!playerPhotos.has(player.id) && !removedPhotos.has(player.id)) applyPlayerPhoto(candidate);
   } catch {
     autoPhotoAttempts.delete(player.id);
   }
@@ -290,13 +316,14 @@ function updateHeadshotPlayers(players) {
       players.every((player,index) => player.id === headshotPlayers[index].id && player.role === headshotPlayers[index].role)) return;
   const previous = headshotPlayer.value;
   headshotPlayers = players;
-  for (const player of players) void loadAutomaticPhoto(player);
   headshotPlayer.replaceChildren(...(players.length
-    ? players.map(player => new Option(player.name + ' · ' + player.role, player.id))
-    : [new Option('Waiting for active players', '')]));
+    ? players.map(player => new Option(player.role ? player.name + ' · ' + player.role : player.name, player.id))
+    : [new Option('Waiting for the match roster', '')]));
   if (players.some(player => player.id === previous)) headshotPlayer.value = previous;
   headshotPlayer.disabled = headshotFile.disabled = !players.length;
   if (previous !== headshotPlayer.value) resetPhotoLookup();
+  const selected = players.find(player => player.id === headshotPlayer.value);
+  if (selected) void restorePlayerPhoto(selected);
   headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value);
 }
 
@@ -420,7 +447,19 @@ async function updateBroadcastMatch(session) {
       points:balls.filter(item=>item.period===latest && Number.isFinite(item.innings?.balls) && Number.isFinite(item.innings?.runs))
         .slice(0,30).reverse().map(item=>item.innings.runs)
     };
-    if ((broadcast || previewScene) === session) updateHeadshotPlayers(players);
+    if ((broadcast || previewScene) === session) {
+      const roster = new Map(players.map(player => [player.id,player]));
+      for (const group of summary.rosters ?? []) {
+        for (const entry of group.roster ?? []) {
+          const athlete = entry.athlete;
+          const id = athlete?.id == null ? '' : String(athlete.id);
+          const name = athlete?.displayName || athlete?.shortName || athlete?.name;
+          if (id && name && !roster.has(id)) roster.set(id,{id,name});
+        }
+      }
+      updateHeadshotPlayers([...roster.values()]);
+      for (const player of players) void loadAutomaticPhoto(player);
+    }
   } catch {}
 }
 
@@ -827,6 +866,8 @@ headshotPlayer.onchange = () => {
   resetPhotoLookup();
   headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value);
   headshotStatus.textContent = '';
+  const player = headshotPlayers.find(item => item.id === headshotPlayer.value);
+  if (player) void restorePlayerPhoto(player);
 };
 headshotFind.onclick = async () => {
   const player = headshotPlayers.find(item => item.id === headshotPlayer.value);
@@ -889,7 +930,12 @@ headshotFile.onchange = async () => {
     if (request !== photoRequest) return;
     playerPhotos.set(id,photo);
     headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value);
-    headshotStatus.textContent = 'Photo added for this studio session.';
+    try {
+      localStorage.setItem(savedPhotoPrefix + id,photo.toDataURL('image/webp',.85));
+      headshotStatus.textContent = 'Photo saved on this device. It will appear when this player comes into play.';
+    } catch {
+      headshotStatus.textContent = 'Photo added for this session. Device storage could not save it.';
+    }
     paintBroadcast(broadcast || previewScene);
   } catch {
     if (request === photoRequest) headshotStatus.textContent = 'Could not open that image.';
@@ -897,7 +943,11 @@ headshotFile.onchange = async () => {
 };
 headshotRemove.onclick = () => {
   photoRequest++;
-  playerPhotos.delete(headshotPlayer.value);
+  const id = headshotPlayer.value;
+  autoPhotoAttempts.add(id);
+  removedPhotos.add(id);
+  playerPhotos.delete(id);
+  try { localStorage.removeItem(savedPhotoPrefix + id); } catch {}
   headshotRemove.disabled = true;
   headshotStatus.textContent = 'Photo removed.';
   paintBroadcast(broadcast || previewScene);
