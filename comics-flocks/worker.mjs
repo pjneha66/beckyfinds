@@ -1,10 +1,12 @@
 import { hostedComicPage } from './comick-sources.mjs';
 import episodeIndex from './pepper-carrot-episodes.json';
+import catalogFallback from './catalog-fallback.json';
+import { westernCatalog, westernDetail, westernUrl } from './western.mjs';
 
 const sanka = ['https://www.sankavollerei.web.id/', 'https://www.sankavollerei.com/'];
 const prahaRelay = 'https://praha-stream-relay.vercel.app/api/relay';
 const comick = 'https://comick-source-api.notaspider.dev';
-const labels = { bacakomik: 'BacaKomik', komikindo: 'Komikindo', shinigami: 'Shinigami', kiryuu: 'Kiryuu', comick: 'Comick', peppercarrot: 'Pepper&Carrot' };
+const labels = { bacakomik: 'BacaKomik', komikindo: 'Komikindo', shinigami: 'Shinigami', kiryuu: 'Kiryuu', comick: 'Comick', peppercarrot: 'Pepper&Carrot', getcomics: 'GetComics', batcave: 'BatCave' };
 const safeId = /^[a-z0-9][a-z0-9_.-]{0,159}$/i;
 const imageType = /^image\/(?:jpeg|png|webp|gif|avif)$/i;
 const imageExtension = /\.(?:jpe?g|png|webp|gif|avif)$/i;
@@ -19,6 +21,7 @@ const imageHosts = new Map([
   ['ss.rasainginberak.asia', 'https://komikindo.ch/'],
   ['blogger.googleusercontent.com', 'https://komikindo.ch/'],
   ['webtoon-phinf.pstatic.net', 'https://www.webtoons.com/'],
+  ['getcomics.org', 'https://getcomics.org/'], ['batcave.biz', 'https://batcave.biz/'],
   ['www.peppercarrot.com', 'https://www.peppercarrot.com/'],
 ]);
 
@@ -78,11 +81,14 @@ function normalized(source, record) {
 
 async function sankaRequest(routes, map) {
   let lastError;
+  const deadline = AbortSignal.timeout(14000);
   for (const path of routes) {
     for (const origin of sanka) {
+      if (deadline.aborted) return null;
       try {
         const response = await upstream(new URL(path, origin), {
           headers: { Accept: 'application/json' },
+          signal: AbortSignal.any([deadline, AbortSignal.timeout(5500)]),
           cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 120, '400-599': 0 } },
         });
         const result = map(await response.json());
@@ -138,7 +144,13 @@ async function catalog(source, query, feed, page, comickSource) {
     return items.length ? { items, more: Boolean(payload.pagination?.hasNextPage || payload.nextPage ||
       Number(payload.pagination?.total_pages) > page || Number(payload.pagination?.totalPages) > page) } : null;
   });
-  return result || { items: [], more: false, notice: query ? 'No matching titles from this source.' : 'This source has no listings right now.' };
+  if (result) return result;
+  const snapshot = catalogFallback[source];
+  const fallback = snapshot?.[feed]?.length ? snapshot[feed] : snapshot?.latest;
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const items = page === 1 ? (fallback || []).filter(item => terms.every(term => item.title.toLowerCase().includes(term))) : [];
+  return { items, more: false, notice: items.length ? 'Showing saved listings while the live source is unavailable.'
+    : query ? 'No matching titles from this source.' : 'This source has no listings right now.' };
 }
 
 async function comickRelay(route, data, directPath, pageUrl) {
@@ -278,11 +290,23 @@ function pepperCarrot(pathname, params) {
   return json({ error: 'Pepper&Carrot item not found.' }, 404);
 }
 
+async function westernHtml(url) {
+  const response = await upstream(url, {
+    headers: { Accept: 'text/html' },
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 120, '400-599': 0 } },
+  });
+  return response.text();
+}
+
 async function serveImage(raw) {
   const url = imageUrl(raw);
   const relay = imageRelay(url);
   if (!relay || url.pathname.length > 1000 || url.search.length > 600 ||
       /%(?:2f|5c|00)/i.test(url.pathname)) return json({ error: 'Unsupported image address.' }, 400);
+  if ((url.hostname === 'getcomics.org' && !/^\/share\/uploads\/\d{4}\/\d{2}\//.test(url.pathname)) ||
+      (url.hostname === 'batcave.biz' && !/^\/uploads\//.test(url.pathname))) {
+    return json({ error: 'Unsupported image address.' }, 400);
+  }
   if (url.hostname === 'www.peppercarrot.com' && !/^\/0_sources\/ep[0-9][a-z0-9_-]*\/low-res\//i.test(url.pathname)) {
     return json({ error: 'Unsupported image address.' }, 400);
   }
@@ -310,6 +334,27 @@ export default {
       const source = searchParams.get('source') || 'bacakomik';
       if (!Object.hasOwn(labels, source)) return json({ error: 'Unknown source.' }, 400);
       if (source === 'peppercarrot') return pepperCarrot(pathname, searchParams);
+      if (source === 'getcomics' || source === 'batcave') {
+        if (pathname === '/api/catalog') {
+          const query = searchParams.get('q')?.trim() || '';
+          if (query.length > 100) return json({ error: 'Use up to 100 characters.' }, 400);
+          const page = Math.max(1, Math.min(200, Math.floor(Number(searchParams.get('page')) || 1)));
+          try {
+            return json(await westernCatalog(source, query, page, westernHtml), 200, 60);
+          } catch (error) {
+            if (source !== 'getcomics' || page !== 1) throw error;
+            const items = (catalogFallback.getcomics?.latest || []).filter(item => item.title.toLowerCase().includes(query.toLowerCase()));
+            if (!items.length) throw error;
+            return json({ items, more: false, notice: 'Showing saved GetComics listings while the live catalog is unavailable.' });
+          }
+        }
+        if (pathname === '/api/title') {
+          const url = westernUrl(searchParams.get('url'), source);
+          if (!url) return json({ error: 'Invalid source listing.' }, 400);
+          return json(await westernDetail(source, url, westernHtml), 200, 120);
+        }
+        return json({ error: 'Open the source listing for this issue.' }, 404);
+      }
       if (pathname === '/api/catalog') {
         const query = searchParams.get('q')?.trim() || '';
         if (query.length > 100) return json({ error: 'Use up to 100 characters.' }, 400);

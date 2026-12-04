@@ -41,6 +41,7 @@ function button(text, onClick, css) {
 
 async function api(endpoint, parameters) {
   const response = await fetch('./api/' + endpoint + '?' + new URLSearchParams(parameters));
+  if (!response.headers.get('Content-Type')?.includes('application/json')) throw new Error('The source is unavailable. Try again.');
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error || 'The source is unavailable.');
   return payload;
@@ -154,6 +155,7 @@ async function showTitle(item) {
   order.setAttribute('aria-label', 'Chapter order');
   order.append(new Option('Newest first', 'desc'), new Option('Oldest first', 'asc'));
   controls.append(el('h3', 'Chapters'), order);
+  controls.hidden = item.source === 'getcomics' || item.source === 'batcave';
   const state = el('p', 'Loading chapters…', 'chapter-status');
   state.setAttribute('role', 'status');
   const list = el('ul', '', 'chapter-list');
@@ -182,7 +184,7 @@ async function showTitle(item) {
     chapters = data.chapters;
     summary.textContent = data.summary || item.summary || '';
     state.textContent = data.notice || (chapters.length ? '' : 'No chapters found on this source.');
-    renderChapters();
+    if (!data.listingOnly) renderChapters();
   } catch (error) {
     if (request === titleRequest) state.replaceChildren(document.createTextNode(error.message + ' '), button('Retry', () => showTitle(item)));
   }
