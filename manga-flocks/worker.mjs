@@ -120,12 +120,13 @@ export function webtoonListings(html) {
 
 async function weebCatalog(query, feed, offset) {
   try {
-    return await liveWeebCatalog(query, feed, offset);
+    const result = await liveWeebCatalog(query, feed, offset);
+    if (result.items.length || query || offset) return result;
   } catch (error) {
     if (query && !offset) return searchSource(query, 'weebcentral');
     if (query || offset) throw error;
-    return { items: browseFallback.weeb, more: false, notice: 'Showing featured titles while the live WeebCentral catalog is unavailable.' };
   }
+  return { items: browseFallback.weeb, more: false, notice: 'Showing featured titles while the live WeebCentral catalog is unavailable.' };
 }
 
 async function webtoonCatalog(query, feed, offset) {
@@ -167,10 +168,10 @@ async function searchSource(query, source) {
 }
 
 async function dexCover(id, filename) {
-  const root = 'https://uploads.mangadex.org/covers/' + id + '/' + filename;
-  for (const suffix of ['.256.jpg', '']) {
+  const path = '/covers/' + id + '/' + filename;
+  for (const url of ['https://mangadex.org' + path + '.256.jpg', 'https://uploads.mangadex.org' + path + '.256.jpg']) {
     try {
-      const response = await upstream(root + suffix, {
+      const response = await upstream(url, {
         headers: { Accept: 'image/*' }, redirect: 'error',
         cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 86400, '400-599': 0 } },
       }, 5);
