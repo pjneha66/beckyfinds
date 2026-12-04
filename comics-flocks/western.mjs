@@ -123,5 +123,5 @@ export async function westernDetail(source, url, fetchPage) {
   const title = plainText(html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)?.[1]);
   const published = html.match(/<meta\s+property="article:published_time"\s+content="(\d{4}-\d{2}-\d{2})/i)?.[1];
   return { summary: [title, published ? 'Posted ' + published : 'GetComics listing'].filter(Boolean).join(' · '),
-    chapters: [], listingOnly: true, notice: 'Download the issue on GetComics, then open the CBZ file here.' };
+    chapters: [], listingOnly: true, notice: 'This issue has no direct reader pages. You can open a CBZ file from your device.' };
 }

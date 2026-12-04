@@ -140,8 +140,8 @@ async function showTitle(item) {
   }
   syncSaved();
   actions.append(save);
-  if (item.url) {
-    const original = el('a', item.source === 'getcomics' ? 'Download on GetComics' : 'Open source listing');
+  if (item.url && item.source !== 'getcomics') {
+    const original = el('a', 'Open source listing');
     original.href = item.url;
     original.rel = 'noopener noreferrer';
     original.target = '_blank';
