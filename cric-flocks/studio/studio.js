@@ -311,7 +311,7 @@ async function findRosterPhoto(player) {
     } catch {}
   }
   if (photoName(player.name) === 'tristanstubbs') {
-    const url = 'https://world-cricket-scores.plant-currency-6c1.workers.dev/studio/player-photos/tristan-stubbs';
+    const url = './tristan-stubbs.jpg';
     const response = await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(7000)});
     if (response.ok && /^image\/jpeg\b/i.test(response.headers.get('content-type') ?? '')) {
       return {blob:await response.blob(),credit:'Cricbuzz',source:'https://www.cricbuzz.com/profiles/19243/triston-stubbs',

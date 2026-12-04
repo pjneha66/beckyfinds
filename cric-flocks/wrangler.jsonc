@@ -1,9 +1,0 @@
-{
-  "name": "world-cricket-scores",
-  "compatibility_date": "2026-12-03",
-  "assets": {
-    "directory": ".",
-    "binding": "ASSETS"
-  },
-  "main": "worker.mjs"
-}
