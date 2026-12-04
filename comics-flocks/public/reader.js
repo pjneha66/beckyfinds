@@ -66,6 +66,25 @@ function getImage(url, signal) {
   return cache.get(url);
 }
 
+function localImage(archive, index, signal) {
+  const key = 'local:' + index;
+  if (!cache.has(key)) cache.set(key, archive.page(index).then(async blob => {
+    signal.throwIfAborted();
+    const url = URL.createObjectURL(blob);
+    try {
+      await verifyImage(url, signal);
+      return url;
+    } catch (error) {
+      URL.revokeObjectURL(url);
+      throw error;
+    }
+  }).catch(error => {
+    cache.delete(key);
+    throw error;
+  }));
+  return cache.get(key);
+}
+
 function disconnect() {
   observer?.disconnect();
   visibility?.disconnect();
@@ -87,8 +106,10 @@ async function loadSheet(sheet, index, current) {
   try {
     const original = current.pages;
     try {
-      url = await pageImage(original, index, current.controller.signal);
-    } catch {
+      url = current.archive ? await localImage(current.archive, index, current.controller.signal)
+        : await pageImage(original, index, current.controller.signal);
+    } catch (error) {
+      if (current.archive) throw error;
       current.controller.signal.throwIfAborted();
       if (!sheet.isConnected) return;
       url = await pageImage(await refreshPages(current, original), index, current.controller.signal);
@@ -107,7 +128,7 @@ async function loadSheet(sheet, index, current) {
     retry.addEventListener('click', async () => {
       retry.disabled = true;
       try {
-        await refreshPages(current, current.pages);
+        if (!current.archive) await refreshPages(current, current.pages);
         if (session !== current) return;
         delete sheet.dataset.loading;
         loadSheet(sheet, index, current);
@@ -225,9 +246,9 @@ function move(index) {
   }
 }
 
-export async function openReader(item, chapter, start, update) {
+export async function openReader(item, chapter, start, update, archive) {
   cleanup();
-  const current = { chapter, controller: new AbortController(), index: start, update };
+  const current = { chapter, archive, controller: new AbortController(), index: start, update };
   session = current;
   status.textContent = 'Loading chapter…';
   byId('reader-title').textContent = item.title + ' · ' + chapter.title;
@@ -237,7 +258,7 @@ export async function openReader(item, chapter, start, update) {
   for (const id of ['reader-mode', 'reader-page', 'prev-page', 'next-page', 'reader-quality']) byId(id).disabled = true;
   if (!dialog.open) dialog.showModal();
   try {
-    const pages = await fetchPages(current);
+    const pages = archive ? { regular: Array.from({ length: archive.length }), saver: [] } : await fetchPages(current);
     if (session !== current) return;
     current.pages = pages;
     byId('reader-credit').textContent = provider + (pages.groups?.length ? ' · ' + pages.groups.map(group => group.name).join(', ') : '');

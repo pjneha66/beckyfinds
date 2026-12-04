@@ -4,7 +4,7 @@ A standalone Cloudflare Worker with the Sanka catalogs and Comick sources used b
 
 The English Pepper&Carrot edition uses Praha Stream’s index and images by David Revoy under CC BY 4.0.
 
-GetComics listings and covers load through the Worker. BatCave uses its public catalog when available and displays a small set of known listings during upstream errors. These two sources link to their issue listings.
+GetComics listings and covers load through the Worker. BatCave uses its public catalog when available and displays a small set of known listings during upstream errors. These two sources link to their issue listings. Downloaded CBZ files can be read locally in the browser.
 
 Readers can browse or search by source, save titles, sort chapters and resume reading on the same browser. Comics use the source’s available language. Chapter availability depends on each provider.
 

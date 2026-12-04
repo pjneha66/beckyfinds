@@ -1,5 +1,9 @@
 const getComics = 'https://getcomics.org';
 const batCave = 'https://batcave.biz';
+const weeklyCovers = {
+  '/other-comics/2026-11-25-weekly-pack/': '/share/uploads/2026/11/2026.11.25-Weekly-Pack.jpg',
+  '/other-comics/2026-11-18-weekly-pack/': '/share/uploads/2026/11/2026.11.18-Weekly-Pack.jpg',
+};
 const batCaveKnownTitles = [
   ['The Brave and the Bold (1955–1983)', '/27660-the-brave-and-the-bold-1955-1983.html'],
   ['Superman (1987–2006)', '/26650-superman-1987-2006.html'],
@@ -54,6 +58,18 @@ function card(source, title, url, cover = '') {
   };
 }
 
+export function dedupeGetComics(items) {
+  const unique = new Map();
+  for (const item of items) {
+    const url = new URL(item.url);
+    const coverPath = Object.hasOwn(weeklyCovers, url.pathname) ? weeklyCovers[url.pathname] : '';
+    const candidate = item.cover || !coverPath ? item : card('getcomics', item.title, url, getComics + coverPath);
+    const existing = unique.get(item.url);
+    if (!existing || (!existing.cover && candidate.cover)) unique.set(item.url, candidate);
+  }
+  return [...unique.values()];
+}
+
 function getComicsCards(html) {
   return [...html.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/gi)].flatMap(([, article]) => {
     const heading = article.match(/<h[1-6]\b[^>]*class="[^"]*\bpost-title\b[^"]*"[^>]*>[\s\S]*?<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
@@ -83,7 +99,7 @@ export async function westernCatalog(source, query, page, fetchPage) {
     const url = new URL(page > 1 ? '/page/' + page + '/' : '/', getComics);
     if (query) url.searchParams.set('s', query);
     const html = await fetchPage(url);
-    const items = getComicsCards(html);
+    const items = dedupeGetComics(getComicsCards(html));
     const more = items.length > 0 && /class="[^"]*(?:next\s+page-numbers|pagination-older)/i.test(html);
     return { items, more, notice: !query && items.length ? 'Showing the latest GetComics listings.' : '' };
   }
@@ -97,15 +113,15 @@ export async function westernCatalog(source, query, page, fetchPage) {
   } catch (error) { console.warn('BatCave catalog:', error.message); }
   const items = batCaveKnownTitles.filter(([title]) => !query || title.toLowerCase().includes(query.toLowerCase()))
     .map(([title, path]) => card(source, title, new URL(path, batCave)));
-  return { items, more: false, notice: 'BatCave’s live catalog is unavailable. Showing known listings.' };
+  return { items, more: false, notice: 'BatCave is refusing requests from the relay. Showing saved links.' };
 }
 
 export async function westernDetail(source, url, fetchPage) {
   if (source === 'batcave') return { summary: 'BatCave listing', chapters: [], listingOnly: true,
-    notice: 'Open the source listing to check issue availability.' };
+    notice: 'BatCave’s issue pages are currently unavailable through the relay.' };
   const html = await fetchPage(url);
   const title = plainText(html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)?.[1]);
   const published = html.match(/<meta\s+property="article:published_time"\s+content="(\d{4}-\d{2}-\d{2})/i)?.[1];
   return { summary: [title, published ? 'Posted ' + published : 'GetComics listing'].filter(Boolean).join(' · '),
-    chapters: [], listingOnly: true, notice: 'This listing provides downloads through GetComics.' };
+    chapters: [], listingOnly: true, notice: 'Download the issue on GetComics, then open the CBZ file here.' };
 }

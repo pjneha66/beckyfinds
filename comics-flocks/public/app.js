@@ -1,4 +1,5 @@
-import { openReader } from './reader.js?v=2';
+import { openReader } from './reader.js?v=3';
+import { openCbz } from './cbz.js';
 
 const byId = id => document.getElementById(id);
 const source = byId('source');
@@ -140,7 +141,7 @@ async function showTitle(item) {
   syncSaved();
   actions.append(save);
   if (item.url) {
-    const original = el('a', 'Open source listing');
+    const original = el('a', item.source === 'getcomics' ? 'Download on GetComics' : 'Open source listing');
     original.href = item.url;
     original.rel = 'noopener noreferrer';
     original.target = '_blank';
@@ -158,6 +159,27 @@ async function showTitle(item) {
   controls.hidden = item.source === 'getcomics' || item.source === 'batcave';
   const state = el('p', 'Loading chapters…', 'chapter-status');
   state.setAttribute('role', 'status');
+  if (item.source === 'getcomics' || item.source === 'batcave') {
+    const input = el('input');
+    input.type = 'file';
+    input.accept = '.cbz,application/x-cbz';
+    input.hidden = true;
+    actions.append(button('Open CBZ file', () => input.click()), input);
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file) return;
+      state.textContent = 'Opening CBZ…';
+      try {
+        const archive = await openCbz(file);
+        if (request !== titleRequest || !titleDialog.open) return;
+        state.textContent = '';
+        openReader(item, { title: file.name.replace(/\.cbz$/i, '') }, 0, () => {}, archive);
+      } catch (error) {
+        if (request === titleRequest) state.textContent = error.message || 'The CBZ file could not be opened.';
+      }
+    });
+  }
   const list = el('ul', '', 'chapter-list');
   let chapters = [];
   let shown = chaptersPerPage;

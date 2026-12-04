@@ -1,7 +1,7 @@
 import { hostedComicPage } from './comick-sources.mjs';
 import episodeIndex from './pepper-carrot-episodes.json';
 import catalogFallback from './catalog-fallback.json';
-import { westernCatalog, westernDetail, westernUrl } from './western.mjs';
+import { dedupeGetComics, westernCatalog, westernDetail, westernUrl } from './western.mjs';
 
 const sanka = ['https://www.sankavollerei.web.id/', 'https://www.sankavollerei.com/'];
 const prahaRelay = 'https://praha-stream-relay.vercel.app/api/relay';
@@ -343,7 +343,7 @@ export default {
             return json(await westernCatalog(source, query, page, westernHtml), 200, 60);
           } catch (error) {
             if (source !== 'getcomics' || page !== 1) throw error;
-            const items = (catalogFallback.getcomics?.latest || []).filter(item => item.title.toLowerCase().includes(query.toLowerCase()));
+            const items = dedupeGetComics(catalogFallback.getcomics?.latest || []).filter(item => item.title.toLowerCase().includes(query.toLowerCase()));
             if (!items.length) throw error;
             return json({ items, more: false, notice: 'Showing saved GetComics listings while the live catalog is unavailable.' });
           }
