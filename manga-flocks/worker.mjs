@@ -190,7 +190,7 @@ async function coverImage(value) {
   try { image = new URL(value); }
   catch { return reply({ error: 'Invalid cover.' }, 0, 400); }
   const dexPath = /^\/covers\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(?:jpg|jpeg|png|webp)(?:\.(?:256|512)\.jpg)?$/i;
-  const webtoonPath = /^\/\d{8}_\d+\/[a-z0-9_-]+\/[a-z0-9_.%()-]{1,210}\.(?:jpg|jpeg|png|webp)$/i;
+  const webtoonPath = /^\/\d{8}_\d+\/[a-z0-9_-]+\/[a-z0-9_.%()-]{1,210}\.(?:jpg|jpeg|png|webp|gif)$/i;
   const fromDex = image.hostname === 'uploads.mangadex.org' && dexPath.test(image.pathname);
   const fromWebtoon = image.hostname === 'webtoon-phinf.pstatic.net' && webtoonPath.test(image.pathname);
   if (image.protocol !== 'https:' || image.username || image.password || image.port ||
@@ -199,7 +199,7 @@ async function coverImage(value) {
   const variant = image.searchParams.get('type');
   image.search = '';
   image.hash = '';
-  if (fromWebtoon && /^(?:(?:q|w)\d{2,3}|opti)$/.test(variant)) image.searchParams.set('type', variant);
+  if (fromWebtoon && /^(?:(?:q|w)\d{2,3}|opti|ani)$/.test(variant)) image.searchParams.set('type', variant);
   const hosts = fromDex ? ['uploads.mangadex.org', 'mangadex.org'] : [image.hostname];
   const referer = fromDex ? 'https://mangadex.org/' : 'https://www.webtoons.com/';
   for (const host of hosts) {
