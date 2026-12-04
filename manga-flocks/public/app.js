@@ -1,6 +1,15 @@
 import { openReader } from './reader.js?v=4';
 import { bundledCovers } from './cover-index.js?v=1';
 
+const officialEditions = new Map([
+  ['qejdm-the-perfect-seniors-secret', {
+    id: '11068',
+    title: "My Perfect Senior's Secret",
+    source: 'WEBTOON',
+    officialUrl: 'https://www.webtoons.com/en/romance/my-perfect-seniors-secret/list?title_no=11068',
+  }],
+]);
+
 const byId = id => document.getElementById(id);
 const titleDialog = byId('title-dialog');
 const source = byId('source');
@@ -161,7 +170,12 @@ async function openTitle(item) {
     actions.append(link);
   }
   if (item.source === 'Comix') {
-    const availability = node('p', 'Comix reader pages are unavailable. Search WeebCentral for a readable edition.', 'chapter-status');
+    const official = officialEditions.get(item.id);
+    if (official) {
+      actions.append(button('Read official WEBTOON edition', () => openTitle({ ...item, ...official })));
+    }
+    const availability = node('p', official ? 'Public episodes are available in the official English edition.'
+      : 'Search WeebCentral for a readable edition.', 'chapter-status');
     info.append(availability);
     actions.append(button('Find on WeebCentral', () => {
       source.value = 'weeb';
