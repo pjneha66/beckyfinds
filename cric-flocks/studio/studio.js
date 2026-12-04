@@ -167,6 +167,12 @@ const livePrivacy = document.querySelector('#live-privacy');
 const audience = document.querySelector('#live-audience');
 const liveCanvas = document.querySelector('#live-canvas');
 const orientation = document.querySelector('#broadcast-orientation');
+const broadcastTheme = document.querySelector('#broadcast-theme');
+const broadcastThemes = {
+  blue: {panel:'#122956', score:'#204784', highlight:'#b9e5ff', text:'#ffffff', line:'#8ad7ff'},
+  green: {panel:'#102e27', score:'#1b5444', highlight:'#b9ffcb', text:'#ffffff', line:'#8bf5aa'},
+  gold: {panel:'#302511', score:'#60420e', highlight:'#ffdf8a', text:'#fffaf0', line:'#ffd467'}
+};
 const liveInputs = [picker,cameraFacing,stopCamera,connect,disconnect,liveTitle,livePrivacy,audience,matchField,orientation];
 let scheduled = [];
 let broadcast;
@@ -226,6 +232,7 @@ async function updateBroadcastMatch(session) {
     const balls = Object.values(competition.commentaries ?? {}).flat()
       .filter(item=>item?.shortText || item?.text).sort((a,b)=>b.period-a.period || b.sequence-a.sequence);
     const latest = balls[0]?.period;
+    trackDeliveries(session, balls, competition.status?.type?.state === 'in');
     session.graphics = {
       scores:competition.competitors.map(team=>[team.team?.abbreviation || team.team?.displayName || 'Team',team.score || '—']),
       status:competition.status?.summary || competition.status?.type?.detail || 'Live match updates',
@@ -234,6 +241,58 @@ async function updateBroadcastMatch(session) {
         .slice(0,30).reverse().map(item=>item.innings.runs)
     };
   } catch {}
+}
+
+function trackDeliveries(session, commentaries, live) {
+  const deliveries = commentaries.filter(item => item.bowler && item.over &&
+    Number.isFinite(item.period) && Number.isFinite(item.sequence));
+  const latest = deliveries[0];
+  if (!latest) return;
+  const previous = session.lastDelivery;
+  const newer = item => item.period > previous.period ||
+    (item.period === previous.period && item.sequence > previous.sequence);
+  if (previous && !newer(latest)) return;
+  session.lastDelivery = latest;
+  if (!live || !previous) return;
+  const fresh = deliveries.filter(newer).reverse();
+  session.pendingDeliveries ??= [];
+  for (const item of fresh) {
+    const summary = item.shortText || item.text;
+    session.pendingDeliveries.push({
+      title: item.dismissal?.dismissal ? 'WICKET' : item.boundary && item.scoreValue === 6 ? 'SIX' :
+        item.boundary && item.scoreValue === 4 ? 'FOUR' : 'BALL UPDATE',
+      summary
+    });
+  }
+}
+
+function paintDelivery(ctx, session, theme, width, text) {
+  const now = performance.now();
+  if (!session.delivery || now - session.delivery.started >= 1800) {
+    const next = session.pendingDeliveries?.shift();
+    session.delivery = next ? {...next, started:now} : null;
+  }
+  if (!session.delivery) return;
+  const {title, summary, started} = session.delivery;
+  const progress = Math.min((now - started) / 460, 1);
+  const x = 38 + 36 * (1 - progress) ** 2;
+  const y = 54 - 16 * Math.sin(Math.PI * progress);
+  ctx.fillStyle = theme.panel;
+  ctx.fillRect(14, 14, width - 28, 80);
+  ctx.fillStyle = theme.highlight;
+  ctx.fillRect(14, 14, width - 28, 4);
+  ctx.fillStyle = '#c82e3d';
+  ctx.beginPath();
+  ctx.arc(x, y, 13, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - 6, y + 8);
+  ctx.lineTo(x + 6, y - 8);
+  ctx.stroke();
+  text(title, 96, 46, 23, width - 120, theme.highlight);
+  text(summary, 96, 74, 20, width - 120);
 }
 
 function configureCanvas() {
@@ -259,11 +318,12 @@ function paintBroadcast(session) {
   const height = portrait ? 960 : 540;
   ctx.setTransform(liveCanvas.width / width,0,0,liveCanvas.height / height,0,0);
   const graphics = session.graphics;
+  const theme = broadcastThemes[broadcastTheme.value] || broadcastThemes.blue;
   const videoWidth = graphics && !portrait ? 690 : width;
   const videoHeight = graphics ? (portrait ? 640 : 400) : height;
   ctx.fillStyle='#090b10';
   ctx.fillRect(0,0,width,height);
-  const text = (value,x,y,size,max,fill='#f8fafc') => {
+  const text = (value,x,y,size,max,fill=theme.text) => {
     ctx.font='600 '+size+'px system-ui,sans-serif';
     ctx.fillStyle=fill;
     ctx.fillText(value || '',x,y,max);
@@ -288,35 +348,42 @@ function paintBroadcast(session) {
     text('Start camera preview',20,videoHeight/2,22,videoWidth-40,'#b2bdd1');
   }
   if (!graphics) return;
-  ctx.fillStyle='#171b2d';
-  ctx.fillRect(0,videoHeight,videoWidth,portrait ? 122 : 140);
+  paintDelivery(ctx, session, theme, videoWidth, text);
+  ctx.fillStyle=theme.panel;
+  ctx.fillRect(0,videoHeight,videoWidth,portrait ? 132 : 140);
   if (portrait) ctx.fillRect(0,772,540,188);
   else ctx.fillRect(700,0,260,540);
-  text('CRIC FLOCKS',20,videoHeight+25,17,videoWidth-40,'#c4b5fd');
+  text('CRIC FLOCKS',20,videoHeight+25,17,videoWidth-40,theme.highlight);
   graphics.scores.slice(0,2).forEach(([name,score],i)=>{
-    if (portrait) text(name+'  '+score,20,videoHeight+55+i*25,21,500);
-    else text(name+'  '+score,20+i*335,468,24,315);
+    const x = 14 + i * (portrait ? 260 : 334);
+    const y = videoHeight + 33;
+    const cardWidth = portrait ? 252 : 320;
+    ctx.fillStyle = theme.score;
+    ctx.fillRect(x, y, cardWidth, 46);
+    ctx.fillStyle = theme.highlight;
+    ctx.fillRect(x, y, 4, 46);
+    text(name + '  ' + score, x + 13, y + 32, portrait ? 26 : 30, cardWidth - 24);
   });
   text(graphics.status,20,portrait ? 751 : 511,portrait ? 15 : 17,videoWidth-40);
   const sx=portrait?16:716, sy=portrait?800:32, sw=portrait?235:228;
-  text('Commentary',sx,sy,20,sw,'#c4b5fd');
+  text('Commentary',sx,sy,20,sw,theme.highlight);
   for (const [index,line] of (graphics.headlines.length ? graphics.headlines : ['Waiting for delivery updates']).entries()) {
     text(line,sx,sy+30+index*25,15,sw);
   }
   const chartX=portrait?278:716, chartY=portrait?800:188;
-  text('Score progression',chartX,chartY,19,228,'#c4b5fd');
+  text('Score progression',chartX,chartY,19,228,theme.highlight);
   if (graphics.points.length < 2) {
     text('Waiting for chart data',chartX,chartY+33,15,228);
     return;
   }
   const top=chartY+23,bottom=portrait?916:412,left=chartX+4,right=left+215;
   const max=Math.max(...graphics.points,1),min=Math.min(...graphics.points);
-  ctx.strokeStyle='#414960';
+  ctx.strokeStyle=theme.score;
   ctx.lineWidth=1;
   ctx.strokeRect(left,top,right-left,bottom-top);
   ctx.beginPath();
-  ctx.lineWidth=3;
-  ctx.strokeStyle='#a78bfa';
+  ctx.lineWidth=4;
+  ctx.strokeStyle=theme.line;
   graphics.points.forEach((runs,index)=>{
     const x=left+(right-left)*index/(graphics.points.length-1);
     const y=bottom-(bottom-top)*(runs-min)/Math.max(max-min,1);
@@ -339,7 +406,9 @@ function refreshComposition() {
   previewScene = scene;
   configureCanvas();
   paintBroadcast(scene);
-  if (preview) previewRender = setInterval(() => paintBroadcast(scene),1000/30);
+  if (preview || match) previewRender = setInterval(() => {
+    if (preview || scene.delivery || scene.pendingDeliveries?.length) paintBroadcast(scene);
+  },1000/30);
   if (match) {
     const refresh = async () => {
       await updateBroadcastMatch(scene);
@@ -428,6 +497,7 @@ liveButton.onclick = async () => {
       body:JSON.stringify({endpoint:ingestion.rtmpsIngestionAddress,key:ingestion.streamName})});
     session.id=local.session;
     session.graphics=previewScene.match?.id === match.id && previewScene.graphics ? previewScene.graphics : seedGraphics(match);
+    if (previewScene.match?.id === match.id) session.lastDelivery = previewScene.lastDelivery;
     configureCanvas();
     paintBroadcast(session);
     session.drawTimer=setInterval(()=>paintBroadcast(session),1000/30);
@@ -470,5 +540,6 @@ window.addEventListener('pagehide',()=>{
   if (session?.id) fetch(relay+'/stop',{method:'POST',headers:{'X-Cric-Session':session.id},keepalive:true}).catch(()=>{});
 });
 orientation.onchange = matchField.onchange = refreshComposition;
+broadcastTheme.onchange = () => paintBroadcast(broadcast || previewScene);
 refreshComposition();
 loadBroadcastMatches();

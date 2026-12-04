@@ -60,6 +60,13 @@ if (location.hostname === 'pjneha66.github.io') location.replace("https://world-
   <label>Orientation
     <select id="broadcast-orientation"><option value="landscape">Horizontal (16:9)</option><option value="portrait">Vertical (9:16)</option></select>
   </label>
+  <label>Broadcast theme
+    <select id="broadcast-theme">
+      <option value="blue">Stadium Blue</option>
+      <option value="green">Pitch Green</option>
+      <option value="gold">Amber Contrast</option>
+    </select>
+  </label>
   <video id="camera" muted autoplay playsinline hidden></video>
   <canvas id="live-canvas" width="1280" height="720" aria-label="Broadcast preview"></canvas>
   <div class="actions">
@@ -80,6 +87,6 @@ if (location.hostname === 'pjneha66.github.io') location.replace("https://world-
 </section>
 </main>
 <script src="./studio-config.js"></script>
-<script src="./studio.js?v=landscape-6"></script>
+<script src="./studio.js?v=themes-7"></script>
 </body>
 </html>
