@@ -4,6 +4,8 @@ const weeb = 'https://weebcentral.com';
 const weebImageHosts = {
   scans: 'https://scans-hot.planeptune.us',
   hot: 'https://hot.planeptune.us',
+  official: 'https://official.lowee.us',
+  lastation: 'https://scans.lastation.us',
 };
 const weebImagePath = /^\/manga\/[a-z0-9_-]+\/[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i;
 const ULID = '[0-9A-HJKMNP-TV-Z]{26}';
@@ -243,14 +245,18 @@ export function weebChapterImages(html) {
   for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
     const page = Number(tag.match(/\balt="Page (\d+)"/i)?.[1]);
     const src = tag.match(/\bsrc="([^"]+)"/i)?.[1];
-    if (!page || !src) continue;
+    if (!Number.isSafeInteger(page) || page < 1 || page > 2000) continue;
+    if (!pages.has(page)) pages.set(page, null);
+    if (!src) continue;
     const origin = Object.entries(weebImageHosts).find(([, url]) => src.startsWith(url + '/'));
     if (!origin) continue;
     const [cdn] = origin;
     const path = new URL(src).pathname;
     if (weebImagePath.test(path)) pages.set(page, '/api/weeb/image?' + new URLSearchParams({ cdn, path }));
   }
-  return [...pages.keys()].sort((a, b) => a - b).map(page => pages.get(page));
+  if (![...pages.values()].some(Boolean)) return [];
+  // Preserve the source's page numbers when an individual image is missing.
+  return Array.from({ length: Math.max(...pages.keys()) }, (_, index) => pages.get(index + 1) ?? null);
 }
 
 async function weebImage(path, cdn) {
