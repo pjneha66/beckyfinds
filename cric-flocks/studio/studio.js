@@ -298,11 +298,36 @@ async function findOpenversePhoto(player) {
     licenseUrl:license.href};
 }
 
+async function findRosterPhoto(player) {
+  const rosterUrl = player.headshot;
+  const id = /^\d{1,12}$/.test(player.id) ? player.id : '';
+  const expected = id ? 'https://a.espncdn.com/i/headshots/cricket/players/full/' + id + '.png' : '';
+  if (expected && (!rosterUrl || rosterUrl === expected)) {
+    try {
+      const response = await fetch(expected,{credentials:'omit',signal:AbortSignal.timeout(4500)});
+      if (response.ok && /^image\/(?:png|jpeg|webp)\b/i.test(response.headers.get('content-type') ?? '')) {
+        return {blob:await response.blob(),credit:'ESPN',source:expected,articleTitle:player.name,fileName:player.name};
+      }
+    } catch {}
+  }
+  if (photoName(player.name) === 'tristanstubbs') {
+    const url = 'https://world-cricket-scores.plant-currency-6c1.workers.dev/studio/player-photos/tristan-stubbs';
+    const response = await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(7000)});
+    if (response.ok && /^image\/jpeg\b/i.test(response.headers.get('content-type') ?? '')) {
+      return {blob:await response.blob(),credit:'Cricbuzz',source:'https://www.cricbuzz.com/profiles/19243/triston-stubbs',
+        articleTitle:player.name,fileName:player.name};
+    }
+  }
+  return null;
+}
+
 async function findPlayerPhoto(player, automatic = false) {
   let wikipedia;
   try { wikipedia = await findWikipediaPhoto(player); } catch {}
   if (wikipedia && (!automatic || matchesAutomaticPhoto(player,wikipedia))) return wikipedia;
-  return findOpenversePhoto(player);
+  let openverse;
+  try { openverse = await findOpenversePhoto(player); } catch {}
+  return openverse || findRosterPhoto(player);
 }
 
 function matchesAutomaticPhoto(player, result) {
@@ -375,11 +400,15 @@ function activePlayers(summary, competition, deliveries) {
   if (status?.type?.state !== 'in') return [];
   const delivery = deliveries.find(item => item.bowler && item.over &&
     (status.period == null || Number(item.period) === Number(status.period)));
+  const allPlayers = (summary.rosters ?? []).flatMap(group => group.roster ?? []);
   const roster = (summary.rosters ?? []).filter(group => !status.battingTeamId ||
     String(group.team?.id) === String(status.battingTeamId)).flatMap(group => group.roster ?? []);
   function card(athlete, role, stats) {
     const name = athlete?.displayName || athlete?.shortName || athlete?.name;
-    return athlete?.id != null && name ? {id:String(athlete.id),name,role,stats} : null;
+    if (athlete?.id == null || !name) return null;
+    const id = String(athlete.id);
+    const rosterAthlete = allPlayers.find(entry => String(entry.athlete?.id) === id)?.athlete;
+    return {id,name,role,stats,headshot:rosterAthlete?.headshot?.href || athlete.headshot?.href};
   }
   function batter(role, feedPlayer) {
     const entry = roster.find(item => item.active && item.activeName?.trim().toLowerCase() === role.toLowerCase());
@@ -497,7 +526,7 @@ async function updateBroadcastMatch(session) {
           const athlete = entry.athlete;
           const id = athlete?.id == null ? '' : String(athlete.id);
           const name = athlete?.displayName || athlete?.shortName || athlete?.name;
-          if (id && name && !roster.has(id)) roster.set(id,{id,name});
+          if (id && name && !roster.has(id)) roster.set(id,{id,name,headshot:athlete.headshot?.href});
         }
       }
       updateHeadshotPlayers([...roster.values()]);
