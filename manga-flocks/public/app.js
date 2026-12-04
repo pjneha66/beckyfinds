@@ -45,8 +45,8 @@ function cover(item) {
     image.loading = 'lazy';
     image.referrerPolicy = 'no-referrer';
     const dexCover = item.cover.match(/^https:\/\/uploads\.mangadex\.org\/covers\/([a-f0-9-]+\/[a-f0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif))(?:\.256\.jpg)?$/i);
-    const urls = dexCover ? ['./api/cover/' + dexCover[1],
-      'https://mangadex.org/covers/' + dexCover[1] + '.256.jpg', item.cover] : [item.cover];
+    const alternate = dexCover ? 'https://mangadex.org/covers/' + dexCover[1] : '';
+    const urls = alternate ? [alternate + '.256.jpg', item.cover, alternate] : [item.cover];
     image.addEventListener('error', () => {
       if (urls.length) image.src = urls.shift();
       else image.remove();

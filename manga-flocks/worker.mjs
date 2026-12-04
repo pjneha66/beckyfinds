@@ -167,26 +167,6 @@ async function searchSource(query, source) {
   return { items, more: false };
 }
 
-async function dexCover(id, filename) {
-  const path = '/covers/' + id + '/' + filename;
-  for (const url of ['https://mangadex.org' + path + '.256.jpg', 'https://uploads.mangadex.org' + path + '.256.jpg']) {
-    try {
-      const response = await upstream(url, {
-        headers: { Accept: 'image/*' }, redirect: 'error',
-        cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 86400, '400-599': 0 } },
-      }, 5);
-      const type = response.headers.get('content-type');
-      if (type && /^image\/(jpeg|png|webp|gif|avif)$/i.test(type)) {
-        return new Response(response.body, { headers: {
-          'Content-Type': type, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff',
-        } });
-      }
-      await response.body?.cancel();
-    } catch {}
-  }
-  return reply({ error: 'Cover unavailable.' }, 0, 502);
-}
-
 function chapterLabel(attributes) {
   const name = attributes.chapter ? 'Chapter ' + attributes.chapter : 'One-shot';
   return attributes.title ? name + ' · ' + attributes.title : name;
@@ -224,8 +204,6 @@ export default {
     try {
       const language = languages.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
       const offset = Math.max(0, Math.min(9984, Math.floor(Number(url.searchParams.get('offset')) || 0)));
-      const cover = url.pathname.match(/^\/api\/cover\/([a-f0-9-]+)\/([a-f0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif))$/i);
-      if (cover && UUID.test(cover[1]) && UUID.test(cover[2].split('.')[0])) return await dexCover(cover[1], cover[2]);
       if (url.pathname === '/api/catalog') {
         const query = url.searchParams.get('q')?.trim() || '';
         if (query.length > 100) return reply({ error: 'Use up to 100 characters.' }, 0, 400);
