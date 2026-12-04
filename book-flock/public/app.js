@@ -178,6 +178,8 @@ async function openEdition(book, collectionTitle = '') {
   byId('notice-text').textContent = '';
   editionLookup.hidden = readable || !book.author || book.title.length > 240 || book.author.length > 240;
   editionLookup.disabled = false;
+  editionLookup.textContent = 'Find a readable edition';
+  editionLookup.dataset.related = '';
   byId('book-status').textContent = readable ? 'Opening the edition…'
     : editionLookup.hidden ? 'A readable edition is unavailable here.' : 'Catalog listing';
   if (!modal.open) modal.showModal();
@@ -222,6 +224,13 @@ async function openEdition(book, collectionTitle = '') {
 }
 
 editionLookup.addEventListener('click', async () => {
+  if (editionLookup.dataset.related) {
+    modal.close();
+    byId('readable-only').checked = true;
+    byId('search-form').requestSubmit();
+    byId('search-results').scrollIntoView({ block: 'start' });
+    return;
+  }
   const book = selected;
   const current = reading;
   const status = byId('book-status');
@@ -234,7 +243,13 @@ editionLookup.addEventListener('click', async () => {
       await openBook(item);
       return;
     }
-    status.textContent = 'No matching readable edition found.';
+    status.textContent = 'Project Gutenberg has no matching edition for this title.';
+    if (byId('query').value.trim().length >= 2 && !byId('readable-only').checked) {
+      editionLookup.dataset.related = 'true';
+      editionLookup.textContent = 'Show readable search results';
+    } else {
+      editionLookup.hidden = true;
+    }
   } catch (error) {
     if (current === reading && modal.open) status.textContent = error.message || 'Edition lookup is temporarily unavailable.';
   } finally {
