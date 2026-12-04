@@ -199,7 +199,7 @@ async function coverImage(value) {
   const variant = image.searchParams.get('type');
   image.search = '';
   image.hash = '';
-  if (fromWebtoon && /^(?:q|w)\d{2,3}$/.test(variant)) image.searchParams.set('type', variant);
+  if (fromWebtoon && /^(?:(?:q|w)\d{2,3}|opti)$/.test(variant)) image.searchParams.set('type', variant);
   const hosts = fromDex ? ['uploads.mangadex.org', 'mangadex.org'] : [image.hostname];
   const referer = fromDex ? 'https://mangadex.org/' : 'https://www.webtoons.com/';
   for (const host of hosts) {
@@ -219,6 +219,70 @@ async function coverImage(value) {
     } catch (error) { console.warn('Cover source unavailable:', host, error.message); }
   }
   return reply({ error: 'Cover unavailable.' }, 0, 502);
+}
+
+const webtoonOrigin = 'https://www.webtoons.com';
+
+function webtoonLink(value, viewer) {
+  try {
+    const url = new URL(value, webtoonOrigin);
+    const path = viewer ? /^\/en\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\/viewer$/i
+      : /^\/en\/[a-z0-9-]+\/[a-z0-9-]+\/list$/i;
+    if (url.origin !== webtoonOrigin || url.username || url.password || !path.test(url.pathname)) return null;
+    const title = url.searchParams.get('title_no');
+    const episode = url.searchParams.get('episode_no');
+    if (!/^\d{1,10}$/.test(title) || (viewer && !/^\d{1,8}$/.test(episode))) return null;
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('title_no', title);
+    if (viewer) url.searchParams.set('episode_no', episode);
+    return url;
+  } catch { return null; }
+}
+
+export function webtoonEpisodes(html, series, page) {
+  const title = series.searchParams.get('title_no');
+  const items = new Map();
+  let first = null;
+  let next = null;
+  for (const [, href, attributes, body] of html.matchAll(/<a\b[^>]*href="([^"]+)"([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const link = decode(href);
+    const viewer = webtoonLink(link, true);
+    if (viewer?.searchParams.get('title_no') === title) {
+      const number = viewer.searchParams.get('episode_no');
+      const label = body.match(/<span class="subj">\s*<span>([^<]+)/i)?.[1];
+      const item = { id: title + '-' + number, title: label ? decode(label.trim()) : 'Episode ' + number,
+        source: 'WEBTOON', language: 'en', groups: [], url: viewer.href };
+      if (attributes.includes('detail_list_link')) items.set(number, item);
+      if (attributes.includes('id="_btnEpisode"')) first = item;
+    } else if (attributes.includes('pg_page') || attributes.includes('pg_next')) {
+      const list = new URL(link, webtoonOrigin);
+      if (list.origin === webtoonOrigin && list.pathname === series.pathname &&
+          list.searchParams.get('title_no') === title && Number(list.searchParams.get('page')) === page + 1) next = page + 1;
+    }
+  }
+  return { items: [...items.values()], first, next };
+}
+
+export function webtoonPages(html) {
+  return [...html.matchAll(/<img\b[^>]*>/gi)].flatMap(([tag]) => {
+    if (!/\bclass="[^"]*\b_images\b[^"]*"/.test(tag)) return [];
+    const raw = tag.match(/\bdata-url="([^"]+)"/i)?.[1];
+    if (!raw) return [];
+    try {
+      const image = new URL(decode(raw));
+      if (image.origin !== 'https://webtoon-phinf.pstatic.net' || image.username || image.password) return [];
+      return ['/api/cover?' + new URLSearchParams({ url: image.href })];
+    } catch { return []; }
+  });
+}
+
+async function webtoonHtml(url) {
+  const response = await upstream(url.href, {
+    redirect: 'manual', headers: { Accept: 'text/html' },
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 120, '400-599': 0 } },
+  });
+  return response.text();
 }
 
 async function weebFragment(path) {
@@ -314,6 +378,19 @@ export default {
       const language = languages.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
       const order = url.searchParams.get('order');
       const offset = Math.max(0, Math.min(9984, Math.floor(Number(url.searchParams.get('offset')) || 0)));
+      if (url.pathname === '/api/webtoon/episodes' || url.pathname === '/api/webtoon/pages') {
+        const viewer = url.pathname.endsWith('/pages');
+        const link = webtoonLink(url.searchParams.get('url'), viewer);
+        if (!link) return reply({ error: 'Invalid WEBTOON listing or episode.' }, 0, 400);
+        if (viewer) {
+          const regular = webtoonPages(await webtoonHtml(link));
+          return regular.length ? reply({ regular, saver: [], groups: [] }) :
+            reply({ error: 'This episode has no publicly available pages.' }, 0, 404);
+        }
+        const page = Math.max(1, Math.min(1000, Math.floor(Number(url.searchParams.get('page')) || 1)));
+        link.searchParams.set('page', String(page));
+        return reply(webtoonEpisodes(await webtoonHtml(link), link, page), 120);
+      }
       if (url.pathname === '/api/weeb/image') {
         return await weebImage(url.searchParams.get('path'), url.searchParams.get('cdn') ?? 'scans');
       }

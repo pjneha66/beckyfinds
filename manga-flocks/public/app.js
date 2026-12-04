@@ -1,4 +1,4 @@
-import { openReader } from './reader.js?v=3';
+import { openReader } from './reader.js?v=4';
 import { bundledCovers } from './cover-index.js?v=1';
 
 const byId = id => document.getElementById(id);
@@ -160,10 +160,10 @@ async function openTitle(item) {
     link.rel = 'noopener noreferrer';
     actions.append(link);
   }
-  if (item.source === 'WEBTOON') {
+  const fromWebtoon = item.source === 'WEBTOON';
+  if (fromWebtoon) {
     copy.textContent = item.latestChapter ? 'Latest episode on the catalog: ' + item.latestChapter : 'Official WEBTOON listing.';
     officialLink(item.officialUrl);
-    return;
   }
   const fromWeeb = item.source === 'WeebCentral';
   if (fromWeeb) {
@@ -180,19 +180,19 @@ async function openTitle(item) {
   choices.removeAttribute('id');
   choices.setAttribute('aria-label', 'Chapter language');
   choices.value = language.value;
-  tools.append(node('h3', 'Chapters'));
-  if (!fromWeeb) tools.append(choices);
+  tools.append(node('h3', fromWebtoon ? 'Episodes' : 'Chapters'));
+  if (!fromWeeb && !fromWebtoon) tools.append(choices);
   const order = node('select');
   order.setAttribute('aria-label', 'Chapter order');
   order.append(new Option('Ascending', 'asc'), new Option('Descending', 'desc'));
   order.value = fromWeeb ? 'desc' : 'asc';
-  tools.append(order);
+  if (!fromWebtoon) tools.append(order);
   const state = node('p', 'Loading chapters…', 'chapter-status');
   state.setAttribute('role', 'status');
   const list = node('ul', '', 'chapter-list');
   let nextOffset = 0;
   let chapterRequest = 0;
-  const loadMore = button('Load more chapters', () => loadChapters(true));
+  const loadMore = button(fromWebtoon ? 'Load more episodes' : 'Load more chapters', () => loadChapters(true));
   loadMore.hidden = true;
   const alternatives = node('div', '', 'detail-actions');
   const allLanguages = button('Show all languages', () => {
@@ -217,10 +217,15 @@ async function openTitle(item) {
     loadMore.hidden = true;
     alternatives.hidden = true;
     if (!append) list.replaceChildren();
-    state.textContent = 'Loading chapters…';
+    state.textContent = fromWebtoon ? 'Loading episodes…' : 'Loading chapters…';
     try {
-      const result = await api((fromWeeb ? './api/weeb/chapters/' : './api/chapters/') + item.id, { lang: choices.value, order: order.value, offset: append ? nextOffset : 0 });
+      const result = fromWebtoon
+        ? await api('./api/webtoon/episodes', { url: item.officialUrl, page: append ? nextOffset : 1 })
+        : await api((fromWeeb ? './api/weeb/chapters/' : './api/chapters/') + item.id, { lang: choices.value, order: order.value, offset: append ? nextOffset : 0 });
       if (current !== detailId || request !== chapterRequest) return;
+      if (fromWebtoon && !append && result.first && !actions.querySelector('.first-episode')) {
+        actions.prepend(button('Read episode 1', () => readChapter(item, result.first), 'first-episode'));
+      }
       for (const chapter of result.items) {
         const row = node('li');
         row.append(button([chapter.title, chapter.language.toUpperCase(), ...chapter.groups.map(group => group.name)].join(' · '),
@@ -231,9 +236,9 @@ async function openTitle(item) {
       loadMore.hidden = nextOffset === null;
       const empty = !list.children.length && nextOffset === null;
       state.textContent = list.children.length ? '' : empty
-        ? (choices.value === 'all' || fromWeeb ? 'No chapters are available from this source.' : 'No chapters in this language on MangaDex.')
+        ? (fromWebtoon ? 'No public episodes found.' : choices.value === 'all' || fromWeeb ? 'No chapters are available from this source.' : 'No chapters in this language on MangaDex.')
         : 'No readable chapters on this page.';
-      alternatives.hidden = !empty || fromWeeb;
+      alternatives.hidden = !empty || fromWeeb || fromWebtoon;
       allLanguages.hidden = choices.value === 'all';
     } catch (error) {
       if (current === detailId && request === chapterRequest) {
