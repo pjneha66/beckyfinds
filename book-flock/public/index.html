@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=5">
-  <script type="module" src="./app.js?v=6"></script>
+  <script type="module" src="./app.js?v=7"></script>
 </head>
 <body>
   <header class="header">
@@ -33,12 +33,13 @@
           <input id="query" type="search" minlength="2" maxlength="120" placeholder="Title or author" required>
           <button class="primary" type="submit">Search books</button>
         </form>
+        <label><input id="readable-only" type="checkbox"> Read here only</label>
       </div>
       <div id="feature" class="hero-book"></div>
     </section>
     <section id="search-results" aria-labelledby="results-title" hidden>
       <div class="section-heading"><h2 id="results-title">Search results</h2></div>
-      <label class="search-source">Catalog
+      <label class="search-source" id="search-catalog">Catalog
         <select id="source-filter">
           <option value="all">All catalogs</option>
           <option>Project Gutenberg</option>

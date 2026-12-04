@@ -311,16 +311,20 @@ byId('search-form').addEventListener('submit', async event => {
   const query = byId('query').value.trim();
   if (query.length < 2) return;
   const current = ++searching;
+  const readable = byId('readable-only').checked;
+  byId('search-catalog').hidden = readable;
+  if (readable) byId('source-filter').value = 'all';
+  searchItems = [];
   byId('search-results').hidden = false;
   byId('results-title').textContent = 'Results for “' + query + '”';
   byId('search-status').textContent = 'Searching…';
   byId('results').replaceChildren();
   try {
-    const result = await api('./api/search?' + new URLSearchParams({ q: query }));
+    const result = await api('./api/search?' + new URLSearchParams({ q: query, readable: readable ? '1' : '0' }));
     if (current !== searching) return;
     searchItems = result.items;
     const count = showResults();
-    byId('search-status').textContent = (count ? count + (count === 1 ? ' title' : ' titles') : 'No matching titles') +
+    byId('search-status').textContent = (count ? count + (count === 1 ? ' title' : ' titles') : readable ? 'No matching readable editions' : 'No matching titles') +
       (result.unavailable?.length ? ' · Could not reach ' + result.unavailable.join(', ') + '.' : '');
   } catch (error) {
     if (current !== searching) return;

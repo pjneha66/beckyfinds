@@ -41,29 +41,46 @@ function matchKey(value) {
   return value.normalize('NFKC').toLowerCase().replace(/\$[a-z]\b/gi, '').replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
+async function gutenbergListings(query) {
+  const response = await upstream(projectGutenberg + '/ebooks/search/?' + new URLSearchParams({ query }));
+  if (!response.ok) throw new Error('Catalog unavailable');
+  const html = await boundedText(response);
+  if (!html) throw new Error('Catalog unavailable');
+  return Array.from(html.matchAll(/<a\s+class="link"\s+href="\/ebooks\/(\d{1,7})"[^>]*>([\s\S]*?)<\/a>/g),
+    ([, id, listing]) => ({
+      id,
+      title: decode(listing.match(/<span class="title">([^<]+)<\/span>/)?.[1] || ''),
+      author: decode(listing.match(/<span class="subtitle">([^<]+)<\/span>/)?.[1] || ''),
+    })).filter(item => item.title);
+}
+
+function listingEdition({ id, title, author }) {
+  return gutenbergBook({ id: Number(id), title, authors: [{ name: author }], copyright: false });
+}
+
+async function searchReadable(query) {
+  const listings = (await gutenbergListings(query)).slice(0, 12);
+  const checked = await Promise.allSettled(listings.map(async listing =>
+    await publicTextEdition(listing.id) ? listingEdition(listing) : null));
+  const items = checked.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
+  if (!items.length && checked.some(result => result.status === 'rejected')) throw new Error('Edition metadata unavailable');
+  return reply({ items }, 300);
+}
+
 async function findEdition(params) {
   const title = params.get('title')?.trim() || '';
   const author = params.get('author')?.trim() || '';
   if (!title || title.length > 240 || !author || author.length > 240 || !matchKey(title) || !matchKey(author)) {
     return reply({ error: 'A valid book title and author are required.' }, 0, 400);
   }
-  const response = await upstream(projectGutenberg + '/ebooks/search/?' + new URLSearchParams({ query: title }));
-  if (!response.ok) throw new Error('Catalog unavailable');
-  const html = await boundedText(response);
-  if (!html) throw new Error('Catalog unavailable');
   const titleKey = matchKey(title);
   const authorKeys = new Set([matchKey(author)]);
   const inverted = author.match(/^([^,]+),\s*([^,]+)$/);
   if (inverted) authorKeys.add(matchKey(inverted[2] + ' ' + inverted[1]));
-  const listings = html.matchAll(/<a\s+class="link"\s+href="\/ebooks\/(\d{1,7})"[^>]*>([\s\S]*?)<\/a>/g);
-  for (const [, id, listing] of listings) {
-    const name = decode(listing.match(/<span class="title">([^<]+)<\/span>/)?.[1] || '');
-    const creator = decode(listing.match(/<span class="subtitle">([^<]+)<\/span>/)?.[1] || '');
+  for (const { id, title: name, author: creator } of await gutenbergListings(title)) {
     if (matchKey(name) !== titleKey || !authorKeys.has(matchKey(creator))) continue;
     if (!await publicTextEdition(id)) continue;
-    return reply({ item: gutenbergBook({
-      id: Number(id), title: name, authors: [{ name: creator }], copyright: false,
-    }) }, 900);
+    return reply({ item: listingEdition({ id, title: name, author: creator }) }, 900);
   }
   return reply({ item: null }, 300);
 }
@@ -200,6 +217,7 @@ export default {
       if (url.pathname === '/api/search') {
         const query = url.searchParams.get('q')?.trim() || '';
         if (query.length < 2 || query.length > 120) return reply({ error: 'Enter 2–120 characters.' }, 0, 400);
+        if (url.searchParams.get('readable') === '1') return await searchReadable(query);
         const results = await Promise.allSettled([
           data(gutenberg + '?search=' + encodeURIComponent(query.toLowerCase()))
             .then(value => (value.results ?? []).slice(0, 12).map(gutenbergBook).filter(Boolean)),
