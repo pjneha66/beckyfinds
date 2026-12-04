@@ -1,7 +1,10 @@
 import browseFallback from './browse-fallback.json';
 
 const weeb = 'https://weebcentral.com';
-const weebImages = 'https://scans-hot.planeptune.us';
+const weebImageHosts = {
+  scans: 'https://scans-hot.planeptune.us',
+  hot: 'https://hot.planeptune.us',
+};
 const weebImagePath = /^\/manga\/[a-z0-9_-]+\/[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i;
 const ULID = '[0-9A-HJKMNP-TV-Z]{26}';
 const dex = 'https://api.mangadex.org';
@@ -240,16 +243,21 @@ export function weebChapterImages(html) {
   for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
     const page = Number(tag.match(/\balt="Page (\d+)"/i)?.[1]);
     const src = tag.match(/\bsrc="([^"]+)"/i)?.[1];
-    if (!page || !src?.startsWith(weebImages + '/')) continue;
+    if (!page || !src) continue;
+    const origin = Object.entries(weebImageHosts).find(([, url]) => src.startsWith(url + '/'));
+    if (!origin) continue;
+    const [cdn] = origin;
     const path = new URL(src).pathname;
-    if (weebImagePath.test(path)) pages.set(page, '/api/weeb/image?' + new URLSearchParams({ path }));
+    if (weebImagePath.test(path)) pages.set(page, '/api/weeb/image?' + new URLSearchParams({ cdn, path }));
   }
   return [...pages.keys()].sort((a, b) => a - b).map(page => pages.get(page));
 }
 
-async function weebImage(path) {
-  if (!weebImagePath.test(path)) return reply({ error: 'Invalid page image.' }, 0, 400);
-  const response = await upstream(weebImages + path, {
+async function weebImage(path, cdn) {
+  if (!Object.hasOwn(weebImageHosts, cdn) || !weebImagePath.test(path)) {
+    return reply({ error: 'Invalid page image.' }, 0, 400);
+  }
+  const response = await upstream(weebImageHosts[cdn] + path, {
     redirect: 'manual', headers: { Accept: 'image/*', Referer: weeb + '/' },
   });
   const type = response.headers.get('Content-Type')?.split(';')[0].trim();
@@ -300,7 +308,9 @@ export default {
       const language = languages.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
       const order = url.searchParams.get('order');
       const offset = Math.max(0, Math.min(9984, Math.floor(Number(url.searchParams.get('offset')) || 0)));
-      if (url.pathname === '/api/weeb/image') return await weebImage(url.searchParams.get('path'));
+      if (url.pathname === '/api/weeb/image') {
+        return await weebImage(url.searchParams.get('path'), url.searchParams.get('cdn') ?? 'scans');
+      }
       const weebRoute = url.pathname.match(new RegExp('^/api/weeb/(chapters|pages)/(' + ULID + ')$'));
       if (weebRoute) {
         const [, action, id] = weebRoute;
