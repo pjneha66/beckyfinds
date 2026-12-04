@@ -107,8 +107,15 @@ async function readGutenberg(id) {
   return reply({ error: 'A plain-text edition is unavailable here. Open the source edition for other formats.' }, 0, 404);
 }
 
-async function readStandard(slug) {
+async function readStandard(slug, assets, origin) {
   if (!/^[a-z0-9-]{1,95}\/[a-z0-9-]{1,120}(?:\/[a-z0-9-]{1,95})?$/.test(slug)) return reply({ error: 'Invalid book.' }, 0, 400);
+  if (assets) {
+    const bundled = await assets.fetch(new Request(origin + '/standard/' + slug.replaceAll('/', '_') + '.txt'));
+    if (bundled.ok) {
+      const text = await boundedText(bundled);
+      if (text) return reply({ text }, 3600);
+    }
+  }
   const html = await boundedText(await upstream(standard + '/ebooks/' + slug + '/text/single-page', 10));
   const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1];
   if (!body) return reply({ error: 'This edition is unavailable here.' }, 0, 404);
@@ -119,7 +126,7 @@ async function readStandard(slug) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     if (request.method !== 'GET') return reply({ error: 'Method not allowed.' }, 0, 405);
     const url = new URL(request.url);
     try {
@@ -137,12 +144,18 @@ export default {
           partial: results.some(result => result.status === 'rejected') }, 300);
       }
       if (url.pathname === '/api/releases') {
-        const response = await upstream(standard + '/feeds/atom/new-releases');
-        if (!response.ok) return reply({ error: 'New editions are unavailable.' }, 0, 502);
-        return reply({ items: standardReleases(await response.text()) }, 900);
+        try {
+          const response = await upstream(standard + '/feeds/atom/new-releases');
+          if (response.ok) {
+            const items = standardReleases(await response.text());
+            if (items.length) return reply({ items }, 900);
+          }
+        } catch { /* Use the bundled feed snapshot. */ }
+        const snapshot = await env?.ASSETS?.fetch(new Request(url.origin + '/releases.json'));
+        return snapshot?.ok ? reply(await snapshot.json(), 300) : reply({ error: 'New editions are unavailable.' }, 0, 502);
       }
       if (url.pathname === '/api/read/gutenberg') return await readGutenberg(url.searchParams.get('book') || '');
-      if (url.pathname === '/api/read/standard') return await readStandard(url.searchParams.get('book') || '');
+      if (url.pathname === '/api/read/standard') return await readStandard(url.searchParams.get('book') || '', env?.ASSETS, url.origin);
       return reply({ error: 'Not found.' }, 0, 404);
     } catch {
       return reply({ error: 'The source is temporarily unavailable.' }, 0, 502);

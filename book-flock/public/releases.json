@@ -1,0 +1,124 @@
+{
+  "items": [
+    {
+      "id": "se:ann-radcliffe/the-italian",
+      "title": "The Italian",
+      "author": "Ann Radcliffe",
+      "cover": "https://standardebooks.org/ebooks/ann-radcliffe/the-italian/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "ann-radcliffe/the-italian",
+      "url": "https://standardebooks.org/ebooks/ann-radcliffe/the-italian"
+    },
+    {
+      "id": "se:david-hume/an-enquiry-concerning-the-principles-of-morals",
+      "title": "An Enquiry Concerning the Principles of Morals",
+      "author": "David Hume",
+      "cover": "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-the-principles-of-morals/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "david-hume/an-enquiry-concerning-the-principles-of-morals",
+      "url": "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-the-principles-of-morals"
+    },
+    {
+      "id": "se:italo-svevo/confessions-of-zeno/beryl-de-zoete",
+      "title": "Confessions of Zeno",
+      "author": "Italo Svevo",
+      "cover": "https://standardebooks.org/ebooks/italo-svevo/confessions-of-zeno/beryl-de-zoete/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "italo-svevo/confessions-of-zeno/beryl-de-zoete",
+      "url": "https://standardebooks.org/ebooks/italo-svevo/confessions-of-zeno/beryl-de-zoete"
+    },
+    {
+      "id": "se:henry-wade/the-duke-of-yorks-steps",
+      "title": "The Duke of York’s Steps",
+      "author": "Henry Wade",
+      "cover": "https://standardebooks.org/ebooks/henry-wade/the-duke-of-yorks-steps/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "henry-wade/the-duke-of-yorks-steps",
+      "url": "https://standardebooks.org/ebooks/henry-wade/the-duke-of-yorks-steps"
+    },
+    {
+      "id": "se:edgar-rice-burroughs/a-fighting-man-of-mars",
+      "title": "A Fighting Man of Mars",
+      "author": "Edgar Rice Burroughs",
+      "cover": "https://standardebooks.org/ebooks/edgar-rice-burroughs/a-fighting-man-of-mars/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "edgar-rice-burroughs/a-fighting-man-of-mars",
+      "url": "https://standardebooks.org/ebooks/edgar-rice-burroughs/a-fighting-man-of-mars"
+    },
+    {
+      "id": "se:arthur-conan-doyle/sir-nigel",
+      "title": "Sir Nigel",
+      "author": "Arthur Conan Doyle",
+      "cover": "https://standardebooks.org/ebooks/arthur-conan-doyle/sir-nigel/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "arthur-conan-doyle/sir-nigel",
+      "url": "https://standardebooks.org/ebooks/arthur-conan-doyle/sir-nigel"
+    },
+    {
+      "id": "se:edgar-rice-burroughs/the-cave-girl",
+      "title": "The Cave Girl",
+      "author": "Edgar Rice Burroughs",
+      "cover": "https://standardebooks.org/ebooks/edgar-rice-burroughs/the-cave-girl/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "edgar-rice-burroughs/the-cave-girl",
+      "url": "https://standardebooks.org/ebooks/edgar-rice-burroughs/the-cave-girl"
+    },
+    {
+      "id": "se:henry-seton-merriman/with-edged-tools",
+      "title": "With Edged Tools",
+      "author": "Henry Seton Merriman",
+      "cover": "https://standardebooks.org/ebooks/henry-seton-merriman/with-edged-tools/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "henry-seton-merriman/with-edged-tools",
+      "url": "https://standardebooks.org/ebooks/henry-seton-merriman/with-edged-tools"
+    },
+    {
+      "id": "se:carolyn-wells/the-gold-bag",
+      "title": "The Gold Bag",
+      "author": "Carolyn Wells",
+      "cover": "https://standardebooks.org/ebooks/carolyn-wells/the-gold-bag/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "carolyn-wells/the-gold-bag",
+      "url": "https://standardebooks.org/ebooks/carolyn-wells/the-gold-bag"
+    },
+    {
+      "id": "se:fergus-hume/the-green-mummy",
+      "title": "The Green Mummy",
+      "author": "Fergus Hume",
+      "cover": "https://standardebooks.org/ebooks/fergus-hume/the-green-mummy/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "fergus-hume/the-green-mummy",
+      "url": "https://standardebooks.org/ebooks/fergus-hume/the-green-mummy"
+    },
+    {
+      "id": "se:a-e-w-mason/the-prisoner-in-the-opal",
+      "title": "The Prisoner in the Opal",
+      "author": "A. E. W. Mason",
+      "cover": "https://standardebooks.org/ebooks/a-e-w-mason/the-prisoner-in-the-opal/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "a-e-w-mason/the-prisoner-in-the-opal",
+      "url": "https://standardebooks.org/ebooks/a-e-w-mason/the-prisoner-in-the-opal"
+    },
+    {
+      "id": "se:john-buchan/short-fiction",
+      "title": "Short Fiction",
+      "author": "John Buchan",
+      "cover": "https://standardebooks.org/ebooks/john-buchan/short-fiction/downloads/cover-thumbnail.jpg",
+      "source": "Standard Ebooks",
+      "access": "read",
+      "book": "john-buchan/short-fiction",
+      "url": "https://standardebooks.org/ebooks/john-buchan/short-fiction"
+    }
+  ]
+}
