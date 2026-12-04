@@ -69,6 +69,13 @@ if (location.hostname === 'pjneha66.github.io') location.replace("https://world-
   </label>
   <video id="camera" muted autoplay playsinline hidden></video>
   <canvas id="live-canvas" width="1280" height="720" aria-label="Broadcast preview"></canvas>
+  <details>
+    <summary>Player headshots</summary>
+    <label>Active player <select id="headshot-player" disabled><option value="">Choose a live match</option></select></label>
+    <label>Player photo <input id="headshot-file" type="file" accept="image/jpeg,image/png,image/webp" disabled></label>
+    <button type="button" id="headshot-remove" disabled>Remove photo</button>
+    <p id="headshot-status" class="muted" role="status"></p>
+  </details>
   <div class="actions">
     <button type="button" id="start-camera">Preview camera and mic</button>
     <button type="button" id="stop-camera" hidden>Stop preview</button>
@@ -87,6 +94,6 @@ if (location.hostname === 'pjneha66.github.io') location.replace("https://world-
 </section>
 </main>
 <script src="./studio-config.js"></script>
-<script src="./studio.js?v=themes-7"></script>
+<script src="./studio.js?v=players-8"></script>
 </body>
 </html>

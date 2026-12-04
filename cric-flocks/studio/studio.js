@@ -173,6 +173,78 @@ const broadcastThemes = {
   green: {panel:'#102e27', score:'#1b5444', highlight:'#b9ffcb', text:'#ffffff', line:'#8bf5aa'},
   gold: {panel:'#302511', score:'#60420e', highlight:'#ffdf8a', text:'#fffaf0', line:'#ffd467'}
 };
+const headshotPlayer = document.querySelector('#headshot-player');
+const headshotFile = document.querySelector('#headshot-file');
+const headshotRemove = document.querySelector('#headshot-remove');
+const headshotStatus = document.querySelector('#headshot-status');
+const playerPhotos = new Map();
+let headshotPlayers = [];
+let photoRequest = 0;
+
+function updateHeadshotPlayers(players) {
+  if (players.length === headshotPlayers.length &&
+      players.every((player,index) => player.id === headshotPlayers[index].id && player.role === headshotPlayers[index].role)) return;
+  const previous = headshotPlayer.value;
+  headshotPlayers = players;
+  headshotPlayer.replaceChildren(...(players.length
+    ? players.map(player => new Option(player.name + ' · ' + player.role, player.id))
+    : [new Option('Waiting for active players', '')]));
+  if (players.some(player => player.id === previous)) headshotPlayer.value = previous;
+  headshotPlayer.disabled = headshotFile.disabled = !players.length;
+  headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value);
+}
+
+function activePlayers(summary, competition, deliveries) {
+  const status = competition.status;
+  if (status?.type?.state !== 'in') return [];
+  const delivery = deliveries.find(item => item.bowler && item.over &&
+    (status.period == null || Number(item.period) === Number(status.period)));
+  const roster = (summary.rosters ?? []).filter(group => !status.battingTeamId ||
+    String(group.team?.id) === String(status.battingTeamId)).flatMap(group => group.roster ?? []);
+  function card(athlete, role, stats) {
+    const name = athlete?.displayName || athlete?.shortName || athlete?.name;
+    return athlete?.id != null && name ? {id:String(athlete.id),name,role,stats} : null;
+  }
+  function batter(role, feedPlayer) {
+    const entry = roster.find(item => item.active && item.activeName?.trim().toLowerCase() === role.toLowerCase());
+    const athlete = entry?.athlete || feedPlayer?.athlete;
+    const deliveryStats = athlete?.id != null && String(athlete.id) === String(feedPlayer?.athlete?.id) ? feedPlayer : null;
+    const inning = [...(entry?.linescores ?? [])].reverse().find(line => Number(line.period) === Number(status.period));
+    const stats = (inning?.statistics?.categories ?? []).flatMap(category => category.stats ?? []);
+    const runs = stats.find(stat => stat.name === 'runs')?.value ?? deliveryStats?.totalRuns;
+    const faced = stats.find(stat => stat.name === 'ballsFaced')?.value ?? deliveryStats?.faced;
+    return card(athlete,role,Number.isFinite(runs) && Number.isFinite(faced) ? runs + ' (' + faced + ')' : '—');
+  }
+  const bowler = delivery?.bowler;
+  const bowling = Number.isFinite(bowler?.wickets) && Number.isFinite(bowler?.conceded)
+    ? bowler.wickets + '–' + bowler.conceded + (Number.isFinite(bowler.overs) ? ' (' + bowler.overs + ' ov)' : '') : '—';
+  return [
+    batter('Striker',delivery?.dismissal?.dismissal ? null : delivery?.batsman),
+    batter('Non-striker',delivery?.dismissal?.dismissal ? null : delivery?.otherBatsman),
+    card(bowler?.athlete,'Bowler',bowling)
+  ].filter(Boolean);
+}
+
+function paintPlayers(ctx, players, theme, width, y, text) {
+  const cardWidth = (width - 44) / 3;
+  for (const [index,player] of players.entries()) {
+    const x = 14 + index * (cardWidth + 8);
+    ctx.fillStyle = theme.score;
+    ctx.fillRect(x,y,cardWidth,55);
+    const photo = playerPhotos.get(player.id);
+    if (photo) ctx.drawImage(photo,x+5,y+7,40,40);
+    else {
+      ctx.fillStyle = theme.panel;
+      ctx.fillRect(x+5,y+7,40,40);
+      const initials = player.name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase();
+      text(initials,x+10,y+33,17,30,theme.highlight);
+    }
+    text(player.role,x+51,y+13,12,cardWidth-56,theme.highlight);
+    text(player.name,x+51,y+30,17,cardWidth-56);
+    text(player.stats,x+51,y+49,18,cardWidth-56);
+  }
+}
+
 const liveInputs = [picker,cameraFacing,stopCamera,connect,disconnect,liveTitle,livePrivacy,audience,matchField,orientation];
 let scheduled = [];
 let broadcast;
@@ -233,13 +305,16 @@ async function updateBroadcastMatch(session) {
       .filter(item=>item?.shortText || item?.text).sort((a,b)=>b.period-a.period || b.sequence-a.sequence);
     const latest = balls[0]?.period;
     trackDeliveries(session, balls, competition.status?.type?.state === 'in');
+    const players = activePlayers(summary, competition, balls);
     session.graphics = {
+      players,
       scores:competition.competitors.map(team=>[team.team?.abbreviation || team.team?.displayName || 'Team',team.score || '—']),
       status:competition.status?.summary || competition.status?.type?.detail || 'Live match updates',
       headlines:balls.slice(0,3).map(item=>item.shortText || item.text),
       points:balls.filter(item=>item.period===latest && Number.isFinite(item.innings?.balls) && Number.isFinite(item.innings?.runs))
         .slice(0,30).reverse().map(item=>item.innings.runs)
     };
+    if ((broadcast || previewScene) === session) updateHeadshotPlayers(players);
   } catch {}
 }
 
@@ -318,9 +393,10 @@ function paintBroadcast(session) {
   const height = portrait ? 960 : 540;
   ctx.setTransform(liveCanvas.width / width,0,0,liveCanvas.height / height,0,0);
   const graphics = session.graphics;
+  const players = graphics?.players ?? [];
   const theme = broadcastThemes[broadcastTheme.value] || broadcastThemes.blue;
   const videoWidth = graphics && !portrait ? 690 : width;
-  const videoHeight = graphics ? (portrait ? 640 : 400) : height;
+  const videoHeight = players.length ? (portrait ? 579 : 365) : graphics ? (portrait ? 640 : 400) : height;
   ctx.fillStyle='#090b10';
   ctx.fillRect(0,0,width,height);
   const text = (value,x,y,size,max,fill=theme.text) => {
@@ -350,7 +426,7 @@ function paintBroadcast(session) {
   if (!graphics) return;
   paintDelivery(ctx, session, theme, videoWidth, text);
   ctx.fillStyle=theme.panel;
-  ctx.fillRect(0,videoHeight,videoWidth,portrait ? 132 : 140);
+  ctx.fillRect(0,videoHeight,videoWidth,(portrait ? 772 : height) - videoHeight);
   if (portrait) ctx.fillRect(0,772,540,188);
   else ctx.fillRect(700,0,260,540);
   text('CRIC FLOCKS',20,videoHeight+25,17,videoWidth-40,theme.highlight);
@@ -364,7 +440,8 @@ function paintBroadcast(session) {
     ctx.fillRect(x, y, 4, 46);
     text(name + '  ' + score, x + 13, y + 32, portrait ? 26 : 30, cardWidth - 24);
   });
-  text(graphics.status,20,portrait ? 751 : 511,portrait ? 15 : 17,videoWidth-40);
+  if (players.length) paintPlayers(ctx,players,theme,videoWidth,videoHeight+85,text);
+  text(graphics.status,20,portrait ? 751 : players.length ? 530 : 511,portrait ? 15 : 17,videoWidth-40);
   const sx=portrait?16:716, sy=portrait?800:32, sw=portrait?235:228;
   text('Commentary',sx,sy,20,sw,theme.highlight);
   for (const [index,line] of (graphics.headlines.length ? graphics.headlines : ['Waiting for delivery updates']).entries()) {
@@ -403,6 +480,7 @@ function refreshComposition() {
   clearInterval(previewPoll);
   const match = scheduled.find(item => item.id === matchField.value);
   const scene = {match,graphics:seedGraphics(match)};
+  if (previewScene.match?.id !== match?.id) updateHeadshotPlayers([]);
   previewScene = scene;
   configureCanvas();
   paintBroadcast(scene);
@@ -541,5 +619,39 @@ window.addEventListener('pagehide',()=>{
 });
 orientation.onchange = matchField.onchange = refreshComposition;
 broadcastTheme.onchange = () => paintBroadcast(broadcast || previewScene);
+headshotPlayer.onchange = () => { headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value); };
+headshotFile.onchange = async () => {
+  const id = headshotPlayer.value;
+  const file = headshotFile.files[0];
+  headshotFile.value = '';
+  if (!id || !file) return;
+  const request = ++photoRequest;
+  if (file.size > 10 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(file.type)) {
+    headshotStatus.textContent = 'Choose a JPG, PNG, or WebP image up to 10 MB.';
+    return;
+  }
+  try {
+    const image = await createImageBitmap(file);
+    const size = Math.min(image.width,image.height);
+    const photo = document.createElement('canvas');
+    photo.width = photo.height = 128;
+    photo.getContext('2d').drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,128,128);
+    image.close();
+    if (request !== photoRequest) return;
+    playerPhotos.set(id,photo);
+    headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value);
+    headshotStatus.textContent = 'Photo added for this studio session.';
+    paintBroadcast(broadcast || previewScene);
+  } catch {
+    if (request === photoRequest) headshotStatus.textContent = 'Could not open that image.';
+  }
+};
+headshotRemove.onclick = () => {
+  photoRequest++;
+  playerPhotos.delete(headshotPlayer.value);
+  headshotRemove.disabled = true;
+  headshotStatus.textContent = 'Photo removed.';
+  paintBroadcast(broadcast || previewScene);
+};
 refreshComposition();
 loadBroadcastMatches();
