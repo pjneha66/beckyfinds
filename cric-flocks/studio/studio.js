@@ -185,6 +185,7 @@ const headshotUse = document.querySelector('#headshot-use');
 const headshotCredits = document.querySelector('#headshot-credits');
 const playerPhotos = new Map();
 const photoCredits = new Set();
+const autoPhotoAttempts = new Set();
 let photoCandidate;
 let lookupRequest = 0;
 
@@ -232,9 +233,55 @@ async function findPlayerPhoto(player) {
   const response = await fetch(imageUrl,{credentials:'omit',signal:AbortSignal.timeout(8000)});
   if (!response.ok) throw new Error('Could not load the matching photo.');
   const blob = await response.blob();
-  return {blob,credit,source:source.href,license:metadata.LicenseShortName?.value || license,
+  return {blob,credit,source:source.href,articleTitle:article.title,fileName:article.pageimage,license:metadata.LicenseShortName?.value || license,
     licenseUrl:metadata.LicenseUrl?.value || ''};
 }
+function photoName(value) {
+  return value.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+}
+
+function matchesAutomaticPhoto(player, result) {
+  const name = photoName(player.name);
+  if (!name || photoName(result.articleTitle) !== name) return false;
+  const file = photoName(result.fileName);
+  return file.includes(name) || (name === 'mehidyhasanmiraz' &&
+    result.fileName === 'মেহেদী_হাসান_মিরাজ_(cropped).jpg');
+}
+
+async function preparePlayerPhoto(player, result) {
+  const image = await createImageBitmap(result.blob);
+  const photo = document.createElement('canvas');
+  photo.width = photo.height = 128;
+  const scale = 128 / Math.max(image.width,image.height);
+  const width = image.width*scale, height = image.height*scale;
+  photo.getContext('2d').drawImage(image,(128-width)/2,(128-height)/2,width,height);
+  image.close();
+  return {id:player.id,photo,credit:[player.name + ' photo',result.credit,result.license,
+    result.licenseUrl,result.source,'Resized for broadcast'].filter(Boolean).join(' · ')};
+}
+
+function applyPlayerPhoto(candidate) {
+  playerPhotos.set(candidate.id,candidate.photo);
+  photoCredits.add(candidate.credit);
+  headshotCredits.value = [...photoCredits].join('\n');
+  document.querySelector('#headshot-credits-label').hidden = false;
+  headshotRemove.disabled = !playerPhotos.has(headshotPlayer.value);
+  paintBroadcast(broadcast || previewScene);
+}
+
+async function loadAutomaticPhoto(player) {
+  if (autoPhotoAttempts.has(player.id) || playerPhotos.has(player.id)) return;
+  autoPhotoAttempts.add(player.id);
+  try {
+    const result = await findPlayerPhoto(player);
+    if (!result || !matchesAutomaticPhoto(player,result)) return;
+    const candidate = await preparePlayerPhoto(player,result);
+    if (!playerPhotos.has(player.id)) applyPlayerPhoto(candidate);
+  } catch {
+    autoPhotoAttempts.delete(player.id);
+  }
+}
+
 let headshotPlayers = [];
 let photoRequest = 0;
 
@@ -243,6 +290,7 @@ function updateHeadshotPlayers(players) {
       players.every((player,index) => player.id === headshotPlayers[index].id && player.role === headshotPlayers[index].role)) return;
   const previous = headshotPlayer.value;
   headshotPlayers = players;
+  for (const player of players) void loadAutomaticPhoto(player);
   headshotPlayer.replaceChildren(...(players.length
     ? players.map(player => new Option(player.name + ' · ' + player.role, player.id))
     : [new Option('Waiting for active players', '')]));
@@ -713,7 +761,7 @@ liveButton.onclick = async () => {
     liveStatus.textContent='Preparing YouTube broadcast for '+channel.title+'…';
     const token=channel.token;
     const event=await youtube(token,'liveBroadcasts',{part:'snippet,status,contentDetails'},'POST',{
-      snippet:{title:liveTitle.value.trim(),scheduledStartTime:new Date(Date.now()+120000).toISOString()},
+      snippet:{title:liveTitle.value.trim(),description:[...photoCredits].join('\n').slice(0,5000),scheduledStartTime:new Date(Date.now()+120000).toISOString()},
       status:{privacyStatus:livePrivacy.value,selfDeclaredMadeForKids:audience.value==='yes'},
       contentDetails:{enableAutoStart:true,enableAutoStop:true}
     });
@@ -794,23 +842,16 @@ headshotFind.onclick = async () => {
       headshotStatus.textContent = 'No verified photo found for ' + player.name + '. You can still add a file.';
       return;
     }
-    const image = await createImageBitmap(result.blob);
-    const photo = document.createElement('canvas');
-    photo.width = photo.height = 128;
-    const scale = 128 / Math.max(image.width,image.height);
-    const width = image.width*scale, height = image.height*scale;
-    photo.getContext('2d').drawImage(image,(128-width)/2,(128-height)/2,width,height);
-    image.close();
+    const candidate = await preparePlayerPhoto(player,result);
     if (request !== lookupRequest) return;
-    photoCandidate = {id:player.id,photo,credit:[player.name + ' photo',result.credit,result.license,
-      result.licenseUrl,result.source,'Resized for broadcast'].filter(Boolean).join(' · ')};
+    photoCandidate = candidate;
     const link = document.createElement('a');
     link.href = result.source;
     link.target = '_blank';
     link.rel = 'noopener';
     link.textContent = 'View Wikimedia Commons file';
     headshotCredit.replaceChildren(document.createTextNode(photoCandidate.credit + ' '),link);
-    headshotPreview.src = photo.toDataURL();
+    headshotPreview.src = candidate.photo.toDataURL();
     headshotPreview.alt = 'Suggested photo for ' + player.name;
     headshotStatus.textContent = 'Confirm this photo shows ' + player.name + ' before using it.';
     headshotCandidate.hidden = false;
@@ -823,11 +864,7 @@ headshotFind.onclick = async () => {
 headshotUse.onclick = () => {
   if (!photoCandidate || photoCandidate.id !== headshotPlayer.value) return;
   photoRequest++;
-  playerPhotos.set(photoCandidate.id,photoCandidate.photo);
-  photoCredits.add(photoCandidate.credit);
-  headshotCredits.value = [...photoCredits].join('\n');
-  document.querySelector('#headshot-credits-label').hidden = false;
-  headshotRemove.disabled = false;
+  applyPlayerPhoto(photoCandidate);
   headshotStatus.textContent = 'Photo added. Copy the credit into your YouTube description.';
   resetPhotoLookup();
   paintBroadcast(broadcast || previewScene);
