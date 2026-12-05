@@ -1,0 +1,17 @@
+{
+  "name": "gracepath-ai-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker using Workers AI for GracePath's Optional AI Bible Guide",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test tests/*.test.mjs",
+    "deploy:api": "tsc -p tsconfig.json && node scripts/deploy-api.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260401.0",
+    "typescript": "^5.8.0"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "gracepath",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GracePath — Walk by Faith. Live by Grace. Multilingual Christian spiritual companion PWA.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "deploy:cloudflare": "pnpm build && node scripts/deploy-site.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "minisearch": "^7.1.2",
+    "next": "^15.3.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zustand": "^5.0.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.8",
+    "@types/node": "^22.15.29",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}

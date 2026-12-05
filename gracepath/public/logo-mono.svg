@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="GracePath Monochrome Logo">
+  <path d="M12 46C18 42 25 42 32 46C39 42 46 42 52 46V20C46 16 39 16 32 20C25 16 18 16 12 20V46Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 11V48" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+  <path d="M23 22H41" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+</svg>

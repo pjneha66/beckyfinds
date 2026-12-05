@@ -1,0 +1,17 @@
+{
+  "name": "GracePath — Walk by Faith. Live by Grace.",
+  "short_name": "GracePath",
+  "description": "Multilingual Christian spiritual companion and offline-ready Bible, prayer, Rosary, and study PWA.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF9F0",
+  "theme_color": "#243B53",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+name = "gracepath-ai-worker"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[observability]
+enabled = true
+
+[ai]
+binding = "AI"
