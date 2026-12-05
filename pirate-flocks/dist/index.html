@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#101522">
+  <meta name="description" content="Browse and search the Pirate Flocks directory by megathread category.">
+  <title>Pirate Flocks</title>
+  <link rel="icon" href="./icon.png" type="image/png">
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script defer src="./app.js?v=3"></script>
+</head>
+<body>
+  <header class="bar"><div class="shell bar-content">
+    <a class="brand" href="./" aria-label="Pirate Flocks home"><img src="./icon.png" alt="" width="40" height="40">Pirate Flocks</a>
+    <a class="source" href="https://www.reddit.com/r/Piracy/wiki/megathread/">Megathread source</a>
+  </div></header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <img class="ship" src="./pirate-ship.webp" alt="Pirate brig sailing at dusk" width="1400" height="933" fetchpriority="high">
+      <div class="hero-copy">
+        <h1 id="title">Pirate <span>Flocks</span></h1>
+        <p>Explore the r/Piracy megathread.</p>
+      </div>
+    </section>
+    <div class="controls">
+      <label class="search">
+        <span>Search the directory</span>
+        <input id="query" type="search" placeholder="Site name or domain" autocomplete="off">
+      </label>
+      <label class="category-picker">
+        <span>Category</span>
+        <select id="category-select" disabled><option value="all">All categories</option></select>
+      </label>
+    </div>
+    <div class="directory" id="directory">
+      <nav aria-label="Directory categories"><div class="categories" id="categories"></div></nav>
+      <section aria-labelledby="category-title">
+        <div class="section-heading">
+          <div><h2 id="category-title">All categories</h2><p id="status" role="status">Loading the directory…</p></div>
+          <div class="category-meta">
+            <a id="category-source" class="source" hidden>Category source</a>
+            <time id="source-checked" hidden></time>
+          </div>
+        </div>
+        <div class="listing" id="listing"></div>
+        <button id="more" type="button" hidden>Show more</button>
+      </section>
+    </div>
+    <noscript>This directory needs JavaScript for search and category filtering. <a href="https://www.reddit.com/r/Piracy/wiki/megathread/">Browse the original megathread</a>.</noscript>
+  </main>
+</body>
+</html>
