@@ -1,0 +1,6 @@
+# Content licenses
+
+- **Bhagavad Gita Sanskrit.** Ancient original text from the pinned Gita Data digitization. The repository uses the [Unlicense](https://github.com/ravisiyer/gita-data/blob/710247be849cd03009e42a75b16d7cc7635a2bfb/LICENSE). The app imports Sanskrit and chapter titles. The translation and commentary bundle requires verification by translator and edition.
+- **Ramayana and Mahabharata.** Traditional Sanskrit texts with the historical English translation by Manmatha Nath Dutt. The [Itihāsa paper](https://aclanthology.org/2021.wat-1.22/) describes its OCR-extracted aligned corpus as released into the public domain.
+- **Hari Haraye Namah Krsna.** Text by Narottama Das, vocals and music by A. C. Bhaktivedanta Swami. [Wikimedia Commons recording](https://commons.wikimedia.org/wiki/File:Hari_Haraye_Namah_Krsna_(Nama_Sankirtana)_by_Narottama_Dasa.ogg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Streamed unmodified.
+- **Hare Kṛṣṇa Kīrtana and Purport.** A. C. Bhaktivedanta Swami Prabhupada, sourced from BBT International. [Wikimedia Commons recording](https://commons.wikimedia.org/wiki/File:Hare_Kṛṣṇa_Kīrtana_and_purport.ogg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Streamed unmodified.
