@@ -292,4 +292,48 @@ dialog.addEventListener('keydown', event => {
     move(session.index + (event.key === 'ArrowLeft' ? -1 : 1));
   }
 });
-dialog.addEventListener('close', cleanup);
+dialog.addEventListener('close', () => {
+  dialog.classList.remove('chrome-hidden');
+  cleanup();
+});
+
+let touchStartX = 0;
+let touchStartY = 0;
+let lastTapAt = 0;
+
+stage.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }
+}, { passive: true });
+
+stage.addEventListener('touchend', (e) => {
+  if (mode !== 'paged' || !session?.pages || e.changedTouches.length !== 1) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    move(session.index + (dx < 0 ? 1 : -1));
+  }
+}, { passive: true });
+
+stage.addEventListener('click', (e) => {
+  if (mode !== 'paged' || !session?.pages) return;
+  const now = Date.now();
+  const img = stage.querySelector('.reader-sheet img');
+  if (now - lastTapAt < 280 && img) {
+    lastTapAt = 0;
+    img.classList.toggle('zoomed');
+    return;
+  }
+  lastTapAt = now;
+  const rect = stage.getBoundingClientRect();
+  const ratio = (e.clientX - rect.left) / Math.max(1, rect.width);
+  if (ratio < 0.28) {
+    move(session.index - 1);
+  } else if (ratio > 0.72) {
+    move(session.index + 1);
+  } else {
+    dialog.classList.toggle('chrome-hidden');
+  }
+});

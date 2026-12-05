@@ -190,7 +190,8 @@ async function readGutenberg(id) {
   return reply({ error: 'A plain-text edition is unavailable here.' }, 0, 404);
 }
 
-async function readStandard(slug, assets, origin) {
+async function readStandard(rawSlug, assets, origin) {
+  const slug = String(rawSlug || '').trim().replace(/^\/?ebooks\//i, '').replace(/^([^/_]+)_(.+)$/, '$1/$2');
   if (!/^[a-z0-9-]{1,95}\/[a-z0-9-]{1,120}(?:\/[a-z0-9-]{1,95})?$/.test(slug)) return reply({ error: 'Invalid book.' }, 0, 400);
   if (assets) {
     const bundled = await assets.fetch(new Request(origin + '/standard/' + slug.replaceAll('/', '_') + '.txt'));

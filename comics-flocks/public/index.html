@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14111d">
   <meta name="description" content="Browse comics across Praha Stream’s sources and read them in Comics Flocks.">
   <title>Comics Flocks</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js?v=8"></script>
+  <script type="module" src="./app.js?v=9"></script>
 </head>
 <body>
   <header class="masthead"><div class="shell bar">
@@ -60,7 +61,14 @@
       <button id="catalog-more" type="button" hidden>Load more titles</button>
     </section>
     <section id="saved" class="section" aria-labelledby="saved-heading">
-      <h2 id="saved-heading">My shelf</h2><p id="empty-saved">Save a title to find it here later.</p>
+      <div class="section-head">
+        <h2 id="saved-heading">My shelf</h2>
+        <div>
+          <button id="shelf-cbz-btn" type="button" class="primary">Open CBZ</button>
+          <input id="shelf-cbz-input" type="file" accept=".cbz,application/x-cbz" hidden>
+        </div>
+      </div>
+      <p id="empty-saved">Save a title to find it here later, or open a local CBZ file offline.</p>
       <div id="saved-grid" class="grid"></div>
     </section>
   </main>
@@ -77,10 +85,10 @@
     <p id="reader-status" role="status"></p>
     <div id="reader-pages" tabindex="0" aria-label="Chapter pages"></div>
     <footer class="reader-bar reader-footer">
-      <button id="prev-page" type="button">Previous</button>
-      <label class="reader-page-label">Page <select id="reader-page" aria-label="Jump to page"></select></label>
+      <button id="prev-page" type="button">Prev</button>
+      <label class="reader-page-label"><span class="reader-label-text">Page</span><select id="reader-page" aria-label="Jump to page"></select></label>
       <button id="next-page" type="button">Next</button>
-      <label class="reader-quality-label">Quality <select id="reader-quality"><option value="regular">Original</option><option value="saver">Data saver</option></select></label>
+      <label class="reader-quality-label"><span class="reader-label-text">Quality</span><select id="reader-quality" aria-label="Image quality"><option value="regular">Original</option><option value="saver">Saver</option></select></label>
     </footer>
   </dialog>
   <footer class="shell credits">Catalogs from Sanka, Comick, GetComics and BatCave. Pepper&amp;Carrot by David Revoy (CC BY 4.0).</footer>

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -9,25 +10,16 @@ import {
   HeartHandshake,
   Sparkles,
   Volume2,
-  X,
 } from "lucide-react";
 import { useGraceStore } from "@/stores/useGraceStore";
 import { BIBLE_BOOKS } from "@/data/bible";
 import { DAILY_DEVOTIONALS } from "@/data/devotionals";
 import { PRAYERS } from "@/data/prayers";
-import type { ChristianTradition } from "@/data/types";
 import { speakText } from "@/lib/tts";
 
-const TRADITIONS: ChristianTradition[] = [
-  "All Christians",
-  "Catholic",
-  "Protestant",
-  "Eastern Orthodox",
-  "Oriental Orthodox",
-  "Anglican",
-  "Other",
-  "Prefer not to specify",
-];
+const WelcomeSheet = dynamic(() => import("@/components/WelcomeSheet"), {
+  ssr: false,
+});
 
 const VERSES_OF_THE_DAY = [
   {
@@ -52,16 +44,29 @@ const VERSES_OF_THE_DAY = [
 
 export default function HomePage() {
   const onboardingDone = useGraceStore((s) => s.onboardingDone);
-  const setOnboardingDone = useGraceStore((s) => s.setOnboardingDone);
   const tradition = useGraceStore((s) => s.tradition);
-  const setTradition = useGraceStore((s) => s.setTradition);
   const edition = useGraceStore((s) => s.edition);
-  const setEdition = useGraceStore((s) => s.setEdition);
   const lastBookId = useGraceStore((s) => s.lastBookId);
   const lastChapter = useGraceStore((s) => s.lastChapter);
   const chaptersRead = useGraceStore((s) => s.chaptersRead);
   const bookmarks = useGraceStore((s) => s.bookmarks);
   const setAudio = useGraceStore((s) => s.setAudio);
+
+  const [showWelcome, setShowWelcome] = useState(false);
+
+  useEffect(() => {
+    if (onboardingDone) return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(() => setShowWelcome(true), { timeout: 1200 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => setShowWelcome(true), 600);
+    return () => window.clearTimeout(timer);
+  }, [onboardingDone]);
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -89,98 +94,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* Skippable Onboarding */}
-      {!onboardingDone && (
-        <section
-          aria-label="Welcome setup"
-          className="rounded-2xl border p-5 space-y-4"
-          style={{
-            backgroundColor: "var(--gp-surface)",
-            borderColor: "var(--gp-gold)",
-          }}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <span
-                className="inline-block text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-2"
-                style={{ backgroundColor: "var(--gp-surface-alt)", color: "var(--gp-gold)" }}
-              >
-                Welcome to GracePath
-              </span>
-              <h1 className="font-display text-xl font-semibold">
-                Personalize your spiritual companion
-              </h1>
-              <p className="text-sm mt-1" style={{ color: "var(--gp-muted)" }}>
-                Optional, private, and stored only on your device. You can skip or change this anytime.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOnboardingDone(true)}
-              aria-label="Skip onboarding"
-              className="p-2 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm">
-              <span className="font-medium block mb-1.5">Christian Tradition</span>
-              <select
-                value={tradition}
-                onChange={(e) => setTradition(e.target.value as ChristianTradition)}
-                className="w-full rounded-xl border px-3 py-2.5 text-sm min-h-[44px]"
-                style={{
-                  backgroundColor: "var(--gp-bg)",
-                  borderColor: "var(--gp-border)",
-                }}
-              >
-                {TRADITIONS.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block text-sm">
-              <span className="font-medium block mb-1.5">Bible Edition</span>
-              <select
-                value={edition}
-                onChange={(e) => setEdition(e.target.value as "WEB" | "KJV")}
-                className="w-full rounded-xl border px-3 py-2.5 text-sm min-h-[44px]"
-                style={{
-                  backgroundColor: "var(--gp-bg)",
-                  borderColor: "var(--gp-border)",
-                }}
-              >
-                <option value="WEB">World English Bible (WEB — Public Domain)</option>
-                <option value="KJV">King James Version (KJV — Public Domain)</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setOnboardingDone(true)}
-              className="px-4 py-2.5 rounded-xl text-sm font-medium min-h-[44px]"
-              style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
-            >
-              Save &amp; Continue
-            </button>
-            <button
-              type="button"
-              onClick={() => setOnboardingDone(true)}
-              className="px-4 py-2.5 rounded-xl text-sm font-medium border min-h-[44px]"
-              style={{ borderColor: "var(--gp-border)" }}
-            >
-              Skip for now
-            </button>
-          </div>
-        </section>
-      )}
+      {showWelcome && !onboardingDone && <WelcomeSheet />}
 
       {/* Greeting */}
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -197,46 +111,99 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Verse of the Day */}
+      {/* Sacred Hero + Verse of the Day + Primary CTA */}
       <section
         aria-label="Verse of the day"
-        className="rounded-2xl border p-5 sm:p-6 space-y-3"
+        className="relative overflow-hidden rounded-3xl border p-5 sm:p-7 space-y-4 shadow-sm"
         style={{
-          backgroundColor: "var(--gp-surface)",
-          borderColor: "var(--gp-border)",
+          borderColor: "var(--gp-gold)",
+          background:
+            "linear-gradient(145deg, #1E2E42 0%, #243B53 55%, #3B282C 100%)",
+          color: "#FFF9F0",
         }}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span
-            className="text-xs font-semibold uppercase tracking-wider"
-            style={{ color: "var(--gp-gold)" }}
-          >
-            Verse of the Day
-          </span>
-          <button
-            type="button"
-            onClick={handleListenVerse}
-            className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg min-h-[36px]"
-            style={{ backgroundColor: "var(--gp-surface-alt)" }}
-          >
-            <Volume2 className="w-4 h-4" />
-            Listen
-          </button>
-        </div>
-        <blockquote className="font-reading text-lg sm:text-xl leading-relaxed">
-          “{votd.text}”
-        </blockquote>
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-sm font-medium" style={{ color: "var(--gp-muted)" }}>
+        {/* Subtle Sacred Cathedral Sunbeam & Cross Artwork */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 400 240"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <defs>
+            <radialGradient id="gp-sunbeam" cx="75%" cy="20%" r="70%">
+              <stop offset="0%" stopColor="#F4D58D" stopOpacity="0.9" />
+              <stop offset="55%" stopColor="#D4B475" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="#1E2E42" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="400" height="240" fill="url(#gp-sunbeam)" />
+          <path
+            d="M285 0 L325 0 L215 240 L155 240 Z"
+            fill="#F4D58D"
+            fillOpacity="0.16"
+          />
+          <path
+            d="M340 0 L370 0 L285 240 L240 240 Z"
+            fill="#F4D58D"
+            fillOpacity="0.1"
+          />
+          <path
+            d="M312 36 V132 M282 68 H342"
+            stroke="#F4D58D"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeOpacity="0.45"
+          />
+          <circle
+            cx="312"
+            cy="68"
+            r="38"
+            fill="none"
+            stroke="#F4D58D"
+            strokeWidth="1.5"
+            strokeOpacity="0.3"
+          />
+        </svg>
+
+        <div className="relative z-10 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#F4D58D]">
+              Verse of the Day
+            </span>
+            <button
+              type="button"
+              onClick={handleListenVerse}
+              className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl min-h-[36px] bg-white/15 hover:bg-white/25 text-[#FFF9F0] backdrop-blur-xs"
+            >
+              <Volume2 className="w-4 h-4" />
+              Listen
+            </button>
+          </div>
+
+          <blockquote className="font-reading text-lg sm:text-2xl leading-relaxed text-[#FFF9F0]">
+            “{votd.text}”
+          </blockquote>
+
+          <div className="text-xs sm:text-sm font-medium text-[#E7DEC8]">
             {votd.reference} ({votd.edition})
-          </span>
-          <Link
-            href={votd.href}
-            className="inline-flex items-center gap-1 text-sm font-medium"
-            style={{ color: "var(--gp-blue)" }}
-          >
-            Read Chapter <ArrowRight className="w-4 h-4" />
-          </Link>
+          </div>
+
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            <Link
+              href={`/bible?book=${lastBook.id}&chapter=${lastChapter}`}
+              className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold min-h-[48px] bg-[#D4B475] text-[#1A1A1A] hover:opacity-95 transition-opacity"
+            >
+              <BookOpen className="w-4 h-4" />
+              Continue {lastBook.name} {lastChapter}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href={votd.href}
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#F4D58D] underline-offset-4 hover:underline min-h-[44px] px-2"
+            >
+              Read {votd.reference}
+            </Link>
+          </div>
         </div>
       </section>
 

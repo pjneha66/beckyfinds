@@ -34,7 +34,7 @@ function pageUrl(id, page) {
 }
 
 function card(id, title, date) {
-  const cover = pageUrl(id, 0);
+  const cover = '/api/archive/image?' + new URLSearchParams({ id, cover: '1' });
   return {
     id, key: 'archive:' + id, title, source: 'archive', provider: 'Internet Archive · Golden Age',
     cover, latest: /^\d{4}/.exec(date || '')?.[0] || '',
@@ -67,12 +67,13 @@ export async function archiveCatalog(query, feed, page) {
 
 async function issue(id) {
   if (!identifiers.test(id || '')) return null;
-  const { metadata, files = [], is_dark } = await (await archiveFetch('/metadata/' + id)).json();
+  const parsed = await (await archiveFetch('/metadata/' + id)).json();
+  const { metadata, files = [], is_dark, server, dir } = parsed;
   if (!metadata?.title || is_dark || metadata['access-restricted-item'] === true || metadata['access-restricted-item'] === 'true' ||
       ![metadata.collection].flat().some(collection => collections.has(collection))) return null;
   const imageArchive = files.find(file => file.format === 'Single Page Processed JP2 ZIP' && file.private !== true && file.private !== 'true');
   if (!imageArchive) return null;
-  return { metadata, files };
+  return { metadata, files, server, dir, jp2Zip: imageArchive };
 }
 
 export async function archiveDetail(id) {
@@ -92,7 +93,7 @@ async function pageCount(id, data) {
       if (pages.length) return pages.length;
     } catch (error) { console.warn('Archive page count:', error.message); }
   }
-  return Number(data.metadata.imagecount);
+  return Number(data.metadata.imagecount) || Number(data.jp2Zip?.filecount) || 0;
 }
 
 export async function archivePages(id) {
@@ -103,11 +104,52 @@ export async function archivePages(id) {
   return { regular: Array.from({ length: count }, (_, page) => pageUrl(id, page)), saver: [] };
 }
 
-export async function archivePage(id, rawPage) {
-  if (!identifiers.test(id || '') || !/^\d{1,3}$/.test(rawPage || '') || Number(rawPage) > 399) return null;
-  const response = await archiveFetch('/download/' + id + '/page/n' + Number(rawPage));
+export async function archivePage(id, rawPage, isCover = false) {
+  if (!identifiers.test(id || '')) return null;
+  if (isCover) {
+    const response = await archiveFetch('/services/img/' + encodeURIComponent(id));
+    const type = response.headers.get('Content-Type')?.split(';')[0];
+    if (!/^image\/(jpeg|png|webp)$/i.test(type)) {
+      await response.body?.cancel();
+      throw new Error('Archive did not return a cover image.');
+    }
+    return new Response(response.body, {
+      headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=600', 'X-Content-Type-Options': 'nosniff' },
+    });
+  }
+  if (!/^\d{1,3}$/.test(rawPage || '') || Number(rawPage) > 399) return null;
+  const pageIndex = Number(rawPage);
+  try {
+    const response = await archiveFetch('/download/' + id + '/page/n' + pageIndex);
+    const type = response.headers.get('Content-Type')?.split(';')[0];
+    if (/^image\/(jpeg|png|webp)$/i.test(type)) {
+      return new Response(response.body, {
+        headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=600', 'X-Content-Type-Options': 'nosniff' },
+      });
+    }
+    await response.body?.cancel();
+  } catch {
+    // Fall back to BookReaderImages.php for custom-named JP2 archives
+  }
+  const data = await issue(id);
+  if (!data?.server || !data?.dir || !data?.jp2Zip?.name) {
+    throw new Error('Archive page unavailable.');
+  }
+  const prefix = data.jp2Zip.name.replace(/_jp2\.zip$/i, '');
+  const padded = String(pageIndex).padStart(4, '0');
+  const bookReaderPath = '/BookReader/BookReaderImages.php?' + new URLSearchParams({
+    zip: `${data.dir}/${data.jp2Zip.name}`,
+    file: `${prefix}_jp2/${prefix}_${padded}.jp2`,
+    id,
+    scale: '2',
+    rotate: '0',
+  });
+  const response = await fetch(`https://${data.server}${bookReaderPath}`, {
+    signal: AbortSignal.timeout(10000),
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 600, '400-599': 0 } },
+  });
   const type = response.headers.get('Content-Type')?.split(';')[0];
-  if (!/^image\/(jpeg|png|webp)$/i.test(type)) {
+  if (!response.ok || !/^image\/(jpeg|png|webp)$/i.test(type)) {
     await response.body?.cancel();
     throw new Error('Archive did not return an image.');
   }

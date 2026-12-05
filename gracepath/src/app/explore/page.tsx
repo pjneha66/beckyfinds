@@ -2,7 +2,26 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Search, Send, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  Award,
+  BookMarked,
+  BookOpen,
+  Calendar,
+  Compass,
+  Feather,
+  Flame,
+  Heart,
+  History,
+  Languages,
+  MapPin,
+  Search,
+  Send,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Users,
+} from "lucide-react";
 import { TOPIC_GUIDES } from "@/data/devotionals";
 import { retrieveContextVerses, searchGracePath } from "@/lib/search";
 import { useGraceStore } from "@/stores/useGraceStore";
@@ -86,7 +105,7 @@ export default function ExplorePage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search verses, prayers, anxiety, shepherd, love..."
+            placeholder="Search verses, prayers, topics..."
             className="w-full rounded-xl border pl-10 pr-4 py-2.5 text-sm min-h-[44px]"
             style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
           />
@@ -155,8 +174,8 @@ export default function ExplorePage() {
                 <p>
                   <strong>Privacy &amp; Consent:</strong> GracePath works 100% offline without AI.
                   If you enable the AI Bible Guide, only the question you type and matching public
-                  scripture passages are sent to your configured Cloudflare Worker (
-                  <code>{aiWorkerUrl}</code>). Personal journals and notes are never sent.
+                  scripture passages are sent to the AI Bible Guide service. Personal journals and
+                  notes are never sent.
                 </p>
               </div>
             </div>
@@ -176,7 +195,7 @@ export default function ExplorePage() {
                 type="text"
                 value={aiQuestion}
                 onChange={(e) => setAiQuestion(e.target.value)}
-                placeholder="Ask a scripture question (e.g., What does Philippians 4 say about peace?)"
+                placeholder="Ask a scripture question..."
                 className="flex-1 rounded-xl border px-3.5 py-2.5 text-sm min-h-[44px]"
                 style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
               />
@@ -240,31 +259,37 @@ export default function ExplorePage() {
         <h2 className="font-display text-lg font-semibold">All GracePath Modules</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
           {[
-            { href: "/reading-plans", label: "Reading Plans" },
-            { href: "/devotional", label: "Daily Devotionals" },
-            { href: "/calendar", label: "Christian Calendar" },
-            { href: "/journal", label: "Prayer Journal" },
-            { href: "/meditation", label: "Meditation & Lectio" },
-            { href: "/memorization", label: "Memorization" },
-            { href: "/routine", label: "Spiritual Routine" },
-            { href: "/share", label: "Verse Share Studio" },
-            { href: "/jesus", label: "Life of Jesus" },
-            { href: "/characters", label: "Biblical Characters" },
-            { href: "/timeline", label: "Bible Timeline" },
-            { href: "/maps", label: "Biblical Lands Map" },
-            { href: "/bible-study", label: "Study & Languages" },
-            { href: "/children", label: "Children's Bible" },
-            { href: "/quiz", label: "Bible Quiz" },
-            { href: "/saints", label: "Saints & History" },
-            { href: "/pilgrimage", label: "Pilgrimage Sites" },
-          ].map((item) => (
+            { href: "/reading-plans", label: "Reading Plans", Icon: BookMarked, accent: "#243B53" },
+            { href: "/devotional", label: "Daily Devotionals", Icon: Sun, accent: "#8C6B2F" },
+            { href: "/calendar", label: "Christian Calendar", Icon: Calendar, accent: "#722F37" },
+            { href: "/journal", label: "Prayer Journal", Icon: Feather, accent: "#2F6B4F" },
+            { href: "/meditation", label: "Meditation & Lectio", Icon: Flame, accent: "#8C6B2F" },
+            { href: "/memorization", label: "Memorization", Icon: Sparkles, accent: "#243B53" },
+            { href: "/routine", label: "Spiritual Routine", Icon: Heart, accent: "#722F37" },
+            { href: "/share", label: "Verse Share Studio", Icon: Share2, accent: "#2F6B4F" },
+            { href: "/jesus", label: "Life of Jesus", Icon: Sun, accent: "#722F37" },
+            { href: "/characters", label: "Biblical Characters", Icon: Users, accent: "#243B53" },
+            { href: "/timeline", label: "Bible Timeline", Icon: History, accent: "#8C6B2F" },
+            { href: "/maps", label: "Biblical Lands Map", Icon: MapPin, accent: "#2F6B4F" },
+            { href: "/bible-study", label: "Study & Languages", Icon: Languages, accent: "#243B53" },
+            { href: "/children", label: "Children's Bible", Icon: BookOpen, accent: "#8C6B2F" },
+            { href: "/quiz", label: "Bible Quiz", Icon: Award, accent: "#722F37" },
+            { href: "/saints", label: "Saints & History", Icon: Compass, accent: "#2F6B4F" },
+            { href: "/pilgrimage", label: "Pilgrimage Sites", Icon: MapPin, accent: "#8C6B2F" },
+          ].map(({ href, label, Icon, accent }) => (
             <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-xl border px-3 py-3 text-xs sm:text-sm font-medium hover:opacity-90 flex items-center min-h-[44px]"
-              style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
+              key={href}
+              href={href}
+              className="rounded-xl border px-3 py-3 text-xs sm:text-sm font-medium hover:opacity-90 flex items-center gap-2.5 min-h-[48px]"
+              style={{
+                backgroundColor: "var(--gp-surface)",
+                borderColor: "var(--gp-border)",
+                borderLeftWidth: "3px",
+                borderLeftColor: accent,
+              }}
             >
-              {item.label}
+              <Icon className="w-4 h-4 shrink-0" style={{ color: accent }} />
+              <span className="truncate">{label}</span>
             </Link>
           ))}
         </div>

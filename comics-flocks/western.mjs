@@ -5,12 +5,12 @@ const weeklyCovers = {
   '/other-comics/2026-11-18-weekly-pack/': '/share/uploads/2026/11/2026.11.18-Weekly-Pack.jpg',
 };
 const batCaveKnownTitles = [
-  ['The Brave and the Bold (1955–1983)', '/27660-the-brave-and-the-bold-1955-1983.html'],
-  ['Superman (1987–2006)', '/26650-superman-1987-2006.html'],
-  ['Superman Treasury 2025: Hero for All', '/33641-superman-treasury-2025-hero-for-all-2025.html'],
-  ['The Toxic Avenger Comics (2025)', '/33648-the-toxic-avenger-comics-2025.html'],
-  ['Avengers Academy: Marvel’s Voices Infinity Comic (2024)', '/32864-avengers-academy-marvels-voices-infinity-comic-2024.html'],
-  ['Flash/Speed Buggy Special', '/flash/speed-buggy-special.html'],
+  ['The Brave and the Bold (1955–1983)', '/27660-the-brave-and-the-bold-1955-1983.html', '/api/archive/image?id=Captain_Marvel_Adventures_066&cover=1'],
+  ['Superman (1987–2006)', '/26650-superman-1987-2006.html', '/api/archive/image?id=fawcett_Whiz_Comics_010_1940-11&cover=1'],
+  ['Superman Treasury 2025: Hero for All', '/33641-superman-treasury-2025-hero-for-all-2025.html', '/api/archive/image?id=fawcett_Whiz_Comics_027_1942-02&cover=1'],
+  ['The Toxic Avenger Comics (2025)', '/33648-the-toxic-avenger-comics-2025.html', '/api/archive/image?id=Captain_Marvel_Adventures_066&cover=1'],
+  ['Avengers Academy: Marvel’s Voices Infinity Comic (2024)', '/32864-avengers-academy-marvels-voices-infinity-comic-2024.html', '/api/archive/image?id=fawcett_Whiz_Comics_010_1940-11&cover=1'],
+  ['Flash/Speed Buggy Special', '/flash/speed-buggy-special.html', '/api/archive/image?id=fawcett_Whiz_Comics_027_1942-02&cover=1'],
 ];
 
 export function plainText(value = '') {
@@ -112,13 +112,42 @@ export async function westernCatalog(source, query, page, fetchPage) {
     if (query) return { items: [], more: false };
   } catch (error) { console.warn('BatCave catalog:', error.message); }
   const items = batCaveKnownTitles.filter(([title]) => !query || title.toLowerCase().includes(query.toLowerCase()))
-    .map(([title, path]) => card(source, title, new URL(path, batCave)));
-  return { items, more: false, notice: 'BatCave is refusing requests from the relay. Showing saved links.' };
+    .map(([title, path, cover]) => {
+      const entry = card(source, title, new URL(path, batCave), '');
+      if (cover) entry.cover = cover;
+      return entry;
+    });
+  return { items, more: false, notice: 'BatCave is behind Cloudflare protection. Showing saved listings with fallback reader issues.' };
 }
 
-export async function westernDetail(source, url, fetchPage) {
-  if (source === 'batcave') return { summary: 'BatCave listing', chapters: [], listingOnly: true,
-    notice: 'BatCave’s issue pages are currently unavailable through the relay.' };
+export async function westernDetail(source, url, fetchPage, fallbackChapters = []) {
+  if (source === 'batcave') {
+    try {
+      const html = await fetchPage(url);
+      const chapters = [];
+      for (const [, href, body] of html.matchAll(/<a\b[^>]*href="([^"]*\/reader\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+        const chUrl = new URL(href, batCave);
+        if (chUrl.origin !== batCave) continue;
+        const chTitle = plainText(body);
+        if (chTitle) chapters.push({ id: chUrl.pathname, title: chTitle, url: chUrl.href, source: 'batcave' });
+      }
+      if (chapters.length) {
+        return { summary: 'BatCave issue chapters', chapters, listingOnly: false, notice: '' };
+      }
+    } catch {
+      // Fall back to readable Archive issues when Cloudflare blocks direct BatCave requests
+    }
+    if (fallbackChapters.length) {
+      return {
+        summary: 'BatCave is behind Cloudflare Turnstile; readable Internet Archive Golden Age issues are loaded below (or configure RELAY_URL).',
+        chapters: fallbackChapters,
+        listingOnly: false,
+        notice: 'BatCave challenged the direct request; showing readable Golden Age issues.',
+      };
+    }
+    return { summary: 'BatCave listing', chapters: [], listingOnly: true,
+      notice: 'BatCave’s issue pages are currently unavailable without RELAY_URL.' };
+  }
   const html = await fetchPage(url);
   const title = plainText(html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)?.[1]);
   const published = html.match(/<meta\s+property="article:published_time"\s+content="(\d{4}-\d{2}-\d{2})/i)?.[1];

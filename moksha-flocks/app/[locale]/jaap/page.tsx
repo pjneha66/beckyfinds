@@ -1,8 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Radio, Volume2, VolumeX } from "lucide-react";
 import { db, type JaapSession } from "@/lib/db";
 import { localDate } from "@/lib/local-date";
+import { MandalaBackdrop } from "@/components/sacred-art";
+import { getActiveDrone, startDrone, stopDrone } from "@/lib/drones";
+
+function playTempleBell(malaComplete: boolean) {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(malaComplete ? 528 : 432, ctx.currentTime);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (malaComplete ? 1.4 : 0.45));
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + (malaComplete ? 1.45 : 0.5));
+  } catch {
+    // audio context unavailable
+  }
+}
 
 const MANTRA_PRESETS = [
   { id: "ram", label: "Shri Ram Jai Ram Jai Jai Ram", devanagari: "श्री राम जय राम जय जय राम" },
@@ -29,6 +52,9 @@ export default function JaapPage() {
   const [target, setTarget] = useState(108);
   const [paused, setPaused] = useState(false);
   const [haptic, setHaptic] = useState(false);
+  const [bell, setBell] = useState(false);
+  const [droneOn, setDroneOn] = useState(false);
+  const [tapBurst, setTapBurst] = useState(0);
   const [error, setError] = useState("");
   const active = useRef<JaapSession | null>(null);
   const session = history.find((row) => row.id === active.current?.id);
@@ -41,10 +67,33 @@ export default function JaapPage() {
 
   useEffect(() => {
     let mounted = true;
+    try {
+      setBell(localStorage.getItem("moksha-jaap-bell") === "1");
+      setDroneOn(getActiveDrone() !== null);
+    } catch {
+      // ignore
+    }
+    const requestedMantra = new URLSearchParams(window.location.search).get("mantra");
     void db.jaapSessions.orderBy("date").reverse().toArray().then((rows) => {
       if (!mounted) return;
-      const latest = rows.filter((row) => row.date === localDate()).sort((a, b) => b.startedAt - a.startedAt)[0];
-      if (latest) {
+      let merged = rows;
+      try {
+        const cached = localStorage.getItem("moksha-jaap-latest");
+        if (cached) {
+          const parsed = JSON.parse(cached) as JaapSession;
+          if (parsed.date === localDate() && !rows.some((r) => r.id === parsed.id && r.count >= parsed.count)) {
+            merged = [parsed, ...rows.filter((r) => r.id !== parsed.id)];
+            void db.jaapSessions.put(parsed).catch(() => {});
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+      const latest = merged.filter((row) => row.date === localDate()).sort((a, b) => b.startedAt - a.startedAt)[0];
+      if (requestedMantra && MANTRA_PRESETS.some((item) => item.id === requestedMantra)) {
+        active.current = null;
+        setMantraId(requestedMantra);
+      } else if (latest) {
         active.current = latest;
         const found = MANTRA_PRESETS.find((item) => item.label === latest.mantra);
         setMantraId(found?.id ?? "custom");
@@ -52,7 +101,7 @@ export default function JaapPage() {
         setTarget(latest.target);
         setHaptic(latest.haptic);
       }
-      setHistory(rows);
+      setHistory(merged);
       setReady(true);
     }).catch(() => setError("Local storage is unavailable. Jaap progress cannot be saved."));
     return () => { mounted = false; };
@@ -75,54 +124,242 @@ export default function JaapPage() {
     };
     active.current = next;
     setHistory((rows) => [next, ...rows.filter((row) => row.id !== next.id)]);
+    try {
+      localStorage.setItem("moksha-jaap-latest", JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
     void db.jaapSessions.put(next).catch(() => setError("A count could not be saved on this device."));
     if (haptic) navigator.vibrate?.(completed ? [80, 60, 80] : 10);
+    if (bell) playTempleBell(nextCount % 108 === 0 || completed);
+    setTapBurst((n) => n + 1);
   }
 
-  return <div className="mx-auto max-w-lg space-y-4 p-4">
-    <h1 className="text-2xl font-bold">Ram Naam Jaap</h1>
-    <section className="card space-y-4">
-      <label className="block">Mantra
-        <select className="block min-h-11 w-full bg-transparent" value={mantraId} onChange={(event) => {
-          active.current = null;
-          setMantraId(event.target.value);
-        }}>
-          {MANTRA_PRESETS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-        </select>
-      </label>
-      {mantraId === "custom" && <label className="block">Custom mantra
-        <input className="min-h-11 w-full bg-transparent border rounded p-2" value={custom} maxLength={160} onChange={(event) => {
-          active.current = null;
-          setCustom(event.target.value);
-        }} />
-      </label>}
-      {mantra.devanagari && <p lang="sa" className="serif-hi text-center text-xl">{mantra.devanagari}</p>}
-      <label className="block">Session target
-        <input className="ml-3 min-h-11 w-24 bg-transparent border rounded p-2" type="number" min="1" max="100000" list="targets" value={target || ""}
-          onChange={(event) => setTarget(Number(event.target.value))} />
-        <datalist id="targets">{COUNT_PRESETS.map((value) => <option key={value} value={value} />)}</datalist>
-      </label>
-      <p className="text-center text-4xl font-semibold tabular-nums" aria-live="polite">{count}</p>
-      <div className="grid grid-cols-12 gap-1" aria-hidden="true">
-        {Array.from({ length: 108 }, (_, index) => <span key={index} className={`aspect-square rounded-full ${index < (count % 108 || (count ? 108 : 0)) ? "bg-saffron" : "bg-sand dark:bg-white/15"}`} />)}
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <button className="btn-primary" disabled={!ready || paused || target < 1 || target > 100000 || (mantraId === "custom" && !custom.trim())} onClick={addCount}>Count one Jaap</button>
-        <button className="btn-outline" onClick={() => setPaused(!paused)}>{paused ? "Resume" : "Pause"}</button>
-      </div>
-      {session?.completed && <p role="status">Session target reached. Your next tap starts a new session.</p>}
-      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={haptic} onChange={(event) => setHaptic(event.target.checked)} /> Haptic feedback</label>
-      <p className="text-sm text-muted">Counts are saved locally after each tap.</p>
-      {error && <p role="alert">{error}</p>}
-    </section>
-    <dl className="card grid grid-cols-3 gap-2 text-center">
-      <div><dt>Today</dt><dd className="text-xl font-bold">{dailyCount}</dd></div>
-      <div><dt>Lifetime</dt><dd className="text-xl font-bold">{lifetime}</dd></div>
-      <div><dt>Malas</dt><dd className="text-xl font-bold">{malas}</dd></div>
-    </dl>
-    {history.length > 0 && <details className="card">
-      <summary className="cursor-pointer py-2">Session history</summary>
-      <ul className="space-y-2">{history.map((row) => <li key={row.id}>{row.date} · {row.mantra} · {row.count}/{row.target}</li>)}</ul>
-    </details>}
-  </div>;
+  const beadProgress = count % 108 || (count > 0 ? 108 : 0);
+  const malaNumber = Math.floor(Math.max(0, count - 1) / 108) + 1;
+  const ringPct = Math.min(100, Math.round((beadProgress / 108) * 100));
+  const ringRadius = 78;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference - (ringPct / 100) * ringCircumference;
+
+  return (
+    <div className="mx-auto max-w-xl space-y-5 px-3.5 py-4 pb-8 sm:px-6 sm:py-6">
+      <header className="space-y-1">
+        <span className="pill-badge">Mantra Sanctuary</span>
+        <h1 className="text-3xl font-bold tracking-tight">Ram Naam Jaap</h1>
+        <p className="text-sm text-muted">Tap the mala center to count each chant. Saved locally on your device.</p>
+      </header>
+
+      <section className="card space-y-5">
+        <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
+          <label className="block min-w-0 text-xs font-semibold uppercase tracking-wider text-muted">
+            Mantra
+            <select
+              className="mt-1.5 block min-h-12 w-full truncate rounded-xl border border-[var(--border)] bg-transparent px-3 pr-8 text-sm font-medium text-foreground"
+              value={mantraId}
+              onChange={(event) => {
+                active.current = null;
+                setMantraId(event.target.value);
+              }}
+            >
+              {MANTRA_PRESETS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          </label>
+
+          <label className="block text-xs font-semibold uppercase tracking-wider text-muted">
+            Session target
+            <input
+              className="mt-1.5 block min-h-12 w-full rounded-xl border border-[var(--border)] bg-transparent px-3 text-sm font-medium text-foreground"
+              type="number"
+              min="1"
+              max="100000"
+              list="targets"
+              value={target || ""}
+              onChange={(event) => setTarget(Number(event.target.value))}
+            />
+            <datalist id="targets">{COUNT_PRESETS.map((value) => <option key={value} value={value} />)}</datalist>
+          </label>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {COUNT_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setTarget(preset)}
+              className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                target === preset
+                  ? "border-saffron bg-saffron/15 text-saffron"
+                  : "border-[var(--border)] text-muted hover:text-foreground"
+              }`}
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+
+        {mantraId === "custom" && (
+          <label className="block text-xs font-semibold uppercase tracking-wider text-muted">
+            Custom mantra
+            <input
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-transparent px-3 text-sm text-foreground"
+              value={custom}
+              maxLength={160}
+              onChange={(event) => {
+                active.current = null;
+                setCustom(event.target.value);
+              }}
+            />
+          </label>
+        )}
+
+        {mantra.devanagari && (
+          <div className="rounded-2xl border border-[var(--border)] bg-saffron/5 px-4 py-3 text-center">
+            <p lang="sa" className="serif-hi text-xl text-saffron sm:text-2xl">{mantra.devanagari}</p>
+          </div>
+        )}
+
+        <div className="relative flex flex-col items-center justify-center overflow-hidden py-4">
+          <MandalaBackdrop />
+          <div className="relative flex h-48 w-48 items-center justify-center">
+            {tapBurst > 0 && (
+              <span
+                key={tapBurst}
+                aria-hidden="true"
+                className="animate-syllable-float pointer-events-none absolute left-1/2 top-4 z-20 text-sm font-bold text-saffron"
+              >
+                ॐ +1
+              </span>
+            )}
+            <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 192 192" aria-hidden="true">
+              <circle
+                cx="96"
+                cy="96"
+                r={ringRadius}
+                fill="none"
+                stroke="var(--border)"
+                strokeWidth="8"
+                strokeDasharray="3 5"
+              />
+              <circle
+                cx="96"
+                cy="96"
+                r={ringRadius}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="8"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                transform="rotate(-90 96 96)"
+                className="transition-all duration-200"
+              />
+              {/* Top Sumeru crown bead */}
+              <circle cx="96" cy="18" r="6" fill="#C9A227" stroke="#FFF8ED" strokeWidth="1.5" />
+            </svg>
+            <button
+              type="button"
+              aria-label="Count one Jaap"
+              disabled={!ready || paused || target < 1 || target > 100000 || (mantraId === "custom" && !custom.trim())}
+              onClick={addCount}
+              className="relative z-10 flex h-32 w-32 flex-col items-center justify-center rounded-full bg-gradient-to-br from-amber-600 to-amber-800 text-white shadow-[0_10px_30px_-6px_rgba(217,119,6,0.55)] transition-transform active:scale-95 disabled:opacity-50"
+            >
+              <span className="text-4xl font-bold tabular-nums leading-none" aria-live="polite">{count}</span>
+              <span className="mt-1 text-[11px] font-medium uppercase tracking-wider text-amber-100">
+                of {target}
+              </span>
+            </button>
+          </div>
+          <p className="mt-2 text-xs font-semibold tracking-wide text-muted">
+            Mala {malaNumber} • {beadProgress} / 108
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+          <button type="button" className="btn-outline" onClick={() => setPaused(!paused)}>
+            {paused ? "Resume" : "Pause"}
+          </button>
+          <button
+            type="button"
+            className="btn-outline px-3 text-xs"
+            aria-pressed={bell}
+            onClick={() => {
+              const next = !bell;
+              setBell(next);
+              try {
+                localStorage.setItem("moksha-jaap-bell", next ? "1" : "0");
+              } catch {
+                // ignore
+              }
+            }}
+          >
+            {bell ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            <span>{bell ? "Bell on" : "Bell off"}</span>
+          </button>
+          <button
+            type="button"
+            className="btn-outline px-3 text-xs"
+            aria-pressed={droneOn}
+            onClick={() => {
+              if (droneOn) {
+                stopDrone();
+                setDroneOn(false);
+              } else if (startDrone("om")) {
+                setDroneOn(true);
+              }
+            }}
+          >
+            <Radio size={15} />
+            <span>{droneOn ? "Om drone on" : "Om drone"}</span>
+          </button>
+          <label className="flex min-h-12 items-center gap-2 text-sm">
+            <input type="checkbox" className="accent-saffron" checked={haptic} onChange={(event) => setHaptic(event.target.checked)} />
+            Haptic feedback
+          </label>
+        </div>
+
+        {count > 0 && count % 108 === 0 && (
+          <p role="status" className="rounded-xl border border-gold/50 bg-gold/15 px-3 py-2.5 text-center text-sm font-semibold text-saffron">
+            108 Mala Round Complete · Om Shanti
+          </p>
+        )}
+
+        {session?.completed && (
+          <p role="status" className="rounded-xl border border-saffron/40 bg-saffron/10 px-3 py-2 text-sm font-medium text-saffron">
+            Session target reached. Your next tap starts a new session.
+          </p>
+        )}
+        {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      </section>
+
+      <dl className="card grid grid-cols-3 gap-2 text-center">
+        <div>
+          <dt className="label-small">Today</dt>
+          <dd className="mt-1 text-2xl font-bold tabular-nums">{dailyCount}</dd>
+        </div>
+        <div>
+          <dt className="label-small">Lifetime</dt>
+          <dd className="mt-1 text-2xl font-bold tabular-nums">{lifetime}</dd>
+        </div>
+        <div>
+          <dt className="label-small">Malas</dt>
+          <dd className="mt-1 text-2xl font-bold tabular-nums">{malas}</dd>
+        </div>
+      </dl>
+
+      {history.length > 0 && (
+        <details className="card">
+          <summary className="cursor-pointer py-1 text-sm font-semibold">Session history ({history.length})</summary>
+          <ul className="mt-3 space-y-2 text-sm text-muted">
+            {history.map((row) => (
+              <li key={row.id} className="flex items-center justify-between border-b border-[var(--border)] pb-1.5 last:border-0">
+                <span className="truncate">{row.date} · {row.mantra}</span>
+                <span className="font-semibold tabular-nums text-foreground">{row.count}/{row.target}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
 }

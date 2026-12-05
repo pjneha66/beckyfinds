@@ -48,14 +48,18 @@ async function api(endpoint, parameters) {
   return payload;
 }
 
-function cover(item) {
-  const frame = el('span', item.title, 'cover');
+function cover(item, eager = false) {
+  const frame = el('span', '', 'cover');
+  const fallback = el('span', item.title, 'cover-fallback');
+  frame.append(fallback);
   if (item.cover) {
     const image = el('img');
     image.alt = '';
-    image.loading = 'lazy';
+    image.loading = eager ? 'eager' : 'lazy';
+    if (eager) image.fetchPriority = 'high';
     image.referrerPolicy = 'no-referrer';
     const alternatives = [item.cover, item.coverRelay].filter(Boolean);
+    image.addEventListener('load', () => fallback.remove(), { once: true });
     image.addEventListener('error', () => {
       if (alternatives.length) image.src = alternatives.shift();
       else image.remove();
@@ -66,9 +70,9 @@ function cover(item) {
   return frame;
 }
 
-function tile(item, resume) {
+function tile(item, resume, eager = false) {
   const card = button('', () => resume ? read(item, resume.chapter, resume.page) : showTitle(item), 'card');
-  card.append(cover(item), el('span', item.title, 'card-title'),
+  card.append(cover(item, eager), el('span', item.title, 'card-title'),
     el('span', resume ? resume.chapter.title + ' · Page ' + (resume.page + 1)
       : [item.provider, item.latest].filter(Boolean).join(' · '), 'card-source'));
   return card;
@@ -118,8 +122,8 @@ async function load(append = false) {
   try {
     const result = await api('catalog', { source: activeSource, q: query, feed, page: requestedPage, comickSource: byId('comick-source').value });
     if (request !== catalogRequest) return;
-    grid.append(...result.items.map(item => tile(item)));
-    if (!query && !byId('spotlight').children.length && result.items[0]) byId('spotlight').append(tile(result.items[0]));
+    grid.append(...result.items.map((item, idx) => tile(item, null, !append && idx < 4)));
+    if (!query && !byId('spotlight').children.length && result.items[0]) byId('spotlight').append(tile(result.items[0], null, true));
     page = requestedPage;
     more.hidden = !result.more;
     status.textContent = result.notice || (result.items.length ? '' : 'No titles found.');
@@ -163,7 +167,7 @@ async function showTitle(item) {
   const info = el('div');
   info.append(el('p', item.provider, 'detail-meta'), summary, actions);
   const head = el('div', '', 'detail-head');
-  head.append(cover(item), info);
+  head.append(cover(item, true), info);
   const controls = el('div', '', 'chapter-tools');
   const order = el('select');
   order.setAttribute('aria-label', 'Chapter order');
@@ -249,5 +253,33 @@ byId('clear-resume').addEventListener('click', () => {
   shelves();
   byId('latest').focus();
 });
+const shelfCbzBtn = byId('shelf-cbz-btn');
+const shelfCbzInput = byId('shelf-cbz-input');
+if (shelfCbzBtn && shelfCbzInput) {
+  shelfCbzBtn.addEventListener('click', () => shelfCbzInput.click());
+  shelfCbzInput.addEventListener('change', async () => {
+    const file = shelfCbzInput.files?.[0];
+    shelfCbzInput.value = '';
+    if (!file) return;
+    const status = byId('empty-saved');
+    const prevText = status.textContent;
+    status.hidden = false;
+    status.textContent = 'Opening CBZ…';
+    try {
+      const archive = await openCbz(file);
+      status.textContent = prevText;
+      status.hidden = saved.length > 0;
+      const title = file.name.replace(/\.cbz$/i, '');
+      openReader({ title, provider: 'Local CBZ' }, { title }, 0, () => {}, archive);
+    } catch (error) {
+      status.textContent = error.message || 'The CBZ file could not be opened.';
+    }
+  });
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
 shelves();
 load();

@@ -13,9 +13,11 @@ const ROUTINE_ITEMS = [
   { id: "evening-prayer", label: "Evening Prayer of Rest" },
 ];
 
+const EMPTY_CHECKS: string[] = [];
+
 export default function RoutinePage() {
   const todayKey = new Date().toISOString().slice(0, 10);
-  const checks = useGraceStore((s) => s.routineChecks[todayKey] || []);
+  const checks = useGraceStore((s) => s.routineChecks[todayKey] ?? EMPTY_CHECKS);
   const toggleRoutineItem = useGraceStore((s) => s.toggleRoutineItem);
 
   return (

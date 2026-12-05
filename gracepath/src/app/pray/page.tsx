@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { RotateCcw, Volume2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Bell, BellOff, RotateCcw, Volume2 } from "lucide-react";
 import { PRAYERS } from "@/data/prayers";
 import { ROSARY_MYSTERY_SETS } from "@/data/rosary";
 import { DIVINE_MERCY_PRAYERS, STATIONS_OF_THE_CROSS } from "@/data/calendar";
@@ -36,6 +36,39 @@ function getRosaryStepLabel(bead: number): { prayer: string; detail: string } {
 export default function PrayPage() {
   const [tab, setTab] = useState<PrayTab>("library");
   const [filterTradition, setFilterTradition] = useState<string>("All");
+  const [chimeEnabled, setChimeEnabled] = useState(false);
+  const [tapBurst, setTapBurst] = useState(0);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("gracepath-pray-chime");
+      if (saved === "true") setChimeEnabled(true);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleChime = () => {
+    setChimeEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("gracepath-pray-chime", String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const triggerTapFeedback = (playChimeNow = false) => {
+    setTapBurst((c) => c + 1);
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(12);
+    }
+    if (chimeEnabled && playChimeNow) {
+      playSoftChime(528, 0.9);
+    }
+  };
 
   const rosarySetId = useGraceStore((s) => s.rosarySet);
   const setRosarySet = useGraceStore((s) => s.setRosarySet);
@@ -214,25 +247,76 @@ export default function PrayPage() {
             </div>
             <div className="font-display text-xl font-semibold">{rosaryStep.prayer}</div>
 
-            {/* Bead progress bar */}
-            <div className="flex justify-center gap-1 flex-wrap max-w-md mx-auto py-2">
-              {Array.from({ length: 10 }).map((_, i) => {
-                const decadeStep = rosaryBead >= 6 ? (rosaryBead - 6) % 11 : -1;
-                const filled = decadeStep >= i + 1;
-                return (
-                  <span
-                    key={i}
-                    className="w-4 h-4 rounded-full border transition-colors"
-                    style={{
-                      backgroundColor: filled ? "var(--gp-gold)" : "transparent",
-                      borderColor: "var(--gp-gold)",
-                    }}
+            {/* Circular Rosary Bead Progress Ring */}
+            <div className="relative flex flex-col items-center justify-center py-2">
+              <div className="relative w-44 h-44 flex items-center justify-center">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 180 180"
+                  className="absolute inset-0 w-full h-full -rotate-90"
+                >
+                  <circle
+                    cx="90"
+                    cy="90"
+                    r="78"
+                    fill="none"
+                    stroke="var(--gp-border)"
+                    strokeWidth="8"
                   />
-                );
-              })}
+                  <circle
+                    cx="90"
+                    cy="90"
+                    r="78"
+                    fill="none"
+                    stroke="var(--gp-gold)"
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 78}
+                    strokeDashoffset={2 * Math.PI * 78 * (1 - (rosaryBead + 1) / 60)}
+                    className="transition-all duration-300"
+                  />
+                </svg>
+                {tapBurst > 0 && (
+                  <span
+                    key={`rosary-tap-${tapBurst}`}
+                    aria-hidden="true"
+                    className="animate-gp-bead-float pointer-events-none absolute top-4 left-1/2 text-xs font-bold"
+                    style={{ color: "var(--gp-gold)" }}
+                  >
+                    +1
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = rosaryBead >= 59 ? 0 : rosaryBead + 1;
+                    setRosaryBead(next);
+                    const decadeBoundary = next >= 6 && (next - 6) % 11 === 0;
+                    triggerTapFeedback(decadeBoundary);
+                  }}
+                  className="relative z-10 w-32 h-32 rounded-full flex flex-col items-center justify-center shadow-sm active:scale-95 transition-transform px-2"
+                  style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
+                >
+                  <span className="font-display text-2xl font-semibold">{rosaryBead + 1}</span>
+                  <span className="text-[11px] opacity-90">of 60 • Tap</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex justify-center gap-3 pt-2">
+            <div className="flex justify-center gap-2.5 flex-wrap pt-1">
+              <button
+                type="button"
+                onClick={toggleChime}
+                aria-pressed={chimeEnabled}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-medium min-h-[44px]"
+                style={{
+                  borderColor: chimeEnabled ? "var(--gp-gold)" : "var(--gp-border)",
+                  color: chimeEnabled ? "var(--gp-gold)" : "var(--gp-muted)",
+                }}
+              >
+                {chimeEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+                {chimeEnabled ? "Chime on" : "Chime off"}
+              </button>
               <button
                 type="button"
                 onClick={() => setRosaryBead(0)}
@@ -241,20 +325,6 @@ export default function PrayPage() {
               >
                 <RotateCcw className="w-4 h-4" />
                 Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = rosaryBead >= 59 ? 0 : rosaryBead + 1;
-                  setRosaryBead(next);
-                  if (next >= 6 && (next - 6) % 11 === 0) {
-                    playSoftChime(528, 0.9);
-                  }
-                }}
-                className="px-6 py-2.5 rounded-xl text-sm font-semibold min-h-[44px]"
-                style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
-              >
-                {rosaryBead >= 59 ? "Finish & Restart" : "Next Bead"}
               </button>
             </div>
           </div>
@@ -297,35 +367,89 @@ export default function PrayPage() {
           </blockquote>
 
           <div className="flex flex-col items-center gap-4 py-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (jesusCount + 1 >= jesusTarget) {
-                  playSoftChime(432, 1.4);
-                }
-                incrementJesus();
-              }}
-              className="w-40 h-40 rounded-full border-4 flex flex-col items-center justify-center shadow-sm active:scale-95 transition-transform"
-              style={{
-                borderColor: "var(--gp-gold)",
-                backgroundColor: "var(--gp-surface-alt)",
-              }}
-            >
-              <span className="font-display text-4xl font-semibold">{jesusCount}</span>
-              <span className="text-xs mt-1" style={{ color: "var(--gp-muted)" }}>
-                of {jesusTarget} • Tap to pray
-              </span>
-            </button>
+            <div className="relative w-44 h-44 flex items-center justify-center">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 180 180"
+                className="absolute inset-0 w-full h-full -rotate-90"
+              >
+                <circle
+                  cx="90"
+                  cy="90"
+                  r="78"
+                  fill="none"
+                  stroke="var(--gp-border)"
+                  strokeWidth="8"
+                />
+                <circle
+                  cx="90"
+                  cy="90"
+                  r="78"
+                  fill="none"
+                  stroke="var(--gp-gold)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 78}
+                  strokeDashoffset={
+                    2 * Math.PI * 78 * (1 - Math.min(1, jesusCount / Math.max(1, jesusTarget)))
+                  }
+                  className="transition-all duration-300"
+                />
+              </svg>
+              {tapBurst > 0 && (
+                <span
+                  key={`rope-tap-${tapBurst}`}
+                  aria-hidden="true"
+                  className="animate-gp-bead-float pointer-events-none absolute top-4 left-1/2 text-xs font-bold"
+                  style={{ color: "var(--gp-gold)" }}
+                >
+                  +1
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const completed = jesusCount + 1 >= jesusTarget;
+                  triggerTapFeedback(completed);
+                  incrementJesus();
+                }}
+                className="relative z-10 w-32 h-32 rounded-full border-2 flex flex-col items-center justify-center shadow-sm active:scale-95 transition-transform"
+                style={{
+                  borderColor: "var(--gp-gold)",
+                  backgroundColor: "var(--gp-surface-alt)",
+                }}
+              >
+                <span className="font-display text-3xl font-semibold">{jesusCount}</span>
+                <span className="text-[11px] mt-0.5" style={{ color: "var(--gp-muted)" }}>
+                  of {jesusTarget} • Tap
+                </span>
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={resetJesus}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs min-h-[40px]"
-              style={{ borderColor: "var(--gp-border)" }}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset Counter
-            </button>
+            <div className="flex items-center gap-2.5 flex-wrap justify-center">
+              <button
+                type="button"
+                onClick={toggleChime}
+                aria-pressed={chimeEnabled}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-medium min-h-[40px]"
+                style={{
+                  borderColor: chimeEnabled ? "var(--gp-gold)" : "var(--gp-border)",
+                  color: chimeEnabled ? "var(--gp-gold)" : "var(--gp-muted)",
+                }}
+              >
+                {chimeEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
+                {chimeEnabled ? "Chime on" : "Chime off"}
+              </button>
+              <button
+                type="button"
+                onClick={resetJesus}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs min-h-[40px]"
+                style={{ borderColor: "var(--gp-border)" }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Counter
+              </button>
+            </div>
           </div>
         </section>
       )}

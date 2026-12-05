@@ -16,18 +16,60 @@ const test = endpoint ? base.extend<object, { browser: Browser }>({
   page: async ({ context }, use) => { await use(context.pages()[0]); },
 }) : base;
 
-for (const width of [320, 375, 390, 430, 768]) {
+for (const width of [320, 360, 375, 390, 430, 768, 1280]) {
   test(`home and Jaap fit ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`${origin}/en/`);
     await expect(page.getByRole("heading", { name: "Ancient Wisdom. Eternal Peace." })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.getByRole("navigation").getByRole("link", { name: "Jaap" }).click();
     const counter = page.getByRole("button", { name: "Count one Jaap" });
     await expect(counter).toBeEnabled();
-    expect((await counter.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect((await counter.boundingBox())?.height).toBeGreaterThanOrEqual(48);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+test("library covers fit mobile and bottom nav does not cover footer", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${origin}/en/read/`);
+  await expect(page.locator("img").first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.goto(`${origin}/en/`);
+  const heroImg = page.locator("section picture img").first();
+  await expect(heroImg).toBeVisible();
+  const dims = await heroImg.evaluate((el: HTMLImageElement) => ({
+    complete: el.complete,
+    nw: el.naturalWidth,
+    nh: el.naturalHeight,
+  }));
+  expect(dims.complete && dims.nw > 0 && dims.nh > 0).toBe(true);
+  const footer = page.locator("footer");
+  await footer.scrollIntoViewIfNeeded();
+  const footerBox = await footer.boundingBox();
+  const navBox = await page.getByRole("navigation").boundingBox();
+  expect(footerBox && navBox ? footerBox.y + footerBox.height <= navBox.y + 4 : true).toBe(true);
+});
+
+test("welcome flow can be skipped, Rashi carousel scrolls on mobile, and Jaap bell is muted by default", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${origin}/en/`);
+  const skip = page.getByRole("button", { name: "Skip" });
+  await expect(skip).toBeVisible();
+  await skip.click();
+  await expect(skip).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Skip" })).toHaveCount(0);
+
+  await page.goto(`${origin}/en/rashi/`);
+  const carousel = page.getByRole("group", { name: "Select Rashi" });
+  const scrollable = await carousel.evaluate((el) => el.scrollWidth > el.clientWidth);
+  expect(scrollable).toBe(true);
+
+  await page.goto(`${origin}/en/jaap/`);
+  const bellBtn = page.getByRole("button", { name: /Bell off/i });
+  await expect(bellBtn).toHaveAttribute("aria-pressed", "false");
+});
 
 test("downloaded reading and Jaap work offline and retain local state", async ({ page, context }) => {
   const session = await context.newCDPSession(page);
@@ -48,6 +90,9 @@ test("downloaded reading and Jaap work offline and retain local state", async ({
   await page.reload();
   await expect(page.locator("article")).toContainText("कर्मण्येवाधिकारस्ते");
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+  await page.goto(`${origin}/en/`);
+  const offlineHero = await page.locator("section picture img").first().evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
+  expect(offlineHero).toBe(true);
   await page.goto(`${origin}/en/jaap/`);
   await page.getByRole("button", { name: "Count one Jaap" }).click();
   await expect(page.getByText("1", { exact: true }).first()).toBeVisible();

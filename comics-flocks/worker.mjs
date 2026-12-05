@@ -1,7 +1,7 @@
 import { hostedComicPage } from './comick-sources.mjs';
 import episodeIndex from './pepper-carrot-episodes.json';
 import { archiveCatalog, archiveDetail, archivePage, archivePages } from './archive-comics.mjs';
-import { readComicsCatalog, readComicsCover, readComicsDetail } from './read-comics-online.mjs';
+import { readComicsCatalog, readComicsCover, readComicsDetail, readComicsPages } from './read-comics-online.mjs';
 import catalogFallback from './catalog-fallback.json';
 import { dedupeGetComics, westernCatalog, westernDetail, westernUrl } from './western.mjs';
 
@@ -24,6 +24,7 @@ const imageHosts = new Map([
   ['blogger.googleusercontent.com', 'https://komikindo.ch/'],
   ['webtoon-phinf.pstatic.net', 'https://www.webtoons.com/'],
   ['getcomics.org', 'https://getcomics.org/'], ['batcave.biz', 'https://batcave.biz/'],
+  ['cdn.readcomicsonline.ru', 'https://readcomicsonline.ru/'], ['readcomicsonline.ru', 'https://readcomicsonline.ru/'],
   ['www.peppercarrot.com', 'https://www.peppercarrot.com/'],
 ]);
 
@@ -128,7 +129,8 @@ function catalogRoutes(source, query, feed, page) {
 
 async function catalog(source, query, feed, page, comickSource) {
   if (source === 'comick') {
-    if (!query || page > 1) return { items: [], more: false };
+    if (!query) return { items: [], more: false, notice: 'Enter a title to search Comick.' };
+    if (page > 1) return { items: [], more: false };
     const result = await comickRelay('/comick-api/api/search', { query, source: comickSource }, '/api/search');
     const rows = (await result.text()).split('\n').flatMap(line => {
       try { return JSON.parse(line).results || []; } catch { return []; }
@@ -327,8 +329,85 @@ async function serveImage(raw) {
   } });
 }
 
+const BROWSER_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+async function fetchWithRelay(targetUrl, env, referer, ctx) {
+  const urlStr = typeof targetUrl === 'string' ? targetUrl : targetUrl.href;
+  const origin = new URL(urlStr).origin + '/';
+  const edgeCache = typeof caches !== 'undefined' ? caches.default : null;
+  const cacheKey = new Request(urlStr);
+  if (edgeCache) {
+    try {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) return await cached.text();
+    } catch {
+      // Ignore cache lookup errors
+    }
+  }
+  try {
+    const res = await fetch(urlStr, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(8500),
+      headers: {
+        'User-Agent': BROWSER_UA,
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Referer': referer || origin,
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+      },
+    });
+    const cfMitigated = res.headers.get('cf-mitigated');
+    if (res.ok && !cfMitigated) return await res.text();
+    await res.body?.cancel();
+  } catch {
+    // Fall through to RELAY_URL if configured
+  }
+  const relayBase = env?.RELAY_URL?.trim();
+  if (!relayBase) throw new Error('Upstream challenged by Cloudflare (configure RELAY_URL).');
+  let html;
+  if (relayBase.endsWith('/v1')) {
+    const relayRes = await fetch(relayBase, {
+      method: 'POST',
+      signal: AbortSignal.timeout(25000),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cmd: 'request.get', url: urlStr, maxTimeout: 20000 }),
+    });
+    const payload = await relayRes.json();
+    if (!relayRes.ok || !payload?.solution?.response) throw new Error('Relay failed.');
+    html = payload.solution.response;
+  } else {
+    const separator = relayBase.includes('?') ? '&' : '?';
+    const relayUrl = `${relayBase}${separator}url=${encodeURIComponent(urlStr)}`;
+    const relayRes = await fetch(relayUrl, { signal: AbortSignal.timeout(25000) });
+    if (!relayRes.ok) throw new Error('Relay HTTP ' + relayRes.status);
+    html = await relayRes.text();
+  }
+  if (edgeCache && html && !/Just a moment\.\.\./i.test(html)) {
+    const cachedRes = new Response(html, {
+      status: 200,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=21600' },
+    });
+    const putPromise = edgeCache.put(cacheKey, cachedRes).catch(() => {});
+    if (ctx?.waitUntil) ctx.waitUntil(putPromise);
+    else await putPromise;
+  }
+  return html;
+}
+
+async function archiveFallbackChapters(query = '') {
+  try {
+    const res = await archiveCatalog(query, 'popular', 1);
+    const items = res.items?.length ? res.items : (await archiveCatalog('', 'popular', 1)).items || [];
+    return items.slice(0, 8).map(item => ({ id: item.id, title: 'Read: ' + item.title, source: 'archive' }));
+  } catch {
+    return [];
+  }
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env, ctx) {
     if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
     const { pathname, searchParams } = new URL(request.url);
     try {
@@ -337,7 +416,7 @@ export default {
         return await readComicsCover(searchParams.get('path')) || json({ error: 'Read Comics Online cover unavailable.' }, 404);
       }
       if (pathname === '/api/archive/image') {
-        return await archivePage(searchParams.get('id'), searchParams.get('page')) || json({ error: 'Invalid archive page.' }, 400);
+        return await archivePage(searchParams.get('id'), searchParams.get('page'), searchParams.get('cover') === '1') || json({ error: 'Invalid archive page.' }, 400);
       }
       const source = searchParams.get('source') || 'bacakomik';
       if (!Object.hasOwn(labels, source)) return json({ error: 'Unknown source.' }, 400);
@@ -348,8 +427,19 @@ export default {
           const page = Math.max(1, Math.floor(Number(searchParams.get('page')) || 1));
           return json(await readComicsCatalog(query, searchParams.get('feed'), page), 200, 300);
         }
-        const detail = pathname === '/api/title' ? readComicsDetail(searchParams.get('id')) : null;
-        return detail ? json(detail, 200, 300) : json({ error: 'No reader pages are available from Read Comics Online.' }, 404);
+        if (pathname === '/api/title') {
+          const id = searchParams.get('id');
+          const relayFn = env?.RELAY_URL ? (u, ref) => fetchWithRelay(u, env, ref, ctx) : null;
+          const fallback = await archiveFallbackChapters();
+          const detail = await readComicsDetail(id, relayFn, fallback);
+          return detail ? json(detail, 200, 300) : json({ error: 'No reader pages are available from Read Comics Online.' }, 404);
+        }
+        if (pathname === '/api/pages') {
+          const relayFn = env?.RELAY_URL ? (u, ref) => fetchWithRelay(u, env, ref, ctx) : null;
+          const pg = await readComicsPages(searchParams.get('id'), relayFn, (u) => '/api/image?' + new URLSearchParams({ url: u }));
+          return pg ? json(pg) : json({ error: 'Pages unavailable without RELAY_URL.' }, 404);
+        }
+        return json({ error: 'Not found.' }, 404);
       }
       if (source === 'peppercarrot') return pepperCarrot(pathname, searchParams);
       if (source === 'archive') {
@@ -365,12 +455,13 @@ export default {
         return result ? json(result, 200, 120) : json({ error: 'No public reader pages were found for this issue.' }, 404);
       }
       if (source === 'getcomics' || source === 'batcave') {
+        const fetchWestern = (u) => source === 'batcave' ? fetchWithRelay(u, env, 'https://batcave.biz/', ctx) : westernHtml(u);
         if (pathname === '/api/catalog') {
           const query = searchParams.get('q')?.trim() || '';
           if (query.length > 100) return json({ error: 'Use up to 100 characters.' }, 400);
           const page = Math.max(1, Math.min(200, Math.floor(Number(searchParams.get('page')) || 1)));
           try {
-            return json(await westernCatalog(source, query, page, westernHtml), 200, 60);
+            return json(await westernCatalog(source, query, page, fetchWestern), 200, 60);
           } catch (error) {
             if (source !== 'getcomics' || page !== 1) throw error;
             const items = dedupeGetComics(catalogFallback.getcomics?.latest || []).filter(item => item.title.toLowerCase().includes(query.toLowerCase()));
@@ -381,7 +472,8 @@ export default {
         if (pathname === '/api/title') {
           const url = westernUrl(searchParams.get('url'), source);
           if (!url) return json({ error: 'Invalid source listing.' }, 400);
-          return json(await westernDetail(source, url, westernHtml), 200, 120);
+          const fallback = source === 'batcave' ? await archiveFallbackChapters() : [];
+          return json(await westernDetail(source, url, fetchWestern, fallback), 200, 120);
         }
         return json({ error: 'Open the source listing for this issue.' }, 404);
       }

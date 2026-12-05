@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 export default function LocaleLayout({ children }: { children: React.ReactNode }) {
   return (
     <Providers>
-      <div className="min-h-screen flex flex-col bg-background text-primary-text dark:text-foreground">
+      <div className="min-h-[100dvh] flex flex-col bg-background text-primary-text dark:text-foreground">
         <Navbar />
-        <main className="flex-1 w-full pb-28">{children}</main>
+        <main className="animate-page-enter flex-1 w-full pb-32">{children}</main>
         <MiniPlayer />
         <BottomNav />
       </div>

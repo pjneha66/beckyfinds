@@ -1,7 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import {
   Bookmark,
   Check,
@@ -10,8 +9,10 @@ import {
   Highlighter,
   Minus,
   Plus,
+  SlidersHorizontal,
   StickyNote,
   Volume2,
+  X,
 } from "lucide-react";
 import { ALL_66_BOOKS, BIBLE_EDITIONS, getChapter } from "@/data/bible";
 import type { BibleChapter, BibleEditionId, HighlightColor } from "@/data/types";
@@ -25,8 +26,7 @@ const HIGHLIGHT_STYLES: Record<HighlightColor, string> = {
   green: "rgba(56, 128, 84, 0.22)",
 };
 
-function BibleReaderInner() {
-  const searchParams = useSearchParams();
+export default function BiblePage() {
   const edition = useGraceStore((s) => s.edition);
   const setEdition = useGraceStore((s) => s.setEdition);
   const fontSize = useGraceStore((s) => s.fontSize);
@@ -47,11 +47,10 @@ function BibleReaderInner() {
   const audio = useGraceStore((s) => s.audio);
   const setAudio = useGraceStore((s) => s.setAudio);
 
-  const [bookId, setBookId] = useState(searchParams.get("book") || lastBookId || "psalms");
-  const [chapterNum, setChapterNum] = useState(
-    Number(searchParams.get("chapter")) || lastChapter || 23
-  );
+  const [bookId, setBookId] = useState(lastBookId || "psalms");
+  const [chapterNum, setChapterNum] = useState(lastChapter || 23);
   const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -72,6 +71,7 @@ function BibleReaderInner() {
   const localChapter = getChapter(bookId, chapterNum, edition);
 
   useEffect(() => {
+    if (localChapter) return;
     let cancelled = false;
     fetch(`/bibles/${edition.toLowerCase()}/${bookId}.json`)
       .then((res) => (res.ok ? res.json() : null))
@@ -84,9 +84,9 @@ function BibleReaderInner() {
     return () => {
       cancelled = true;
     };
-  }, [bookId, edition]);
+  }, [bookId, edition, localChapter]);
 
-  const fullChapterVerses = loadedBook?.chapters?.[String(chapterNum)];
+  const fullChapterVerses = !localChapter ? loadedBook?.chapters?.[String(chapterNum)] : undefined;
   const fullChapter: BibleChapter | undefined = fullChapterVerses
     ? {
         bookId: loadedBook!.bookId,
@@ -105,13 +105,14 @@ function BibleReaderInner() {
   const activeChapter = remoteChapter || fullChapter || localChapter;
 
   useEffect(() => {
-    const paramBook = searchParams.get("book");
-    const paramChap = searchParams.get("chapter");
-    const paramEd = searchParams.get("edition") as BibleEditionId | null;
+    const params = new URLSearchParams(window.location.search);
+    const paramBook = params.get("book");
+    const paramChap = params.get("chapter");
+    const paramEd = params.get("edition") as BibleEditionId | null;
     if (paramBook) setBookId(paramBook);
     if (paramChap) setChapterNum(Number(paramChap) || 1);
     if (paramEd === "WEB" || paramEd === "KJV") setEdition(paramEd);
-  }, [searchParams, setEdition]);
+  }, [setEdition]);
 
   useEffect(() => {
     if (localChapter) {
@@ -215,132 +216,204 @@ function BibleReaderInner() {
   const editionMeta = BIBLE_EDITIONS.find((e) => e.id === edition) || BIBLE_EDITIONS[0];
 
   return (
-    <div className="space-y-5">
-      {/* Controls Bar */}
+    <div className="space-y-4">
+      {/* Compact 1-Row Controls Bar */}
       <section
-        className="rounded-2xl border p-4 space-y-3"
+        aria-label="Bible controls"
+        className="rounded-2xl border p-2.5 flex items-center gap-2"
         style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
       >
-        <div className="flex flex-wrap gap-2 items-center justify-between">
-          <div className="flex flex-wrap gap-2 items-center">
-            <select
-              aria-label="Select book"
-              value={bookId}
-              onChange={(e) => handleSelectBook(e.target.value)}
-              className="rounded-xl border px-3 py-2 text-sm min-h-[44px]"
-              style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
-            >
-              {ALL_66_BOOKS.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
+        <select
+          aria-label="Select book"
+          value={bookId}
+          onChange={(e) => handleSelectBook(e.target.value)}
+          className="min-w-0 flex-1 rounded-xl border px-2.5 py-2 text-sm min-h-[44px]"
+          style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+        >
+          {ALL_66_BOOKS.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
 
-            <select
-              aria-label="Select chapter"
-              value={chapterNum}
-              onChange={(e) => {
-                setRemoteChapter(null);
-                setChapterNum(Number(e.target.value));
-                setSelectedVerse(null);
+        <select
+          aria-label="Select chapter"
+          value={chapterNum}
+          onChange={(e) => {
+            setRemoteChapter(null);
+            setChapterNum(Number(e.target.value));
+            setSelectedVerse(null);
+          }}
+          className="w-24 shrink-0 rounded-xl border px-2 py-2 text-sm min-h-[44px]"
+          style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+        >
+          {Array.from({ length: bookMeta.totalChapters }, (_, idx) => idx + 1).map((c) => (
+            <option key={c} value={c}>
+              Ch {c}
+            </option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          onClick={handleListenChapter}
+          aria-label={audio.isPlaying ? "Stop audio" : "Listen to chapter"}
+          className="shrink-0 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-medium min-h-[44px]"
+          style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
+        >
+          <Volume2 className="w-4 h-4" />
+          <span className="hidden sm:inline">{audio.isPlaying ? "Stop" : "Listen"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setOptionsOpen(true)}
+          aria-label="Aa · Options"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold min-h-[44px]"
+          style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          <span>Aa</span>
+        </button>
+      </section>
+
+      {/* Aa · Options Bottom Sheet */}
+      {optionsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reader options"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4"
+        >
+          <div
+            className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 space-y-4 shadow-2xl"
+            style={{
+              backgroundColor: "var(--gp-surface)",
+              borderColor: "var(--gp-border)",
+              paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))",
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-semibold">Reader Options</h2>
+              <button
+                type="button"
+                onClick={() => setOptionsOpen(false)}
+                aria-label="Close options"
+                className="p-2 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs">
+                <span className="font-medium block mb-1.5" style={{ color: "var(--gp-muted)" }}>
+                  Bible Edition
+                </span>
+                <select
+                  aria-label="Select Bible edition"
+                  value={edition}
+                  onChange={(e) => setEdition(e.target.value as BibleEditionId)}
+                  className="w-full rounded-xl border px-3 py-2 text-sm min-h-[44px]"
+                  style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+                >
+                  {BIBLE_EDITIONS.map((ed) => (
+                    <option key={ed.id} value={ed.id}>
+                      {ed.abbreviation} — {ed.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="text-xs">
+                <span className="font-medium block mb-1.5" style={{ color: "var(--gp-muted)" }}>
+                  Text Size
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setFontSize(fontSize - 2)}
+                    aria-label="Decrease font size"
+                    className="p-2 rounded-xl border min-w-[44px] min-h-[44px] flex items-center justify-center"
+                    style={{ borderColor: "var(--gp-border)" }}
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="text-xs flex-1 text-center font-medium">{fontSize}px</span>
+                  <button
+                    type="button"
+                    onClick={() => setFontSize(fontSize + 2)}
+                    aria-label="Increase font size"
+                    className="p-2 rounded-xl border min-w-[44px] min-h-[44px] flex items-center justify-center"
+                    style={{ borderColor: "var(--gp-border)" }}
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border px-3.5 py-2.5" style={{ borderColor: "var(--gp-border)" }}>
+              <div>
+                <div className="text-sm font-medium">Red Letter</div>
+                <div className="text-xs" style={{ color: "var(--gp-muted)" }}>
+                  Highlight words of Jesus in crimson
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-pressed={redLetter}
+                onClick={() => setRedLetter(!redLetter)}
+                className="px-3.5 py-2 rounded-xl border text-xs font-semibold min-h-[40px]"
+                style={{
+                  borderColor: redLetter ? "var(--gp-wine)" : "var(--gp-border)",
+                  backgroundColor: redLetter ? "var(--gp-wine)" : "var(--gp-bg)",
+                  color: redLetter ? "#FFF9F0" : "var(--gp-muted)",
+                }}
+              >
+                {redLetter ? "On" : "Off"}
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                handleLoadOnlineChapter(e);
+                setOptionsOpen(false);
               }}
-              className="rounded-xl border px-3 py-2 text-sm min-h-[44px]"
-              style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+              className="space-y-2 pt-1"
             >
-              {Array.from({ length: bookMeta.totalChapters }, (_, idx) => idx + 1).map((c) => (
-                <option key={c} value={c}>
-                  Chapter {c}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Select Bible edition"
-              value={edition}
-              onChange={(e) => setEdition(e.target.value as BibleEditionId)}
-              className="rounded-xl border px-3 py-2 text-sm min-h-[44px]"
-              style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
-            >
-              {BIBLE_EDITIONS.map((ed) => (
-                <option key={ed.id} value={ed.id}>
-                  {ed.abbreviation}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setFontSize(fontSize - 2)}
-              aria-label="Decrease font size"
-              className="p-2 rounded-xl border min-w-[40px] min-h-[40px] flex items-center justify-center"
-              style={{ borderColor: "var(--gp-border)" }}
-            >
-              <Minus className="w-4 h-4" />
-            </button>
-            <span className="text-xs w-8 text-center">{fontSize}px</span>
-            <button
-              type="button"
-              onClick={() => setFontSize(fontSize + 2)}
-              aria-label="Increase font size"
-              className="p-2 rounded-xl border min-w-[40px] min-h-[40px] flex items-center justify-center"
-              style={{ borderColor: "var(--gp-border)" }}
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setRedLetter(!redLetter)}
-              className="px-3 py-2 rounded-xl border text-xs font-medium min-h-[40px]"
-              style={{
-                borderColor: redLetter ? "var(--gp-wine)" : "var(--gp-border)",
-                color: redLetter ? "var(--gp-wine)" : "var(--gp-muted)",
-              }}
-            >
-              Red Letter
-            </button>
-            <button
-              type="button"
-              onClick={handleListenChapter}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium min-h-[40px]"
-              style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
-            >
-              <Volume2 className="w-4 h-4" />
-              {audio.isPlaying ? "Stop" : "Listen"}
-            </button>
+              <label className="block text-xs font-medium" style={{ color: "var(--gp-muted)" }}>
+                Load any chapter online (public-domain API)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={remoteQuery}
+                  onChange={(e) => setRemoteQuery(e.target.value)}
+                  placeholder="e.g., Isaiah 40, Luke 15"
+                  className="flex-1 min-w-0 rounded-xl border px-3 py-2 text-xs min-h-[44px]"
+                  style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+                />
+                <button
+                  type="submit"
+                  disabled={remoteLoading}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-medium min-h-[44px]"
+                  style={{ borderColor: "var(--gp-border)" }}
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  {remoteLoading ? "Loading..." : "Load"}
+                </button>
+              </div>
+              {remoteError && (
+                <p className="text-xs" style={{ color: "var(--gp-wine)" }}>
+                  {remoteError}
+                </p>
+              )}
+            </form>
           </div>
         </div>
-
-        {/* Online public-domain chapter loader */}
-        <form onSubmit={handleLoadOnlineChapter} className="flex flex-wrap gap-2 pt-1">
-          <div className="flex-1 min-w-[200px] relative">
-            <input
-              type="text"
-              value={remoteQuery}
-              onChange={(e) => setRemoteQuery(e.target.value)}
-              placeholder="Load any chapter online (e.g., Isaiah 40, Luke 15, Revelation 21)"
-              className="w-full rounded-xl border px-3 py-2 text-xs min-h-[40px]"
-              style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={remoteLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium min-h-[40px]"
-            style={{ borderColor: "var(--gp-border)" }}
-          >
-            <Globe className="w-3.5 h-3.5" />
-            {remoteLoading ? "Loading..." : "Load Online"}
-          </button>
-        </form>
-        {remoteError && (
-          <p className="text-xs" style={{ color: "var(--gp-wine)" }}>
-            {remoteError}
-          </p>
-        )}
-      </section>
+      )}
 
       {/* Scripture Content */}
       {activeChapter && (
@@ -516,13 +589,5 @@ function BibleReaderInner() {
         </article>
       )}
     </div>
-  );
-}
-
-export default function BiblePage() {
-  return (
-    <Suspense fallback={<div className="text-sm p-4">Loading Bible Reader...</div>}>
-      <BibleReaderInner />
-    </Suspense>
   );
 }

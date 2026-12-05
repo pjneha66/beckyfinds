@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+.wrangler/
+test-results/
+playwright-report/
+blob-report/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.dist/
+.DS_Store
+tmp/

@@ -1,5 +1,22 @@
-const CACHE_NAME = "gracepath-v2";
-const APP_SHELL = ["/", "/bible", "/pray", "/listen", "/explore", "/settings", "/logo.svg", "/manifest.webmanifest"];
+const CACHE_NAME = "gracepath-v3";
+const APP_SHELL = [
+  "/",
+  "/bible",
+  "/pray",
+  "/listen",
+  "/explore",
+  "/devotional",
+  "/settings",
+  "/logo.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/apple-touch-icon.png",
+  "/manifest.webmanifest",
+  "/bibles/books.json",
+  "/bibles/web/psalms.json",
+  "/bibles/web/john.json",
+  "/bibles/web/philippians.json",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

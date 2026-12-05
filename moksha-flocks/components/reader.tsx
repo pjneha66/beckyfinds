@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bookmark, ChevronLeft, ChevronRight } from "lucide-react";
-import { LocalLink } from "@/lib/navigation";
+import { useRouter } from "next/navigation";
+import { LocalLink, useLocale } from "@/lib/navigation";
 import { usePreferencesStore } from "@/lib/stores";
 import { LANGUAGES, type AppLanguage, type Chapter, type ScriptureMeta } from "@/lib/content";
 import { db } from "@/lib/db";
 import { readingPath } from "@/lib/reading-path";
+import { ReaderControlsSheet } from "./reader-controls-sheet";
+import { VerseCardShare } from "./verse-card-share";
 
 interface ReaderProps {
   scriptureId: string;
@@ -17,11 +20,14 @@ interface ReaderProps {
 }
 
 export function Reader({ scriptureId, chapterNumber, verseNumber, chapter, scripture }: ReaderProps) {
-  const { prefs, setFontSize, setTranslationLanguage } = usePreferencesStore();
+  const router = useRouter();
+  const locale = useLocale();
+  const { prefs, setTranslationLanguage } = usePreferencesStore();
   const [bookmarked, setBookmarked] = useState(false);
   const [status, setStatus] = useState("");
   const [speaking, setSpeaking] = useState(false);
   const [mode, setMode] = useState("both");
+  const touchX = useRef<number | null>(null);
   const verseIndex = chapter.verses.findIndex((verse) => String(verse.verseNumber) === verseNumber);
   const verse = chapter.verses[verseIndex];
   const id = JSON.stringify([scriptureId, chapterNumber, verseNumber]);
@@ -73,10 +79,24 @@ export function Reader({ scriptureId, chapterNumber, verseNumber, chapter, scrip
     window.speechSynthesis.speak(utterance);
   }
 
+  const prevVerse = chapter.verses[verseIndex - 1];
+  const nextVerse = chapter.verses[verseIndex + 1];
+
   return (
-    <article className="mx-auto max-w-3xl space-y-5 p-4">
-      <nav aria-label="Scripture breadcrumb">
-        <LocalLink href={`/read/${scriptureId}`} className="inline-flex min-h-11 items-center text-saffron">{scripture.name}</LocalLink>
+    <article
+      className="mx-auto max-w-3xl space-y-5 p-4"
+      onTouchStart={(e) => { touchX.current = e.touches[0]?.clientX ?? null; }}
+      onTouchEnd={(e) => {
+        if (touchX.current === null) return;
+        const dx = (e.changedTouches[0]?.clientX ?? touchX.current) - touchX.current;
+        touchX.current = null;
+        if (dx < -60 && nextVerse) router.push(`/${locale}${readingPath(scriptureId, chapterNumber, nextVerse.verseNumber)}`);
+        if (dx > 60 && prevVerse) router.push(`/${locale}${readingPath(scriptureId, chapterNumber, prevVerse.verseNumber)}`);
+      }}
+    >
+      <nav aria-label="Scripture breadcrumb" className="flex items-center justify-between gap-2">
+        <LocalLink href={`/read/${scriptureId}`} className="inline-flex min-h-12 items-center text-sm font-medium text-saffron hover:underline">{scripture.name}</LocalLink>
+        <ReaderControlsSheet />
       </nav>
       <h1 className="text-2xl font-bold">{chapter.name}</h1>
       <div className="flex flex-wrap gap-2">
@@ -100,22 +120,28 @@ export function Reader({ scriptureId, chapterNumber, verseNumber, chapter, scrip
           </select>
         </label>
         <label className="flex flex-col">Translation
-          <select className="min-h-11 bg-transparent" value={language} onChange={(event) => setTranslationLanguage(event.target.value as AppLanguage)}>
+          <select className="min-h-12 bg-transparent" value={language} onChange={(event) => setTranslationLanguage(event.target.value as AppLanguage)}>
             {LANGUAGES.map(({ code, name }) => <option value={code} key={code}>{name}</option>)}
           </select>
         </label>
-        <label className="flex flex-col">Font size
-          <input className="min-h-11 w-24" type="range" min="14" max="32" value={prefs?.fontSize ?? 18}
-            onChange={(event) => setFontSize(Number(event.target.value))} />
-        </label>
+        <VerseCardShare title={cite} sanskrit={verse.sanskrit || ""} translation={translation || ""} />
       </div>
-      <section className="card space-y-4" style={{ fontSize: prefs?.fontSize, lineHeight: prefs?.lineSpacing }}>
-        <h2 className="text-sm font-bold text-saffron">{scriptureId === "bhagavad-gita" ? "Verse" : "Passage"} {verseNumber}</h2>
-        {mode !== "translation" && <p lang="sa" className="verse-sanskrit whitespace-pre-line">{verse.sanskrit}</p>}
+      <section className="card space-y-4 sm:p-8" style={{ fontSize: prefs?.fontSize, lineHeight: prefs?.lineSpacing }}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-saffron">{scriptureId === "bhagavad-gita" ? "Verse" : "Passage"} {verseNumber}</h2>
+          {verse.isIntro && <span className="pill-badge text-[10px]">Introduction</span>}
+        </div>
+        {mode !== "translation" && verse.sanskrit && <p lang="sa" className="verse-sanskrit whitespace-pre-line">{verse.sanskrit}</p>}
         {mode !== "translation" && verse.transliteration && <p className="whitespace-pre-line italic">{verse.transliteration}</p>}
         {mode !== "original" && (translation
-          ? <p lang={language}>{translation}</p>
-          : <p>No translation is available in this language. Choose another language or read the original.</p>)}
+          ? <p lang={language} className={!verse.sanskrit ? "ebook-prose whitespace-pre-line" : "whitespace-pre-line"}>{translation}</p>
+          : <p className="text-sm text-muted">No translation is available in this language. Choose another language or read the original.</p>)}
+        {mode !== "original" && verse.commentary && (
+          <div className="mt-3 border-l-2 border-saffron/40 pl-4 text-sm leading-relaxed text-muted whitespace-pre-line">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-saffron">Commentary</p>
+            {verse.commentary}
+          </div>
+        )}
       </section>
       {(chapter.sourceUrl || scripture.sourceUrl) && <a className="inline-flex min-h-11 items-center underline" href={chapter.sourceUrl || scripture.sourceUrl}>Source edition</a>}
       <p className="text-sm text-muted">Read aloud uses synthetic device narration.</p>

@@ -5,9 +5,9 @@
   --gp-surface: #FFFFFF;
   --gp-surface-alt: #F1E8DA;
   --gp-text: #292524;
-  --gp-muted: #78716C;
+  --gp-muted: #5E5852;
   --gp-border: #E7DEC8;
-  --gp-gold: #B89A60;
+  --gp-gold: #7C5C1E;
   --gp-blue: #243B53;
   --gp-wine: #722F37;
 }
@@ -17,8 +17,9 @@
   --gp-surface: #FAF4E8;
   --gp-surface-alt: #E7DBC7;
   --gp-text: #2D241C;
-  --gp-muted: #6E6254;
+  --gp-muted: #574D41;
   --gp-border: #D9CBB5;
+  --gp-gold: #72541B;
 }
 
 [data-theme="dark"] {
@@ -26,8 +27,9 @@
   --gp-surface: #1E1E1E;
   --gp-surface-alt: #282523;
   --gp-text: #F5F2EB;
-  --gp-muted: #A8A29E;
+  --gp-muted: #B0AAA5;
   --gp-border: #33302D;
+  --gp-gold: #D4B475;
 }
 
 html,
@@ -45,6 +47,21 @@ body {
 
 .font-reading {
   font-family: var(--font-reading), Georgia, serif;
+}
+
+@keyframes gp-bead-float {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, 0) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -36px) scale(1.08);
+  }
+}
+
+.animate-gp-bead-float {
+  animation: gp-bead-float 0.7s ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -13,8 +13,11 @@ export const metadata: Metadata = {
     "Multilingual Christian spiritual companion and offline-first PWA for Bible reading, prayer, Rosary, Jesus Prayer, and scripture-grounded study.",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/logo.svg",
-    apple: "/logo.svg",
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/logo.svg", type: "image/svg+xml" },
+    ],
+    apple: "/apple-touch-icon.png",
   },
 };
 

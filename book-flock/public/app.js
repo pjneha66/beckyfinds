@@ -67,16 +67,19 @@ async function api(path) {
   return result;
 }
 
-function tile(book) {
+function tile(book, eager = false) {
   const button = node('button', '', 'book');
   button.type = 'button';
-  button.setAttribute('aria-label', 'Open ' + book.title);
-  const cover = node('span', book.title, 'cover');
+  button.setAttribute('aria-label', book.title);
+  const cover = node('span', '', 'cover');
+  const fallback = node('span', book.title, 'cover-fallback');
+  cover.append(fallback);
   const image = node('img');
   image.alt = '';
-  image.loading = 'lazy';
+  image.loading = eager ? 'eager' : 'lazy';
+  if (eager) image.fetchPriority = 'high';
   const id = book.id.startsWith('pg:') ? book.book : null;
-  const bundled = id && bundledCovers.has(id) ? './covers/pg-' + id + '.jpg' : '';
+  const bundled = id && bundledCovers.has(id) ? './covers/pg-' + id + '.webp' : '';
   const curated = classics.find(classic => classic.id === book.id)?.cover;
   const covers = [...new Set([bundled, book.cover, book.alternateCover, curated].filter(Boolean))];
   function nextCover() {
@@ -85,6 +88,7 @@ function tile(book) {
     else image.remove();
   }
   if (covers.length) {
+    image.addEventListener('load', () => fallback.remove(), { once: true });
     image.addEventListener('error', nextCover);
     nextCover();
     cover.append(image);
@@ -259,6 +263,34 @@ editionLookup.addEventListener('click', async () => {
 
 byId('previous').addEventListener('click', () => showPage(page - 1));
 byId('next').addEventListener('click', () => showPage(page + 1));
+
+// Touch swipe + left/right tap-zone navigation (respecting text selection)
+let readerTouchX = 0;
+let readerTouchY = 0;
+const readerEl = byId('reader');
+readerEl.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) {
+    readerTouchX = e.touches[0].clientX;
+    readerTouchY = e.touches[0].clientY;
+  }
+}, { passive: true });
+readerEl.addEventListener('touchend', (e) => {
+  if (!readerPages.length || e.changedTouches.length !== 1) return;
+  const dx = e.changedTouches[0].clientX - readerTouchX;
+  const dy = e.changedTouches[0].clientY - readerTouchY;
+  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    if (dx < 0 && page + 1 < readerPages.length) showPage(page + 1);
+    else if (dx > 0 && page > 0) showPage(page - 1);
+  }
+}, { passive: true });
+readerEl.addEventListener('click', (e) => {
+  if (!readerPages.length) return;
+  if (window.getSelection()?.toString().trim()) return;
+  const rect = readerEl.getBoundingClientRect();
+  const ratio = (e.clientX - rect.left) / Math.max(1, rect.width);
+  if (ratio < 0.22 && page > 0) showPage(page - 1);
+  else if (ratio > 0.78 && page + 1 < pages.length) showPage(page + 1);
+});
 byId('reader-settings').addEventListener('click', () => settings(byId('reader-panel').hidden));
 byId('chapters').addEventListener('change', event => {
   showPage(Number(event.currentTarget.value));
@@ -296,8 +328,8 @@ modal.addEventListener('close', () => {
 });
 renderContinue();
 
-byId('feature').append(tile(classics[0]));
-byId('classics').append(...classics.map(tile));
+byId('feature').append(tile(classics[0], true));
+byId('classics').append(...classics.map((book, idx) => tile(book, idx < 4)));
 byId('directory').append(...sources.map(([name, description]) => {
   const row = node('li');
   row.append(node('strong', name), node('p', description));
@@ -350,3 +382,7 @@ byId('search-form').addEventListener('submit', async event => {
     byId('search-status').textContent = local.length ? 'Showing matches from the classics shelf.' : error.message;
   }
 });
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

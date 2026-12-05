@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -12,13 +12,23 @@ import {
   Moon,
   Pause,
   Play,
+  Repeat,
   Search,
   Settings,
   Square,
   Sun,
+  X,
 } from "lucide-react";
 import { useGraceStore } from "@/stores/useGraceStore";
 import { stopSpeaking } from "@/lib/tts";
+import {
+  getAudioSnapshot,
+  playSacredTrack,
+  stopSacredTrack,
+  subscribeAudioPlayer,
+  toggleAudioLoop,
+} from "@/lib/audioPlayer";
+import { getActivePad, SACRED_PADS, stopPad, subscribePad } from "@/lib/pads";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
@@ -51,10 +61,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setTheme(next);
   };
 
+  const [playerSnap, setPlayerSnap] = useState(getAudioSnapshot);
+  const [activePad, setActivePad] = useState(getActivePad);
+
+  useEffect(() => {
+    const unsubAudio = subscribeAudioPlayer(() => setPlayerSnap(getAudioSnapshot()));
+    const unsubPad = subscribePad(() => setActivePad(getActivePad()));
+    return () => {
+      unsubAudio();
+      unsubPad();
+    };
+  }, []);
+
   const stopAudio = () => {
     stopSpeaking();
+    stopSacredTrack();
+    stopPad();
     setAudio({ isPlaying: false, activeVerse: null });
   };
+
+  const padInfo = activePad ? SACRED_PADS.find((p) => p.id === activePad) : null;
+  const showMiniPlayer = audio.isPlaying || Boolean(playerSnap.track) || Boolean(padInfo);
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row">
@@ -173,38 +200,68 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
 
         {/* Persistent Mini Audio Player */}
-        {audio.isPlaying && (
+        {showMiniPlayer && (
           <div
-            className="fixed bottom-16 md:bottom-4 left-3 right-3 md:left-auto md:right-6 md:w-80 z-40 rounded-2xl border shadow-lg px-4 py-2.5 flex items-center justify-between gap-3"
+            role="region"
+            aria-label="Audio mini player"
+            className="fixed bottom-16 md:bottom-4 left-3 right-3 md:left-auto md:right-6 md:w-88 z-40 rounded-2xl border shadow-lg px-4 py-2.5 flex items-center justify-between gap-2"
             style={{
               backgroundColor: "var(--gp-surface)",
               borderColor: "var(--gp-gold)",
             }}
           >
-            <div className="min-w-0">
-              <div className="text-xs font-semibold truncate">{audio.title}</div>
-              <div className="text-[11px] truncate" style={{ color: "var(--gp-muted)" }}>
-                {audio.subtitle} • {audio.rate}x
+            <Link href="/listen" className="min-w-0 flex-1">
+              <div className="text-xs font-semibold truncate">
+                {playerSnap.track
+                  ? playerSnap.track.title
+                  : padInfo
+                  ? padInfo.title
+                  : audio.title}
               </div>
-            </div>
-            <div className="flex items-center gap-1">
+              <div className="text-[11px] truncate" style={{ color: "var(--gp-muted)" }}>
+                {playerSnap.track
+                  ? `${playerSnap.track.artist} • ${playerSnap.track.duration}`
+                  : padInfo
+                  ? "0 KB Sacred Pad • Offline"
+                  : `${audio.subtitle} • ${audio.rate}x`}
+              </div>
+            </Link>
+            <div className="flex items-center gap-1 shrink-0">
+              {playerSnap.track && (
+                <>
+                  <button
+                    type="button"
+                    onClick={toggleAudioLoop}
+                    aria-pressed={playerSnap.loop}
+                    aria-label="Toggle loop"
+                    className="p-2 rounded-lg min-w-[38px] min-h-[38px] flex items-center justify-center border"
+                    style={{
+                      borderColor: playerSnap.loop ? "var(--gp-gold)" : "var(--gp-border)",
+                      color: playerSnap.loop ? "var(--gp-gold)" : "var(--gp-muted)",
+                    }}
+                  >
+                    <Repeat className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => playerSnap.track && playSacredTrack(playerSnap.track)}
+                    aria-label={playerSnap.playing ? "Pause track" : "Play track"}
+                    className="p-2 rounded-lg min-w-[38px] min-h-[38px] flex items-center justify-center"
+                    style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
+                  >
+                    {playerSnap.playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={stopAudio}
                 aria-label="Stop audio"
-                className="p-2 rounded-lg min-w-[40px] min-h-[40px] flex items-center justify-center"
+                className="p-2 rounded-lg min-w-[38px] min-h-[38px] flex items-center justify-center"
                 style={{ backgroundColor: "var(--gp-surface-alt)" }}
               >
-                <Square className="w-4 h-4" />
+                {playerSnap.track || padInfo ? <X className="w-4 h-4" /> : <Square className="w-4 h-4" />}
               </button>
-              <Link
-                href="/listen"
-                aria-label="Open audio player"
-                className="p-2 rounded-lg min-w-[40px] min-h-[40px] flex items-center justify-center"
-                style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
-              >
-                {audio.isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              </Link>
             </div>
           </div>
         )}

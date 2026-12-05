@@ -78,10 +78,55 @@ export async function readComicsCatalog(query, feed, page) {
   };
 }
 
-export function readComicsDetail(id) {
+export async function readComicsDetail(id, fetchRelayedHtml, fallbackChapters = []) {
   const entry = live?.byId.get(id) || savedEntries.find(item => item.id === id);
-  return entry ? { listingOnly: true, chapters: [], summary: entry.date ? 'Index updated ' + entry.date : '',
-    notice: 'Read Comics Online blocks the issue page request.' } : null;
+  if (!entry) return null;
+  if (fetchRelayedHtml) {
+    try {
+      const html = await fetchRelayedHtml(source + '/comic/' + encodeURIComponent(id), source + '/');
+      const chapters = [];
+      const seen = new Set();
+      for (const [, href, label] of html.matchAll(/<a\b[^>]*href="([^"]*\/comic\/[a-z0-9-]+\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+        const u = new URL(href, source);
+        const chId = u.pathname.replace(/^\/comic\//, '');
+        const chTitle = plainText(label);
+        if (!chTitle || /^(?:Read First|Read Latest)$/i.test(chTitle) || seen.has(chId)) continue;
+        seen.add(chId);
+        chapters.push({ id: chId, title: chTitle, url: u.href, source: 'readcomics' });
+      }
+      if (chapters.length) {
+        return { listingOnly: false, chapters, summary: entry.date ? 'Index updated ' + entry.date : '', notice: '' };
+      }
+    } catch {
+      // Cloudflare challenge on issue page; fall back below
+    }
+  }
+  if (fallbackChapters.length) {
+    return {
+      listingOnly: false,
+      chapters: fallbackChapters,
+      summary: (entry.date ? 'Index updated ' + entry.date + ' · ' : '') +
+        'Read Comics Online challenged the direct request; showing readable Internet Archive issues (or configure RELAY_URL).',
+      notice: 'Read Comics Online challenged the direct request; showing readable fallback issues.',
+    };
+  }
+  return { listingOnly: true, chapters: [], summary: entry.date ? 'Index updated ' + entry.date : '',
+    notice: 'Read Comics Online blocks the issue page request without RELAY_URL.' };
+}
+
+export async function readComicsPages(id, fetchRelayedHtml, proxyImage) {
+  if (!fetchRelayedHtml || !/^[a-z0-9-]+\/[a-z0-9._-]+$/i.test(id || '')) return null;
+  const html = await fetchRelayedHtml(source + '/comic/' + id, source + '/');
+  const urls = [];
+  const seen = new Set();
+  for (const [, raw] of html.matchAll(/<img\b[^>]*?(?:data-src|src)=['"]([^'"]+)['"][^>]*>/gi)) {
+    const clean = raw.trim();
+    if (/cdn\.readcomicsonline\.ru\/uploads\/manga\//i.test(clean) && !/\/cover\//i.test(clean) && !seen.has(clean)) {
+      seen.add(clean);
+      urls.push(proxyImage(clean));
+    }
+  }
+  return urls.length ? { regular: urls, saver: [] } : null;
 }
 
 export async function readComicsCover(path) {
