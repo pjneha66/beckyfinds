@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d0e14" />
+    <meta
+      name="description"
+      content="Edit Flocks — 100% on-device photo studio. Crop, compress to exact KB, 300 DPI passport sheets, screenshot beautifier, and offline browser AI."
+    />
+    <title>Edit Flocks — On-Device Photo Studio</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="/" class="brand">
+          <span class="brand-mark" aria-hidden="true">EF</span>
+          <span class="brand-name">Edit Flocks</span>
+        </a>
+        <div class="privacy-pill" title="Photos never leave your device">
+          <span class="dot" aria-hidden="true"></span>
+          <span>100% On-Device</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="open-offline-ai" class="btn btn-ghost btn-sm">
+            <span>Offline AI</span>
+            <span id="ai-cache-badge" class="badge badge-muted">0 MB</span>
+          </button>
+          <button type="button" id="toggle-batch-drawer" class="btn btn-secondary btn-sm">
+            <span>Batch</span>
+            <span id="batch-count-badge" class="badge">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="studio">
+      <nav class="tool-tabs" aria-label="Editing tools">
+        <button type="button" class="tab-btn is-active" data-tool="compress">Crop &amp; Compress</button>
+        <button type="button" class="tab-btn" data-tool="passport">Passport 300 DPI</button>
+        <button type="button" class="tab-btn" data-tool="beautify">Beautifier</button>
+        <button type="button" class="tab-btn" data-tool="bg-remove">BG Remove (AI)</button>
+        <button type="button" class="tab-btn" data-tool="magic-eraser">Magic Eraser (AI)</button>
+        <button type="button" class="tab-btn" data-tool="upscale">AI Upscale</button>
+      </nav>
+
+      <div class="workspace-grid">
+        <section class="stage-panel" aria-label="Image preview and editor stage">
+          <div id="dropzone" class="dropzone" tabindex="0" role="region" aria-label="Drop images here">
+            <input
+              id="file-input"
+              type="file"
+              accept="image/*,.heic,.heif"
+              multiple
+              aria-label="Choose image files"
+              class="sr-only"
+            />
+            <div id="empty-state" class="empty-state">
+              <div class="empty-icon" aria-hidden="true">+</div>
+              <h1>Private On-Device Photo Studio</h1>
+              <p>
+                Drop photos, paste with <kbd>Ctrl/Cmd+V</kbd>, or pick from your device. Supports JPG, PNG, WebP, and iPhone HEIC. Zero uploads.
+              </p>
+              <div class="empty-actions">
+                <button type="button" id="pick-files-btn" class="btn btn-primary">Choose Photo(s)</button>
+                <button type="button" id="load-sample-btn" class="btn btn-secondary">Load Sample Photo</button>
+              </div>
+            </div>
+
+            <div id="stage-active" class="stage-active hidden">
+              <div class="stage-toolbar">
+                <div class="stage-meta">
+                  <span id="meta-filename" class="meta-name">photo.jpg</span>
+                  <span id="meta-dims" class="meta-chip">0 × 0</span>
+                  <span id="meta-size" class="meta-chip">0 KB</span>
+                </div>
+                <div class="stage-view-controls">
+                  <button type="button" id="quick-compare-btn" class="btn btn-ghost btn-xs" aria-pressed="false">
+                    Hold / Toggle Original
+                  </button>
+                  <button type="button" id="change-photo-btn" class="btn btn-ghost btn-xs">
+                    Add / Replace
+                  </button>
+                </div>
+              </div>
+
+              <div id="compare-wrap" class="compare-wrap">
+                <canvas id="before-canvas" class="stage-canvas stage-canvas-before" aria-label="Original image"></canvas>
+                <div id="after-layer" class="after-layer">
+                  <canvas id="after-canvas" class="stage-canvas stage-canvas-after" aria-label="Edited image"></canvas>
+                </div>
+                <canvas id="mask-canvas" class="mask-canvas hidden" aria-label="Brush mask overlay"></canvas>
+                <div
+                  id="slider-handle"
+                  class="slider-handle"
+                  role="slider"
+                  tabindex="0"
+                  aria-label="Before and after comparison slider"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="50"
+                >
+                  <div class="slider-line"></div>
+                  <div class="slider-knob" aria-hidden="true">&#8596;</div>
+                </div>
+                <div class="compare-label compare-label-left">Before</div>
+                <div class="compare-label compare-label-right">After</div>
+              </div>
+
+              <div id="ai-progress-bar" class="ai-progress hidden" role="status" aria-live="polite">
+                <div class="ai-progress-top">
+                  <span id="ai-progress-label">Initializing on-device AI...</span>
+                  <span id="ai-progress-pct">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="ai-progress-fill" class="progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="controls-panel" aria-label="Tool settings">
+          <!-- Crop & Compress -->
+          <div class="tool-pane" data-pane="compress">
+            <h2 class="pane-title">Crop, Resize &amp; Target KB</h2>
+
+            <div class="field">
+              <label for="aspect-select">Aspect Ratio</label>
+              <select id="aspect-select">
+                <option value="free">Original / Free</option>
+                <option value="1:1">1:1 Square</option>
+                <option value="4:5">4:5 Portrait</option>
+                <option value="16:9">16:9 Widescreen</option>
+                <option value="9:16">9:16 Story</option>
+                <option value="3:2">3:2 Photo</option>
+              </select>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="resize-width">Width (px)</label>
+                <input id="resize-width" type="number" min="16" max="8000" placeholder="Auto" />
+              </div>
+              <div class="field">
+                <label for="resize-height">Height (px)</label>
+                <input id="resize-height" type="number" min="16" max="8000" placeholder="Auto" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <button type="button" id="rotate-left-btn" class="btn btn-secondary btn-sm">Rotate -90°</button>
+              <button type="button" id="rotate-right-btn" class="btn btn-secondary btn-sm">Rotate +90°</button>
+              <button type="button" id="flip-x-btn" class="btn btn-secondary btn-sm">Flip H</button>
+            </div>
+
+            <div class="field">
+              <label for="output-format">Format</label>
+              <select id="output-format">
+                <option value="image/webp">WebP (Smallest)</option>
+                <option value="image/jpeg" selected>JPEG (Universal)</option>
+                <option value="image/png">PNG (Lossless)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Target File Size</label>
+              <div class="chip-group" role="group" aria-label="Target KB presets">
+                <button type="button" class="chip-btn" data-kb="0">Quality</button>
+                <button type="button" class="chip-btn" data-kb="50">50 KB</button>
+                <button type="button" class="chip-btn is-active" data-kb="100">100 KB</button>
+                <button type="button" class="chip-btn" data-kb="200">200 KB</button>
+                <button type="button" class="chip-btn" data-kb="500">500 KB</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="target-kb-input">Custom KB (0 = manual)</label>
+                <input id="target-kb-input" type="number" min="0" max="10000" value="100" />
+              </div>
+              <div class="field">
+                <label for="quality-range">Quality <span id="quality-val">85%</span></label>
+                <input id="quality-range" type="range" min="10" max="100" value="85" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Passport 300 DPI -->
+          <div class="tool-pane hidden" data-pane="passport">
+            <h2 class="pane-title">Passport &amp; 300 DPI Sheet</h2>
+
+            <div class="field">
+              <label for="passport-preset">Country / ID Preset</label>
+              <select id="passport-preset">
+                <option value="us">US Passport / Visa (2×2 in · 600×600 px)</option>
+                <option value="india">India Passport / Visa (35×45 mm · 413×531 px)</option>
+                <option value="eu">UK / EU / Schengen (35×45 mm · 413×531 px)</option>
+                <option value="pan">India PAN / Aadhaar (25×35 mm · 295×413 px)</option>
+              </select>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="passport-zoom">Zoom <span id="passport-zoom-val">1.0×</span></label>
+                <input id="passport-zoom" type="range" min="0.8" max="2.5" step="0.05" value="1" />
+              </div>
+              <div class="field">
+                <label for="passport-bg">Backdrop</label>
+                <select id="passport-bg">
+                  <option value="original">Keep Original</option>
+                  <option value="#ffffff">Pure White (#FFFFFF)</option>
+                  <option value="#e2e8f0">Light Grey (#E2E8F0)</option>
+                  <option value="#dbeafe">Soft Blue (#DBEAFE)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="passport-pan-x">Pan X</label>
+                <input id="passport-pan-x" type="range" min="-100" max="100" step="5" value="0" />
+              </div>
+              <div class="field">
+                <label for="passport-pan-y">Pan Y</label>
+                <input id="passport-pan-y" type="range" min="-100" max="100" step="5" value="0" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label class="checkbox-label">
+                <input id="passport-oval" type="checkbox" checked />
+                <span>Show face/head guide</span>
+              </label>
+              <label class="checkbox-label">
+                <input id="passport-cutlines" type="checkbox" checked />
+                <span>Print cut lines</span>
+              </label>
+            </div>
+
+            <div class="field">
+              <label for="passport-sheet">Output View / Export</label>
+              <select id="passport-sheet">
+                <option value="single">Single Tile (300 DPI)</option>
+                <option value="4x6" selected>4×6 Print Sheet (1800×1200 px)</option>
+                <option value="a4">A4 Print Sheet (2480×3508 px)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Beautifier -->
+          <div class="tool-pane hidden" data-pane="beautify">
+            <h2 class="pane-title">Screenshot Beautifier</h2>
+
+            <div class="field">
+              <label>Gradient Backdrop</label>
+              <div class="swatch-row" role="group" aria-label="Gradient presets">
+                <button type="button" class="swatch-btn is-active" data-grad="sunset" aria-label="Sunset gradient"></button>
+                <button type="button" class="swatch-btn" data-grad="ocean" aria-label="Ocean gradient"></button>
+                <button type="button" class="swatch-btn" data-grad="emerald" aria-label="Emerald gradient"></button>
+                <button type="button" class="swatch-btn" data-grad="obsidian" aria-label="Obsidian gradient"></button>
+                <button type="button" class="swatch-btn" data-grad="parchment" aria-label="Parchment gradient"></button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="beautify-padding">Padding <span id="beautify-padding-val">48px</span></label>
+                <input id="beautify-padding" type="range" min="16" max="120" value="48" />
+              </div>
+              <div class="field">
+                <label for="beautify-radius">Corner Radius <span id="beautify-radius-val">18px</span></label>
+                <input id="beautify-radius" type="range" min="0" max="40" value="18" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="beautify-shadow">Shadow <span id="beautify-shadow-val">36</span></label>
+                <input id="beautify-shadow" type="range" min="0" max="60" value="36" />
+              </div>
+              <div class="field">
+                <label for="beautify-ratio">Frame Ratio</label>
+                <select id="beautify-ratio">
+                  <option value="auto">Auto</option>
+                  <option value="16:9">16:9</option>
+                  <option value="1:1">1:1</option>
+                  <option value="4:5">4:5</option>
+                  <option value="9:16">9:16</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="checkbox-label">
+                <input id="beautify-chrome" type="checkbox" checked />
+                <span>macOS window frame &amp; traffic lights</span>
+              </label>
+            </div>
+
+            <div class="field">
+              <label for="beautify-caption">Caption (optional)</label>
+              <input id="beautify-caption" type="text" maxlength="64" placeholder="e.g. Shipped in 100ms" />
+            </div>
+          </div>
+
+          <!-- BG Remove -->
+          <div class="tool-pane hidden" data-pane="bg-remove">
+            <h2 class="pane-title">Background Remove (AI)</h2>
+            <p class="pane-note">
+              Runs locally via WebGPU/WASM using MODNet segmentation. First run downloads ~26 MB once and caches offline.
+            </p>
+            <div class="field">
+              <label for="bg-replace-mode">Replacement</label>
+              <select id="bg-replace-mode">
+                <option value="transparent">Transparent PNG</option>
+                <option value="#ffffff">Solid White</option>
+                <option value="#0f172a">Studio Dark</option>
+                <option value="blur">Portrait Blur</option>
+              </select>
+            </div>
+            <button type="button" id="run-bg-remove-btn" class="btn btn-primary btn-block">
+              Remove Background On-Device
+            </button>
+          </div>
+
+          <!-- Magic Eraser -->
+          <div class="tool-pane hidden" data-pane="magic-eraser">
+            <h2 class="pane-title">Object Remover / Magic Eraser</h2>
+            <p class="pane-note">
+              Paint directly over unwanted objects or blemishes on the preview, then run local multi-pass inpainting.
+            </p>
+            <div class="field">
+              <label for="brush-size">Brush Size <span id="brush-size-val">28px</span></label>
+              <input id="brush-size" type="range" min="8" max="96" value="28" />
+            </div>
+            <div class="field-row">
+              <button type="button" id="eraser-undo-btn" class="btn btn-secondary btn-sm">Undo Stroke</button>
+              <button type="button" id="eraser-clear-btn" class="btn btn-secondary btn-sm">Clear Mask</button>
+            </div>
+            <button type="button" id="run-eraser-btn" class="btn btn-primary btn-block">
+              Erase Masked Area
+            </button>
+          </div>
+
+          <!-- AI Upscale -->
+          <div class="tool-pane hidden" data-pane="upscale">
+            <h2 class="pane-title">AI Enhance &amp; Upscale</h2>
+            <p class="pane-note">
+              Tiled local super-resolution with edge-preserving sharpening so large photos stay within mobile memory limits.
+            </p>
+            <div class="field">
+              <label for="upscale-factor">Scale Factor</label>
+              <select id="upscale-factor">
+                <option value="2" selected>2× Upscale + Enhance</option>
+                <option value="4">4× Upscale + Enhance</option>
+              </select>
+            </div>
+            <button type="button" id="run-upscale-btn" class="btn btn-primary btn-block">
+              Enhance &amp; Upscale Locally
+            </button>
+          </div>
+
+          <div class="export-bar">
+            <div class="export-summary">
+              <span id="export-dims">Ready</span>
+              <span id="export-kb">—</span>
+            </div>
+            <div class="export-actions">
+              <button type="button" id="download-btn" class="btn btn-primary" disabled>
+                Download
+              </button>
+              <button type="button" id="apply-batch-btn" class="btn btn-secondary" disabled>
+                Process Batch (.zip)
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- Offline AI Drawer -->
+    <div id="offline-ai-modal" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="offline-ai-title">
+      <div class="drawer-card">
+        <div class="drawer-header">
+          <h2 id="offline-ai-title">Offline AI Model Cache</h2>
+          <button type="button" id="close-offline-ai" class="btn btn-ghost btn-xs" aria-label="Close Offline AI drawer">
+            Close
+          </button>
+        </div>
+        <p class="pane-note">
+          Pre-download on-device AI weights (~26 MB) into your browser's Cache Storage so Background Remove works completely offline.
+        </p>
+        <div class="cache-status-box">
+          <span>Status:</span>
+          <strong id="offline-cache-status">Not cached yet</strong>
+        </div>
+        <div id="offline-progress-wrap" class="ai-progress hidden">
+          <div class="ai-progress-top">
+            <span id="offline-progress-label">Downloading model...</span>
+            <span id="offline-progress-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="offline-progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="drawer-actions">
+          <button type="button" id="download-all-ai-btn" class="btn btn-primary">Download All AI Tools</button>
+          <button type="button" id="clear-ai-cache-btn" class="btn btn-secondary">Clear AI Cache</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Batch Queue Drawer -->
+    <div id="batch-modal" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="batch-title">
+      <div class="drawer-card">
+        <div class="drawer-header">
+          <h2 id="batch-title">Batch Queue</h2>
+          <button type="button" id="close-batch-modal" class="btn btn-ghost btn-xs" aria-label="Close batch queue">
+            Close
+          </button>
+        </div>
+        <p class="pane-note">
+          All queued photos use your active Crop/Compress, Passport, or Beautifier settings and are packaged into a single .zip locally.
+        </p>
+        <ul id="batch-list" class="batch-list"></ul>
+        <div class="drawer-actions">
+          <button type="button" id="batch-add-more-btn" class="btn btn-secondary">Add Photos</button>
+          <button type="button" id="batch-export-zip-btn" class="btn btn-primary" disabled>Export All (.zip)</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+name = "edit-flocks"
+main = "worker.mjs"
+compatibility_date = "2025-05-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
