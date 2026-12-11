@@ -114,25 +114,25 @@ export default function HomePage() {
       {/* Sacred Hero + Verse of the Day + Primary CTA */}
       <section
         aria-label="Verse of the day"
-        className="relative overflow-hidden rounded-3xl border p-5 sm:p-7 space-y-4 shadow-sm"
+        className="gp-card relative overflow-hidden rounded-3xl p-5 sm:p-7 space-y-4"
         style={{
-          borderColor: "var(--gp-gold)",
+          borderColor: "var(--gp-blue)",
           background:
-            "linear-gradient(145deg, #1E2E42 0%, #243B53 55%, #3B282C 100%)",
-          color: "#FFF9F0",
+            "linear-gradient(150deg, var(--gp-blue-deep) 0%, var(--gp-blue) 62%, #3B282C 100%)",
+          color: "var(--gp-cream)",
         }}
       >
         {/* Subtle Sacred Cathedral Sunbeam & Cross Artwork */}
         <svg
           aria-hidden="true"
           viewBox="0 0 400 240"
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
           preserveAspectRatio="xMidYMid slice"
         >
           <defs>
             <radialGradient id="gp-sunbeam" cx="75%" cy="20%" r="70%">
-              <stop offset="0%" stopColor="#F4D58D" stopOpacity="0.9" />
-              <stop offset="55%" stopColor="#D4B475" stopOpacity="0.25" />
+              <stop offset="0%" stopColor="#F4D58D" stopOpacity="0.85" />
+              <stop offset="55%" stopColor="#D4B475" stopOpacity="0.22" />
               <stop offset="100%" stopColor="#1E2E42" stopOpacity="0" />
             </radialGradient>
           </defs>
@@ -140,19 +140,19 @@ export default function HomePage() {
           <path
             d="M285 0 L325 0 L215 240 L155 240 Z"
             fill="#F4D58D"
-            fillOpacity="0.16"
+            fillOpacity="0.13"
           />
           <path
             d="M340 0 L370 0 L285 240 L240 240 Z"
             fill="#F4D58D"
-            fillOpacity="0.1"
+            fillOpacity="0.08"
           />
           <path
             d="M312 36 V132 M282 68 H342"
             stroke="#F4D58D"
             strokeWidth="5"
             strokeLinecap="round"
-            strokeOpacity="0.45"
+            strokeOpacity="0.4"
           />
           <circle
             cx="312"
@@ -161,19 +161,19 @@ export default function HomePage() {
             fill="none"
             stroke="#F4D58D"
             strokeWidth="1.5"
-            strokeOpacity="0.3"
+            strokeOpacity="0.25"
           />
         </svg>
 
         <div className="relative z-10 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#F4D58D]">
+            <span className="gp-eyebrow" style={{ color: "#F4D58D" }}>
               Verse of the Day
             </span>
             <button
               type="button"
               onClick={handleListenVerse}
-              className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl min-h-[36px] bg-white/15 hover:bg-white/25 text-[#FFF9F0] backdrop-blur-xs"
+              className="gp-tap inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl min-h-[36px] bg-white/15 hover:bg-white/25 text-[#FFF9F0] backdrop-blur-xs"
             >
               <Volume2 className="w-4 h-4" />
               Listen
@@ -191,7 +191,7 @@ export default function HomePage() {
           <div className="pt-2 flex flex-wrap items-center gap-3">
             <Link
               href={`/bible?book=${lastBook.id}&chapter=${lastChapter}`}
-              className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold min-h-[48px] bg-[#D4B475] text-[#1A1A1A] hover:opacity-95 transition-opacity"
+              className="gp-btn-gold inline-flex items-center justify-center gap-2 px-5 py-3 text-sm min-h-[48px]"
             >
               <BookOpen className="w-4 h-4" />
               Continue {lastBook.name} {lastChapter}
@@ -211,10 +211,14 @@ export default function HomePage() {
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label="Quick actions">
         <Link
           href={`/bible?book=${lastBook.id}&chapter=${lastChapter}`}
-          className="rounded-2xl border p-4 flex flex-col justify-between min-h-[104px] hover:opacity-90"
-          style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
+          className="gp-card gp-lift p-4 flex flex-col justify-between min-h-[104px]"
         >
-          <BookOpen className="w-5 h-5" style={{ color: "var(--gp-gold)" }} />
+          <span
+            className="w-9 h-9 rounded-lg flex items-center justify-center"
+            style={{ backgroundColor: "var(--gp-surface-alt)" }}
+          >
+            <BookOpen className="w-5 h-5" style={{ color: "var(--gp-gold)" }} />
+          </span>
           <div>
             <div className="text-xs" style={{ color: "var(--gp-muted)" }}>
               Continue Reading
@@ -227,10 +231,14 @@ export default function HomePage() {
 
         <Link
           href="/pray"
-          className="rounded-2xl border p-4 flex flex-col justify-between min-h-[104px] hover:opacity-90"
-          style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
+          className="gp-card gp-lift p-4 flex flex-col justify-between min-h-[104px]"
         >
-          <HeartHandshake className="w-5 h-5" style={{ color: "var(--gp-wine)" }} />
+          <span
+            className="w-9 h-9 rounded-lg flex items-center justify-center"
+            style={{ backgroundColor: "var(--gp-surface-alt)" }}
+          >
+            <HeartHandshake className="w-5 h-5" style={{ color: "var(--gp-wine)" }} />
+          </span>
           <div>
             <div className="text-xs" style={{ color: "var(--gp-muted)" }}>
               Prayer &amp; Beads
@@ -241,10 +249,14 @@ export default function HomePage() {
 
         <Link
           href="/explore#ai-guide"
-          className="rounded-2xl border p-4 flex flex-col justify-between min-h-[104px] hover:opacity-90"
-          style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
+          className="gp-card gp-lift p-4 flex flex-col justify-between min-h-[104px]"
         >
-          <Sparkles className="w-5 h-5" style={{ color: "var(--gp-blue)" }} />
+          <span
+            className="w-9 h-9 rounded-lg flex items-center justify-center"
+            style={{ backgroundColor: "var(--gp-surface-alt)" }}
+          >
+            <Sparkles className="w-5 h-5" style={{ color: "var(--gp-blue)" }} />
+          </span>
           <div>
             <div className="text-xs" style={{ color: "var(--gp-muted)" }}>
               Workers AI
@@ -255,10 +267,14 @@ export default function HomePage() {
 
         <Link
           href="/explore"
-          className="rounded-2xl border p-4 flex flex-col justify-between min-h-[104px] hover:opacity-90"
-          style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
+          className="gp-card gp-lift p-4 flex flex-col justify-between min-h-[104px]"
         >
-          <Compass className="w-5 h-5" style={{ color: "var(--gp-gold)" }} />
+          <span
+            className="w-9 h-9 rounded-lg flex items-center justify-center"
+            style={{ backgroundColor: "var(--gp-surface-alt)" }}
+          >
+            <Compass className="w-5 h-5" style={{ color: "var(--gp-gold)" }} />
+          </span>
           <div>
             <div className="text-xs" style={{ color: "var(--gp-muted)" }}>
               Topics &amp; Search
@@ -270,43 +286,33 @@ export default function HomePage() {
 
       {/* Daily Devotional & Prayer */}
       <div className="grid gap-4 md:grid-cols-2">
-        <section
-          className="rounded-2xl border p-5 space-y-3"
-          style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
-        >
-          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--gp-gold)" }}>
-            Daily Devotional • {devotional.category}
-          </div>
-          <h2 className="font-display text-lg font-semibold">{devotional.title}</h2>
-          <p className="text-xs font-medium" style={{ color: "var(--gp-muted)" }}>
+        <section className="gp-card p-5 space-y-3">
+          <h2 className="font-display text-lg font-semibold">Daily Devotional</h2>
+          <p className="text-xs font-medium" style={{ color: "var(--gp-gold)" }}>
+            {devotional.title} • {devotional.category}
+          </p>
+          <p className="text-xs" style={{ color: "var(--gp-muted)" }}>
             {devotional.reference} ({devotional.edition})
           </p>
           <p className="text-sm leading-relaxed">{devotional.reflection}</p>
-          <div
-            className="p-3 rounded-xl text-xs leading-relaxed"
-            style={{ backgroundColor: "var(--gp-surface-alt)" }}
-          >
+          <div className="gp-panel p-3 text-xs leading-relaxed">
             <strong>Practice:</strong> {devotional.application}
           </div>
         </section>
 
         {dailyPrayer && (
-          <section
-            className="rounded-2xl border p-5 space-y-3"
-            style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
-          >
+          <section className="gp-card p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--gp-wine)" }}>
+              <h2 className="font-display text-lg font-semibold" style={{ color: "var(--gp-wine)" }}>
                 {dailyPrayer.title}
-              </span>
+              </h2>
               <button
                 type="button"
                 onClick={() => {
                   setAudio({ title: dailyPrayer.title, subtitle: dailyPrayer.tradition, isPlaying: true });
                   speakText(dailyPrayer.text, { onEnd: () => setAudio({ isPlaying: false }) });
                 }}
-                className="text-xs px-2.5 py-1 rounded-lg inline-flex items-center gap-1"
-                style={{ backgroundColor: "var(--gp-surface-alt)" }}
+                className="gp-btn-outline text-xs px-2.5 py-1 rounded-lg inline-flex items-center gap-1"
               >
                 <Volume2 className="w-3.5 h-3.5" /> Listen
               </button>

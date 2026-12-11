@@ -110,13 +110,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={href}
                 href={href}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors min-h-[44px]"
+                aria-current={active ? "page" : undefined}
+                className="gp-tap relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium min-h-[44px]"
                 style={{
                   backgroundColor: active ? "var(--gp-surface-alt)" : "transparent",
-                  color: active ? "var(--gp-blue)" : "var(--gp-text)",
+                  color: active ? "var(--gp-blue)" : "var(--gp-muted)",
                 }}
               >
-                <Icon className="w-5 h-5" style={{ color: active ? "var(--gp-gold)" : "var(--gp-muted)" }} />
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full"
+                    style={{ backgroundColor: "var(--gp-gold-soft)" }}
+                  />
+                )}
+                <Icon
+                  className="w-5 h-5"
+                  style={{ color: active ? "var(--gp-gold)" : "currentColor" }}
+                />
                 <span>{label}</span>
               </Link>
             );
@@ -204,10 +215,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div
             role="region"
             aria-label="Audio mini player"
-            className="fixed bottom-16 md:bottom-4 left-3 right-3 md:left-auto md:right-6 md:w-88 z-40 rounded-2xl border shadow-lg px-4 py-2.5 flex items-center justify-between gap-2"
+            className="gp-tap fixed bottom-16 md:bottom-4 left-3 right-3 md:left-auto md:right-6 md:w-88 z-40 rounded-2xl border shadow-lg px-4 py-2.5 flex items-center justify-between gap-2"
             style={{
               backgroundColor: "var(--gp-surface)",
-              borderColor: "var(--gp-gold)",
+              borderColor: "var(--gp-border-strong)",
             }}
           >
             <Link href="/listen" className="min-w-0 flex-1">
@@ -246,8 +257,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     type="button"
                     onClick={() => playerSnap.track && playSacredTrack(playerSnap.track)}
                     aria-label={playerSnap.playing ? "Pause track" : "Play track"}
-                    className="p-2 rounded-lg min-w-[38px] min-h-[38px] flex items-center justify-center"
-                    style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
+                    className="gp-btn-primary p-2 rounded-lg min-w-[38px] min-h-[38px] flex items-center justify-center"
                   >
                     {playerSnap.playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                   </button>
@@ -282,9 +292,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={href}
                 href={href}
-                className="flex flex-col items-center justify-center py-1.5 px-2 rounded-xl min-w-[56px] min-h-[48px] text-[11px] font-medium"
+                aria-current={active ? "page" : undefined}
+                className="gp-tap flex flex-col items-center justify-center py-1.5 px-2 rounded-xl min-w-[56px] min-h-[48px] text-[11px] font-medium"
                 style={{
                   color: active ? "var(--gp-gold)" : "var(--gp-muted)",
+                  backgroundColor: active ? "var(--gp-surface-alt)" : "transparent",
                 }}
               >
                 <Icon className="w-5 h-5 mb-0.5" />

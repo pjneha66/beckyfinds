@@ -62,10 +62,7 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <section
-        className="rounded-2xl border p-5 space-y-4"
-        style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
-      >
+      <section className="gp-card p-5 space-y-4">
         <h2 className="font-display text-lg font-semibold">Reading &amp; Tradition</h2>
 
         <label className="block text-sm">
@@ -73,8 +70,7 @@ export default function SettingsPage() {
           <select
             value={tradition}
             onChange={(e) => setTradition(e.target.value as ChristianTradition)}
-            className="w-full rounded-xl border px-3 py-2.5 text-sm min-h-[44px]"
-            style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+            className="gp-input w-full px-3 py-2.5 text-sm min-h-[44px]"
           >
             {TRADITIONS.map((t) => (
               <option key={t} value={t}>
@@ -89,8 +85,7 @@ export default function SettingsPage() {
           <select
             value={edition}
             onChange={(e) => setEdition(e.target.value as BibleEditionId)}
-            className="w-full rounded-xl border px-3 py-2.5 text-sm min-h-[44px]"
-            style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+            className="gp-input w-full px-3 py-2.5 text-sm min-h-[44px]"
           >
             <option value="WEB">World English Bible (WEB)</option>
             <option value="KJV">King James Version (KJV)</option>
@@ -105,13 +100,20 @@ export default function SettingsPage() {
                 key={mode}
                 type="button"
                 onClick={() => setTheme(mode)}
-                className="px-4 py-2 rounded-xl border text-sm capitalize min-h-[40px]"
-                style={{
-                  backgroundColor: theme === mode ? "var(--gp-blue)" : "var(--gp-bg)",
-                  color: theme === mode ? "#FFF9F0" : "var(--gp-text)",
-                  borderColor: theme === mode ? "var(--gp-blue)" : "var(--gp-border)",
-                }}
+                aria-pressed={theme === mode}
+                className={`gp-chip gp-tap inline-flex items-center gap-2 px-4 py-2 text-sm capitalize min-h-[40px] ${
+                  theme === mode ? "gp-chip-active" : ""
+                }`}
               >
+                <span
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 rounded-full border"
+                  style={{
+                    backgroundColor:
+                      mode === "light" ? "#FFF9F0" : mode === "sepia" ? "#F1E8DA" : "#191712",
+                    borderColor: "currentColor",
+                  }}
+                />
                 {mode}
               </button>
             ))}
@@ -119,10 +121,7 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <section
-        className="rounded-2xl border p-5 space-y-4"
-        style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
-      >
+      <section className="gp-card p-5 space-y-4">
         <h2 className="font-display text-lg font-semibold">AI Bible Guide (Cloudflare Workers AI)</h2>
         <label className="block text-sm">
           <span className="font-medium block mb-1">Worker Endpoint URL</span>
@@ -130,8 +129,7 @@ export default function SettingsPage() {
             type="url"
             value={aiWorkerUrl}
             onChange={(e) => setAiWorkerUrl(e.target.value)}
-            className="w-full rounded-xl border px-3 py-2.5 text-sm min-h-[44px]"
-            style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+            className="gp-input w-full px-3 py-2.5 text-sm min-h-[44px]"
           />
         </label>
         <label className="flex items-center gap-2.5 text-sm">
@@ -145,24 +143,19 @@ export default function SettingsPage() {
         </label>
       </section>
 
-      <section
-        className="rounded-2xl border p-5 space-y-4"
-        style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
-      >
+      <section className="gp-card p-5 space-y-4">
         <h2 className="font-display text-lg font-semibold">Backup &amp; Privacy</h2>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm min-h-[44px]"
-            style={{ borderColor: "var(--gp-border)" }}
+            className="gp-btn-outline inline-flex items-center gap-1.5 px-4 py-2.5 text-sm min-h-[44px]"
           >
             <Download className="w-4 h-4" /> Export JSON
           </button>
 
           <label
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm min-h-[44px] cursor-pointer"
-            style={{ borderColor: "var(--gp-border)" }}
+            className="gp-btn-outline inline-flex items-center gap-1.5 px-4 py-2.5 text-sm min-h-[44px] cursor-pointer"
           >
             <Upload className="w-4 h-4" /> Import JSON
             <input type="file" accept="application/json" onChange={handleImport} className="hidden" />
@@ -174,7 +167,7 @@ export default function SettingsPage() {
               resetAllData();
               setStatusMsg("All local data reset.");
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm min-h-[44px]"
+            className="gp-btn-outline inline-flex items-center gap-1.5 px-4 py-2.5 text-sm min-h-[44px]"
             style={{ borderColor: "var(--gp-wine)", color: "var(--gp-wine)" }}
           >
             <RotateCcw className="w-4 h-4" /> Reset Local Data

@@ -91,10 +91,7 @@ export default function ExplorePage() {
       </div>
 
       {/* Offline MiniSearch */}
-      <section
-        className="rounded-2xl border p-4 space-y-3"
-        style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
-      >
+      <section className="gp-card p-4 space-y-3">
         <label className="block relative">
           <span className="sr-only">Search verses, prayers, and topics</span>
           <Search
@@ -106,8 +103,7 @@ export default function ExplorePage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search verses, prayers, topics..."
-            className="w-full rounded-xl border pl-10 pr-4 py-2.5 text-sm min-h-[44px]"
-            style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+            className="gp-input w-full rounded-xl pl-10 pr-4 py-2.5 text-sm min-h-[44px]"
           />
         </label>
 
@@ -122,8 +118,8 @@ export default function ExplorePage() {
                 <Link
                   key={r.id}
                   href={r.href}
-                  className="block rounded-xl border p-3 hover:opacity-90"
-                  style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+                  className="gp-lift block gp-panel border p-3"
+                  style={{ borderColor: "var(--gp-border)" }}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-sm">{r.title}</span>
@@ -145,15 +141,12 @@ export default function ExplorePage() {
       {/* AI Bible Guide (Cloudflare Workers AI) */}
       <section
         id="ai-guide"
-        className="rounded-2xl border p-5 space-y-4"
-        style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-gold)" }}
+        className="gp-card p-5 space-y-4"
+        style={{ borderColor: "var(--gp-gold-soft)" }}
       >
         <div className="flex items-start justify-between gap-2">
           <div>
-            <span
-              className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider"
-              style={{ color: "var(--gp-gold)" }}
-            >
+            <span className="gp-eyebrow inline-flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5" />
               Optional AI Bible Guide (Cloudflare Workers AI)
             </span>
@@ -164,10 +157,7 @@ export default function ExplorePage() {
         </div>
 
         {!aiConsentGranted ? (
-          <div
-            className="rounded-xl p-4 space-y-3 text-sm"
-            style={{ backgroundColor: "var(--gp-surface-alt)" }}
-          >
+          <div className="gp-panel p-4 space-y-3 text-sm">
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--gp-blue)" }} />
               <div className="space-y-1 text-xs leading-relaxed">
@@ -182,8 +172,7 @@ export default function ExplorePage() {
             <button
               type="button"
               onClick={() => setAiConsentGranted(true)}
-              className="px-4 py-2 rounded-xl text-xs font-semibold min-h-[40px]"
-              style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
+              className="gp-btn-primary px-4 py-2 text-xs min-h-[40px]"
             >
               Enable AI Bible Guide
             </button>
@@ -196,14 +185,12 @@ export default function ExplorePage() {
                 value={aiQuestion}
                 onChange={(e) => setAiQuestion(e.target.value)}
                 placeholder="Ask a scripture question..."
-                className="flex-1 rounded-xl border px-3.5 py-2.5 text-sm min-h-[44px]"
-                style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+                className="gp-input flex-1 px-3.5 py-2.5 text-sm min-h-[44px]"
               />
               <button
                 type="submit"
                 disabled={aiLoading || !aiQuestion.trim()}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold min-h-[44px] disabled:opacity-60"
-                style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
+                className="gp-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm min-h-[44px] disabled:opacity-60"
               >
                 <Send className="w-4 h-4" />
                 {aiLoading ? "Asking..." : "Ask Guide"}
@@ -236,8 +223,8 @@ export default function ExplorePage() {
 
             {aiReply && (
               <div
-                className="rounded-xl border p-4 space-y-2.5"
-                style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+                className="gp-panel border p-4 space-y-2.5"
+                style={{ borderColor: "var(--gp-border)" }}
               >
                 <p className="text-sm leading-relaxed whitespace-pre-line">{aiReply.answer}</p>
                 {aiReply.citations?.length > 0 && (
@@ -259,31 +246,29 @@ export default function ExplorePage() {
         <h2 className="font-display text-lg font-semibold">All GracePath Modules</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
           {[
-            { href: "/reading-plans", label: "Reading Plans", Icon: BookMarked, accent: "#243B53" },
-            { href: "/devotional", label: "Daily Devotionals", Icon: Sun, accent: "#8C6B2F" },
-            { href: "/calendar", label: "Christian Calendar", Icon: Calendar, accent: "#722F37" },
-            { href: "/journal", label: "Prayer Journal", Icon: Feather, accent: "#2F6B4F" },
-            { href: "/meditation", label: "Meditation & Lectio", Icon: Flame, accent: "#8C6B2F" },
-            { href: "/memorization", label: "Memorization", Icon: Sparkles, accent: "#243B53" },
-            { href: "/routine", label: "Spiritual Routine", Icon: Heart, accent: "#722F37" },
-            { href: "/share", label: "Verse Share Studio", Icon: Share2, accent: "#2F6B4F" },
-            { href: "/jesus", label: "Life of Jesus", Icon: Sun, accent: "#722F37" },
-            { href: "/characters", label: "Biblical Characters", Icon: Users, accent: "#243B53" },
-            { href: "/timeline", label: "Bible Timeline", Icon: History, accent: "#8C6B2F" },
-            { href: "/maps", label: "Biblical Lands Map", Icon: MapPin, accent: "#2F6B4F" },
-            { href: "/bible-study", label: "Study & Languages", Icon: Languages, accent: "#243B53" },
-            { href: "/children", label: "Children's Bible", Icon: BookOpen, accent: "#8C6B2F" },
-            { href: "/quiz", label: "Bible Quiz", Icon: Award, accent: "#722F37" },
-            { href: "/saints", label: "Saints & History", Icon: Compass, accent: "#2F6B4F" },
-            { href: "/pilgrimage", label: "Pilgrimage Sites", Icon: MapPin, accent: "#8C6B2F" },
+            { href: "/reading-plans", label: "Reading Plans", Icon: BookMarked, accent: "var(--gp-blue)" },
+            { href: "/devotional", label: "Daily Devotionals", Icon: Sun, accent: "var(--gp-gold)" },
+            { href: "/calendar", label: "Christian Calendar", Icon: Calendar, accent: "var(--gp-wine)" },
+            { href: "/journal", label: "Prayer Journal", Icon: Feather, accent: "var(--gp-green)" },
+            { href: "/meditation", label: "Meditation & Lectio", Icon: Flame, accent: "var(--gp-gold)" },
+            { href: "/memorization", label: "Memorization", Icon: Sparkles, accent: "var(--gp-blue)" },
+            { href: "/routine", label: "Spiritual Routine", Icon: Heart, accent: "var(--gp-wine)" },
+            { href: "/share", label: "Verse Share Studio", Icon: Share2, accent: "var(--gp-green)" },
+            { href: "/jesus", label: "Life of Jesus", Icon: Sun, accent: "var(--gp-wine)" },
+            { href: "/characters", label: "Biblical Characters", Icon: Users, accent: "var(--gp-blue)" },
+            { href: "/timeline", label: "Bible Timeline", Icon: History, accent: "var(--gp-gold)" },
+            { href: "/maps", label: "Biblical Lands Map", Icon: MapPin, accent: "var(--gp-green)" },
+            { href: "/bible-study", label: "Study & Languages", Icon: Languages, accent: "var(--gp-blue)" },
+            { href: "/children", label: "Children's Bible", Icon: BookOpen, accent: "var(--gp-gold)" },
+            { href: "/quiz", label: "Bible Quiz", Icon: Award, accent: "var(--gp-wine)" },
+            { href: "/saints", label: "Saints & History", Icon: Compass, accent: "var(--gp-green)" },
+            { href: "/pilgrimage", label: "Pilgrimage Sites", Icon: MapPin, accent: "var(--gp-gold)" },
           ].map(({ href, label, Icon, accent }) => (
             <Link
               key={href}
               href={href}
-              className="rounded-xl border px-3 py-3 text-xs sm:text-sm font-medium hover:opacity-90 flex items-center gap-2.5 min-h-[48px]"
+              className="gp-card gp-lift px-3 py-3 text-xs sm:text-sm font-medium flex items-center gap-2.5 min-h-[48px]"
               style={{
-                backgroundColor: "var(--gp-surface)",
-                borderColor: "var(--gp-border)",
                 borderLeftWidth: "3px",
                 borderLeftColor: accent,
               }}
@@ -303,22 +288,14 @@ export default function ExplorePage() {
         </h2>
         <div className="grid gap-4 md:grid-cols-3">
           {TOPIC_GUIDES.map((t) => (
-            <article
-              key={t.id}
-              className="rounded-2xl border p-4 space-y-2.5"
-              style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
-            >
+            <article key={t.id} className="gp-card p-4 space-y-2.5">
               <h3 className="font-display text-base font-semibold">{t.topic}</h3>
               <p className="text-xs" style={{ color: "var(--gp-muted)" }}>
                 {t.summary}
               </p>
               <div className="space-y-1.5">
                 {t.passages.map((p) => (
-                  <div
-                    key={p.reference}
-                    className="p-2.5 rounded-xl text-xs"
-                    style={{ backgroundColor: "var(--gp-surface-alt)" }}
-                  >
+                  <div key={p.reference} className="gp-panel p-2.5 text-xs">
                     <div className="font-semibold mb-0.5">{p.reference}</div>
                     <div className="font-reading">“{p.text}”</div>
                   </div>

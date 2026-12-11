@@ -220,15 +220,13 @@ export default function BiblePage() {
       {/* Compact 1-Row Controls Bar */}
       <section
         aria-label="Bible controls"
-        className="rounded-2xl border p-2.5 flex items-center gap-2"
-        style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
+        className="gp-card p-2.5 flex items-center gap-2"
       >
         <select
           aria-label="Select book"
           value={bookId}
           onChange={(e) => handleSelectBook(e.target.value)}
-          className="min-w-0 flex-1 rounded-xl border px-2.5 py-2 text-sm min-h-[44px]"
-          style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+          className="gp-input min-w-0 flex-1 px-2.5 py-2 text-sm"
         >
           {ALL_66_BOOKS.map((b) => (
             <option key={b.id} value={b.id}>
@@ -245,8 +243,7 @@ export default function BiblePage() {
             setChapterNum(Number(e.target.value));
             setSelectedVerse(null);
           }}
-          className="w-24 shrink-0 rounded-xl border px-2 py-2 text-sm min-h-[44px]"
-          style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+          className="gp-input w-24 shrink-0 px-2 py-2 text-sm"
         >
           {Array.from({ length: bookMeta.totalChapters }, (_, idx) => idx + 1).map((c) => (
             <option key={c} value={c}>
@@ -259,8 +256,7 @@ export default function BiblePage() {
           type="button"
           onClick={handleListenChapter}
           aria-label={audio.isPlaying ? "Stop audio" : "Listen to chapter"}
-          className="shrink-0 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-medium min-h-[44px]"
-          style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
+          className="gp-btn-primary shrink-0 inline-flex items-center justify-center gap-1 px-3 py-2 text-xs min-h-[44px]"
         >
           <Volume2 className="w-4 h-4" />
           <span className="hidden sm:inline">{audio.isPlaying ? "Stop" : "Listen"}</span>
@@ -270,8 +266,7 @@ export default function BiblePage() {
           type="button"
           onClick={() => setOptionsOpen(true)}
           aria-label="Aa · Options"
-          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold min-h-[44px]"
-          style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+          className="gp-btn-outline shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold min-h-[44px]"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
           <span>Aa</span>
@@ -315,8 +310,7 @@ export default function BiblePage() {
                   aria-label="Select Bible edition"
                   value={edition}
                   onChange={(e) => setEdition(e.target.value as BibleEditionId)}
-                  className="w-full rounded-xl border px-3 py-2 text-sm min-h-[44px]"
-                  style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+                  className="gp-input w-full px-3 py-2 text-sm min-h-[44px]"
                 >
                   {BIBLE_EDITIONS.map((ed) => (
                     <option key={ed.id} value={ed.id}>
@@ -392,14 +386,12 @@ export default function BiblePage() {
                   value={remoteQuery}
                   onChange={(e) => setRemoteQuery(e.target.value)}
                   placeholder="e.g., Isaiah 40, Luke 15"
-                  className="flex-1 min-w-0 rounded-xl border px-3 py-2 text-xs min-h-[44px]"
-                  style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
+                  className="gp-input flex-1 min-w-0 px-3 py-2 text-xs min-h-[44px]"
                 />
                 <button
                   type="submit"
                   disabled={remoteLoading}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-medium min-h-[44px]"
-                  style={{ borderColor: "var(--gp-border)" }}
+                  className="gp-btn-outline inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium min-h-[44px]"
                 >
                   <Globe className="w-3.5 h-3.5" />
                   {remoteLoading ? "Loading..." : "Load"}
@@ -417,16 +409,16 @@ export default function BiblePage() {
 
       {/* Scripture Content */}
       {activeChapter && (
-        <article
-          className="rounded-2xl border p-5 sm:p-7 space-y-4"
-          style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
-        >
+        <article className="gp-card p-5 sm:p-7 space-y-4">
           <header className="border-b pb-3" style={{ borderColor: "var(--gp-border)" }}>
             <div className="flex items-center justify-between gap-2">
               <h1 className="font-display text-2xl font-semibold">
                 {activeChapter.bookName} {activeChapter.chapter}
               </h1>
-              <span className="text-xs px-2.5 py-1 rounded-full" style={{ backgroundColor: "var(--gp-surface-alt)" }}>
+              <span
+                className="text-xs px-2.5 py-1 rounded-full font-medium"
+                style={{ backgroundColor: "var(--gp-surface-alt)", color: "var(--gp-gold)" }}
+              >
                 {activeChapter.edition}
               </span>
             </div>
@@ -464,12 +456,7 @@ export default function BiblePage() {
                     }}
                     className="text-left w-full"
                   >
-                    <sup
-                      className="font-sans text-xs font-semibold mr-1.5 select-none"
-                      style={{ color: "var(--gp-gold)" }}
-                    >
-                      {v.verse}
-                    </sup>
+                    <sup className="gp-verse-num">{v.verse}</sup>
                     <span
                       style={{
                         color: redLetter && v.redLetter ? "var(--gp-wine)" : "inherit",
@@ -492,10 +479,7 @@ export default function BiblePage() {
                   </button>
 
                   {isSelected && (
-                    <div
-                      className="mt-3 p-3 rounded-xl border font-sans text-xs space-y-2.5"
-                      style={{ backgroundColor: "var(--gp-bg)", borderColor: "var(--gp-border)" }}
-                    >
+                    <div className="mt-3 p-3 gp-panel font-sans text-xs space-y-2.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
@@ -510,8 +494,7 @@ export default function BiblePage() {
                               edition: activeChapter.edition,
                             })
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border min-h-[36px]"
-                          style={{ borderColor: "var(--gp-border)" }}
+                          className="gp-btn-outline inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg min-h-[36px]"
                         >
                           <Bookmark className="w-3.5 h-3.5" />
                           {isBookmarked ? "Bookmarked" : "Bookmark"}
@@ -520,8 +503,7 @@ export default function BiblePage() {
                         <button
                           type="button"
                           onClick={() => handleCopyVerse(v.verse, v.text)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border min-h-[36px]"
-                          style={{ borderColor: "var(--gp-border)" }}
+                          className="gp-btn-outline inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg min-h-[36px]"
                         >
                           {copiedKey === `${v.verse}` ? (
                             <Check className="w-3.5 h-3.5" />
@@ -555,11 +537,7 @@ export default function BiblePage() {
                           value={noteDraft}
                           onChange={(e) => setNoteDraft(e.target.value)}
                           placeholder="Add a personal study note (saved locally)..."
-                          className="flex-1 rounded-lg border px-2.5 py-1.5 text-xs min-h-[36px]"
-                          style={{
-                            backgroundColor: "var(--gp-surface)",
-                            borderColor: "var(--gp-border)",
-                          }}
+                          className="gp-input flex-1 rounded-lg px-2.5 py-1.5 text-xs min-h-[36px]"
                         />
                         <button
                           type="button"
@@ -570,8 +548,7 @@ export default function BiblePage() {
                               noteDraft
                             )
                           }
-                          className="px-3 py-1.5 rounded-lg font-medium min-h-[36px]"
-                          style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
+                          className="gp-btn-primary px-3 py-1.5 rounded-lg min-h-[36px]"
                         >
                           Save Note
                         </button>

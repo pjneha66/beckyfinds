@@ -132,12 +132,9 @@ export default function ListenPage() {
               key={r}
               type="button"
               onClick={() => setAudio({ rate: r })}
-              className="px-2.5 py-1.5 rounded-lg border text-xs font-medium min-h-[36px]"
-              style={{
-                backgroundColor: audio.rate === r ? "var(--gp-blue)" : "var(--gp-surface)",
-                color: audio.rate === r ? "#FFF9F0" : "var(--gp-text)",
-                borderColor: "var(--gp-border)",
-              }}
+              className={`gp-chip px-2.5 py-1.5 text-xs font-medium min-h-[36px] ${
+                audio.rate === r ? "gp-chip-active" : ""
+              }`}
             >
               {r}x
             </button>
@@ -156,12 +153,9 @@ export default function ListenPage() {
               role="tab"
               aria-selected={active}
               onClick={() => setCategory(cat)}
-              className="shrink-0 px-3.5 py-2 rounded-full border text-xs font-semibold min-h-[40px]"
-              style={{
-                backgroundColor: active ? "var(--gp-blue)" : "var(--gp-surface)",
-                color: active ? "#FFF9F0" : "var(--gp-text)",
-                borderColor: active ? "var(--gp-blue)" : "var(--gp-border)",
-              }}
+              className={`gp-chip gp-tap shrink-0 px-3.5 py-2 text-xs font-semibold min-h-[40px] ${
+                active ? "gp-chip-active" : ""
+              }`}
             >
               {cat}
             </button>
@@ -173,12 +167,7 @@ export default function ListenPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label
           htmlFor="gp-audio-file"
-          className="cursor-pointer inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold min-h-[44px] shadow-xs"
-          style={{
-            backgroundColor: "#1E1E1E",
-            borderColor: "#D4B475",
-            color: "#F4D58D",
-          }}
+          className="gp-btn-primary cursor-pointer inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs min-h-[44px]"
         >
           <Upload className="w-4 h-4" />
           Import audio from device
@@ -195,8 +184,7 @@ export default function ListenPage() {
           <button
             type="button"
             onClick={() => playSoftChime()}
-            className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium min-h-[44px]"
-            style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
+            className="gp-btn-outline inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium min-h-[44px]"
           >
             <Bell className="w-4 h-4" style={{ color: "var(--gp-gold)" }} />
             Stillness Bell
@@ -211,8 +199,7 @@ export default function ListenPage() {
                 stopPad();
                 setAudio({ isPlaying: false });
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs min-h-[44px]"
-              style={{ borderColor: "var(--gp-border)" }}
+              className="gp-btn-outline inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs min-h-[44px]"
             >
               <Square className="w-3.5 h-3.5" /> Stop
             </button>
@@ -233,11 +220,8 @@ export default function ListenPage() {
               return (
                 <div
                   key={pad.id}
-                  className="min-w-0 rounded-2xl border p-4 flex items-center justify-between gap-3"
-                  style={{
-                    backgroundColor: "var(--gp-surface)",
-                    borderColor: isOn ? "var(--gp-gold)" : "var(--gp-border)",
-                  }}
+                  className="gp-card min-w-0 p-4 flex items-center justify-between gap-3"
+                  style={{ borderColor: isOn ? "var(--gp-gold-soft)" : undefined }}
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-sm truncate">{pad.title}</div>
@@ -254,10 +238,10 @@ export default function ListenPage() {
                     }}
                     aria-pressed={isOn}
                     aria-label={isOn ? `Stop ${pad.title}` : `Play ${pad.title}`}
-                    className="shrink-0 p-2.5 rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center"
+                    className="gp-tap shrink-0 p-2.5 rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center"
                     style={{
                       backgroundColor: isOn ? "var(--gp-wine)" : "var(--gp-blue)",
-                      color: "#FFF9F0",
+                      color: "var(--gp-cream)",
                     }}
                   >
                     {isOn ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -281,10 +265,10 @@ export default function ListenPage() {
               type="button"
               onClick={toggleAudioLoop}
               aria-pressed={playerSnap.loop}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium min-h-[36px]"
+              className="gp-btn-outline inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium min-h-[36px]"
               style={{
-                borderColor: playerSnap.loop ? "var(--gp-gold)" : "var(--gp-border)",
-                color: playerSnap.loop ? "var(--gp-gold)" : "var(--gp-muted)",
+                borderColor: playerSnap.loop ? "var(--gp-gold-soft)" : undefined,
+                color: playerSnap.loop ? "var(--gp-gold)" : undefined,
               }}
             >
               <Repeat className="w-3.5 h-3.5" />
@@ -305,11 +289,8 @@ export default function ListenPage() {
               return (
                 <div
                   key={track.id}
-                  className="min-w-0 rounded-2xl border p-4 flex items-center justify-between gap-3"
-                  style={{
-                    backgroundColor: "var(--gp-surface)",
-                    borderColor: isCurrent ? "var(--gp-gold)" : "var(--gp-border)",
-                  }}
+                  className="gp-card min-w-0 p-4 flex items-center justify-between gap-3"
+                  style={{ borderColor: isCurrent ? "var(--gp-gold-soft)" : undefined }}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold text-sm truncate">{track.title}</div>
@@ -325,10 +306,10 @@ export default function ListenPage() {
                       playSacredTrack(track);
                     }}
                     aria-label={isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
-                    className="shrink-0 p-2.5 rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center"
+                    className="gp-tap shrink-0 p-2.5 rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center"
                     style={{
                       backgroundColor: isPlaying ? "var(--gp-wine)" : "var(--gp-blue)",
-                      color: "#FFF9F0",
+                      color: "var(--gp-cream)",
                     }}
                   >
                     {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -353,8 +334,7 @@ export default function ListenPage() {
               return (
                 <div
                   key={`${ch.edition}:${ch.bookId}:${ch.chapter}`}
-                  className="min-w-0 rounded-2xl border p-4 flex items-center justify-between gap-3"
-                  style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
+                  className="gp-card min-w-0 p-4 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold text-sm truncate">
@@ -367,8 +347,7 @@ export default function ListenPage() {
                   <button
                     type="button"
                     onClick={() => playChapter(ch.bookName, ch.chapter, ch.edition, fullText)}
-                    className="shrink-0 p-2.5 rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center"
-                    style={{ backgroundColor: "var(--gp-blue)", color: "#FFF9F0" }}
+                    className="gp-btn-primary shrink-0 p-2.5 rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center"
                     aria-label={`Play ${ch.bookName} ${ch.chapter}`}
                   >
                     <Volume2 className="w-4 h-4" />

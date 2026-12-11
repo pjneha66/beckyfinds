@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   GracePath design tokens — evolved, not replaced.
+   Identity: warm manuscript (cream paper, liturgical navy, ancient gold, wine).
+   Three themes: light (paper), sepia (candlelight), dark (night chapel).
+--------------------------------------------------------------------------- */
+
 :root {
   --gp-bg: #FFF9F0;
   --gp-surface: #FFFFFF;
@@ -7,9 +13,17 @@
   --gp-text: #292524;
   --gp-muted: #5E5852;
   --gp-border: #E7DEC8;
+  --gp-border-strong: #D8CCB0;
   --gp-gold: #7C5C1E;
+  --gp-gold-soft: #B89A60;
   --gp-blue: #243B53;
+  --gp-blue-deep: #1E2E42;
   --gp-wine: #722F37;
+  --gp-green: #388054;
+  --gp-cream: #FFF9F0;
+  --gp-shadow: 0 1px 2px rgba(74, 58, 28, 0.05), 0 14px 32px -18px rgba(74, 58, 28, 0.22);
+  --gp-ring: rgba(184, 154, 96, 0.5);
+  color-scheme: light;
 }
 
 [data-theme="sepia"] {
@@ -19,17 +33,33 @@
   --gp-text: #2D241C;
   --gp-muted: #574D41;
   --gp-border: #D9CBB5;
+  --gp-border-strong: #C9B99E;
   --gp-gold: #72541B;
+  --gp-gold-soft: #A88C57;
+  --gp-blue: #2C4460;
+  --gp-blue-deep: #22354B;
+  --gp-wine: #6E2F35;
+  --gp-green: #388054;
+  --gp-shadow: 0 1px 2px rgba(74, 58, 28, 0.08), 0 14px 32px -18px rgba(74, 58, 28, 0.28);
+  color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --gp-bg: #121212;
-  --gp-surface: #1E1E1E;
-  --gp-surface-alt: #282523;
+  --gp-bg: #191712;
+  --gp-surface: #201D17;
+  --gp-surface-alt: #2A261F;
   --gp-text: #F5F2EB;
-  --gp-muted: #B0AAA5;
-  --gp-border: #33302D;
+  --gp-muted: #AEA799;
+  --gp-border: #383329;
+  --gp-border-strong: #4A4436;
   --gp-gold: #D4B475;
+  --gp-gold-soft: #D4B475;
+  --gp-blue: #2E4E75;
+  --gp-blue-deep: #1B2A3D;
+  --gp-wine: #A34D57;
+  --gp-green: #6FA97F;
+  --gp-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 32px -18px rgba(0, 0, 0, 0.65);
+  color-scheme: dark;
 }
 
 html,
@@ -43,10 +73,158 @@ body {
 
 .font-display {
   font-family: var(--font-display), Georgia, serif;
+  font-feature-settings: "liga" 1, "dlig" 1;
+  letter-spacing: -0.01em;
 }
 
 .font-reading {
   font-family: var(--font-reading), Georgia, serif;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--gp-gold-soft) 38%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gp-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+   Shared component classes.
+   Layout/spacing/typography stay in Tailwind; these carry color + surface +
+   interaction so every page reads as one system.
+--------------------------------------------------------------------------- */
+
+.gp-card {
+  border-radius: 1rem;
+  border: 1px solid var(--gp-border);
+  background-color: var(--gp-surface);
+  box-shadow: var(--gp-shadow);
+}
+
+.gp-panel {
+  border-radius: 0.75rem;
+  background-color: var(--gp-surface-alt);
+}
+
+.gp-btn-primary {
+  border-radius: 0.75rem;
+  background-color: var(--gp-blue);
+  color: var(--gp-cream);
+  font-weight: 600;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.gp-btn-primary:hover {
+  opacity: 0.92;
+}
+
+.gp-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.gp-btn-gold {
+  border-radius: 0.75rem;
+  background-color: var(--gp-gold-soft);
+  color: #1A1A1A;
+  font-weight: 600;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.gp-btn-gold:hover {
+  opacity: 0.92;
+}
+
+.gp-btn-gold:active {
+  transform: scale(0.97);
+}
+
+.gp-btn-outline {
+  border-radius: 0.75rem;
+  border: 1px solid var(--gp-border);
+  color: var(--gp-text);
+  background-color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.gp-btn-outline:hover {
+  background-color: var(--gp-surface-alt);
+}
+
+.gp-btn-outline:active {
+  transform: scale(0.97);
+}
+
+.gp-chip {
+  border-radius: 999px;
+  border: 1px solid var(--gp-border);
+  background-color: var(--gp-surface);
+  color: var(--gp-text);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.gp-chip-active {
+  border-color: var(--gp-blue);
+  background-color: var(--gp-blue);
+  color: var(--gp-cream);
+}
+
+.gp-input {
+  border-radius: 0.75rem;
+  border: 1px solid var(--gp-border);
+  background-color: var(--gp-bg);
+  color: var(--gp-text);
+  min-height: 44px;
+}
+
+.gp-input::placeholder {
+  color: var(--gp-muted);
+  opacity: 0.75;
+}
+
+.gp-input:focus {
+  border-color: var(--gp-gold-soft);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gp-gold-soft) 22%, transparent);
+}
+
+.gp-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gp-gold);
+}
+
+.gp-tap {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.gp-tap:active {
+  transform: scale(0.97);
+}
+
+.gp-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gp-lift:hover {
+  transform: translateY(-2px);
+}
+
+/* Verse numbers in scripture reading */
+.gp-verse-num {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--gp-gold);
+  margin-right: 0.375rem;
+  user-select: none;
+  vertical-align: super;
+  line-height: 0;
 }
 
 @keyframes gp-bead-float {
