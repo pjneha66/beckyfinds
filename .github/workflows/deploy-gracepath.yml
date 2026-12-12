@@ -45,7 +45,8 @@ jobs:
         run: pnpm --dir gracepath install --frozen-lockfile
 
       - name: Install GracePath Worker dependencies
-        run: pnpm --dir gracepath/worker install --frozen-lockfile
+        working-directory: gracepath/worker
+        run: pnpm install --frozen-lockfile --ignore-workspace
 
       - name: Check GracePath
         run: |
@@ -54,9 +55,10 @@ jobs:
           pnpm --dir gracepath test
 
       - name: Check and build GracePath Worker
+        working-directory: gracepath/worker
         run: |
-          pnpm --dir gracepath/worker typecheck
-          pnpm --dir gracepath/worker test
+          pnpm typecheck
+          pnpm test
 
       - name: Build and deploy GracePath site
         run: pnpm --dir gracepath deploy:cloudflare
