@@ -256,6 +256,7 @@ export default function PrayPage() {
                     triggerTapFeedback(decadeBoundary);
                   }}
                   className="gp-btn-primary gp-tap relative z-10 w-32 h-32 rounded-full flex flex-col items-center justify-center shadow-sm px-2"
+                  style={{ borderRadius: "9999px" }}
                 >
                   <span className="font-display text-2xl font-semibold">{rosaryBead + 1}</span>
                   <span className="text-[11px] opacity-90">of 60 • Tap</span>
