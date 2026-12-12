@@ -22,6 +22,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 6c1987ef063c2657ece4b64944a80706
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

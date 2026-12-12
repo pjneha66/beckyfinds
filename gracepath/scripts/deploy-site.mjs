@@ -101,12 +101,17 @@ async function main() {
   const token = await resolveAuthToken();
   const authHeaders = { Authorization: `Bearer ${token}` };
 
-  const accRes = await fetch("https://api.cloudflare.com/client/v4/accounts", { headers: authHeaders });
-  const accData = await accRes.json();
-  if (!accData.success || !accData.result?.length) {
-    throw new Error(`Could not resolve Cloudflare account: ${JSON.stringify(accData.errors)}`);
+  let accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  if (!accountId) {
+    const accRes = await fetch("https://api.cloudflare.com/client/v4/accounts", { headers: authHeaders });
+    const accData = await accRes.json();
+    if (!accData.success || !accData.result?.length) {
+      throw new Error(
+        `Could not resolve Cloudflare account (${JSON.stringify(accData.errors)}). Set CLOUDFLARE_ACCOUNT_ID.`
+      );
+    }
+    accountId = accData.result[0].id;
   }
-  const accountId = accData.result[0].id;
   const cfApi = `https://api.cloudflare.com/client/v4/accounts/${accountId}`;
 
   const files = walkFiles(outDir);
