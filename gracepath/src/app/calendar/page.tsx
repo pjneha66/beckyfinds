@@ -21,7 +21,6 @@ export default function CalendarPage() {
       lines.push("BEGIN:VEVENT");
       lines.push(`DTSTART;VALUE=DATE:${y}${m}${d}`);
       lines.push(`SUMMARY:${f.name}`);
-      lines.push(`DESCRIPTION:${f.tradition}`);
       lines.push("END:VEVENT");
     }
     lines.push("END:VCALENDAR");
@@ -98,9 +97,6 @@ export default function CalendarPage() {
             <div key={f.name} className="py-2.5 flex items-center justify-between gap-2 text-sm">
               <div>
                 <div className="font-medium">{f.name}</div>
-                <div className="text-xs" style={{ color: "var(--gp-muted)" }}>
-                  {f.tradition}
-                </div>
               </div>
               <div className="font-medium text-xs sm:text-sm">
                 {f.date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}

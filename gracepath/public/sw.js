@@ -1,4 +1,4 @@
-const CACHE_NAME = "gracepath-v3";
+const CACHE_NAME = "gracepath-v4";
 const APP_SHELL = [
   "/",
   "/bible",
@@ -11,6 +11,8 @@ const APP_SHELL = [
   "/icon-192.png",
   "/icon-512.png",
   "/apple-touch-icon.png",
+  "/fonts/kalam-light.ttf",
+  "/fonts/kalam-regular.ttf",
   "/manifest.webmanifest",
   "/bibles/books.json",
   "/bibles/web/psalms.json",

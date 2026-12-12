@@ -2,12 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type {
-  BibleEditionId,
-  ChristianTradition,
-  HighlightColor,
-  ThemeMode,
-} from "@/data/types";
+import type { BibleEditionId, HighlightColor, ThemeMode } from "@/data/types";
 
 export const DEFAULT_AI_WORKER_URL =
   process.env.NEXT_PUBLIC_GRACEPATH_AI_URL ||
@@ -28,6 +23,14 @@ export interface NoteItem {
   id: string;
   reference: string;
   text: string;
+  updatedAt: string;
+}
+
+export interface NotePadNote {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
   updatedAt: string;
 }
 
@@ -52,7 +55,6 @@ export interface AudioState {
 
 interface GraceState {
   onboardingDone: boolean;
-  tradition: ChristianTradition;
   edition: BibleEditionId;
   theme: ThemeMode;
   fontSize: number;
@@ -77,6 +79,7 @@ interface GraceState {
   language: UiLanguage;
   readingPlanProgress: Record<string, number[]>;
   journalEntries: JournalEntry[];
+  notePadNotes: NotePadNote[];
   routineChecks: Record<string, string[]>;
   memorizationMastered: string[];
   chapletBead: number;
@@ -90,7 +93,6 @@ interface GraceState {
   audio: AudioState;
 
   setOnboardingDone: (done: boolean) => void;
-  setTradition: (tradition: ChristianTradition) => void;
   setEdition: (edition: BibleEditionId) => void;
   setTheme: (theme: ThemeMode) => void;
   setFontSize: (size: number) => void;
@@ -114,6 +116,9 @@ interface GraceState {
   addJournalEntry: (entry: Omit<JournalEntry, "id" | "createdAt" | "answered">) => void;
   toggleJournalAnswered: (id: string) => void;
   deleteJournalEntry: (id: string) => void;
+  addNotePadNote: (note: Pick<NotePadNote, "title" | "body">) => string;
+  updateNotePadNote: (id: string, patch: Partial<Pick<NotePadNote, "title" | "body">>) => void;
+  deleteNotePadNote: (id: string) => void;
   toggleRoutineItem: (dateKey: string, itemId: string) => void;
   toggleMemorized: (cardId: string) => void;
   setChapletBead: (bead: number) => void;
@@ -132,7 +137,6 @@ interface GraceState {
 
 const INITIAL_DATA = {
   onboardingDone: false,
-  tradition: "All Christians" as ChristianTradition,
   edition: "WEB" as BibleEditionId,
   theme: "light" as ThemeMode,
   fontSize: 18,
@@ -152,6 +156,7 @@ const INITIAL_DATA = {
   language: "en" as UiLanguage,
   readingPlanProgress: {} as Record<string, number[]>,
   journalEntries: [] as JournalEntry[],
+  notePadNotes: [] as NotePadNote[],
   routineChecks: {} as Record<string, string[]>,
   memorizationMastered: [] as string[],
   chapletBead: 0,
@@ -175,7 +180,6 @@ export const useGraceStore = create<GraceState>()(
       },
 
       setOnboardingDone: (onboardingDone) => set({ onboardingDone }),
-      setTradition: (tradition) => set({ tradition }),
       setEdition: (edition) => set({ edition }),
       setTheme: (theme) => set({ theme }),
       setFontSize: (fontSize) => set({ fontSize: Math.min(28, Math.max(14, fontSize)) }),
@@ -276,6 +280,27 @@ export const useGraceStore = create<GraceState>()(
         set((state) => ({
           journalEntries: state.journalEntries.filter((e) => e.id !== id),
         })),
+      addNotePadNote: ({ title, body }) => {
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const timestamp = new Date().toISOString();
+        set((state) => ({
+          notePadNotes: [
+            { id, title, body, createdAt: timestamp, updatedAt: timestamp },
+            ...state.notePadNotes,
+          ],
+        }));
+        return id;
+      },
+      updateNotePadNote: (id, patch) =>
+        set((state) => ({
+          notePadNotes: state.notePadNotes.map((note) =>
+            note.id === id ? { ...note, ...patch, updatedAt: new Date().toISOString() } : note
+          ),
+        })),
+      deleteNotePadNote: (id) =>
+        set((state) => ({
+          notePadNotes: state.notePadNotes.filter((note) => note.id !== id),
+        })),
       toggleRoutineItem: (dateKey, itemId) =>
         set((state) => {
           const current = state.routineChecks[dateKey] || [];
@@ -308,7 +333,6 @@ export const useGraceStore = create<GraceState>()(
           {
             version: 1,
             exportedAt: new Date().toISOString(),
-            tradition: s.tradition,
             edition: s.edition,
             theme: s.theme,
             fontSize: s.fontSize,
@@ -336,7 +360,6 @@ export const useGraceStore = create<GraceState>()(
           const parsed = JSON.parse(json) as Partial<GraceState>;
           if (!parsed || typeof parsed !== "object") return false;
           set({
-            tradition: parsed.tradition || "All Christians",
             edition: parsed.edition || "WEB",
             theme: parsed.theme || "light",
             fontSize: typeof parsed.fontSize === "number" ? parsed.fontSize : 18,

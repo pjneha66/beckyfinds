@@ -44,7 +44,6 @@ const VERSES_OF_THE_DAY = [
 
 export default function HomePage() {
   const onboardingDone = useGraceStore((s) => s.onboardingDone);
-  const tradition = useGraceStore((s) => s.tradition);
   const edition = useGraceStore((s) => s.edition);
   const lastBookId = useGraceStore((s) => s.lastBookId);
   const lastChapter = useGraceStore((s) => s.lastChapter);
@@ -103,7 +102,7 @@ export default function HomePage() {
             {greeting}, Grace &amp; Peace
           </h1>
           <p className="text-sm mt-0.5" style={{ color: "var(--gp-muted)" }}>
-            {tradition} • {edition} Edition
+            {edition} Edition
           </p>
         </div>
         <div className="text-xs px-3 py-1.5 rounded-full border" style={{ borderColor: "var(--gp-border)" }}>
@@ -309,7 +308,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => {
-                  setAudio({ title: dailyPrayer.title, subtitle: dailyPrayer.tradition, isPlaying: true });
+                  setAudio({ title: dailyPrayer.title, subtitle: dailyPrayer.category, isPlaying: true });
                   speakText(dailyPrayer.text, { onEnd: () => setAudio({ isPlaying: false }) });
                 }}
                 className="gp-btn-outline text-xs px-2.5 py-1 rounded-lg inline-flex items-center gap-1"

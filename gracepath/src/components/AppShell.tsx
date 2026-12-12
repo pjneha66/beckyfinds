@@ -10,6 +10,7 @@ import {
   HeartHandshake,
   Home,
   Moon,
+  NotebookPen,
   Pause,
   Play,
   Repeat,
@@ -20,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { useGraceStore } from "@/stores/useGraceStore";
+import { NotePad } from "@/components/NotePad";
 import { stopSpeaking } from "@/lib/tts";
 import {
   getAudioSnapshot,
@@ -42,9 +44,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const theme = useGraceStore((s) => s.theme);
   const setTheme = useGraceStore((s) => s.setTheme);
-  const tradition = useGraceStore((s) => s.tradition);
   const audio = useGraceStore((s) => s.audio);
   const setAudio = useGraceStore((s) => s.setAudio);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -143,20 +145,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span>Settings</span>
           </Link>
         </nav>
-
-        <div
-          className="mt-4 p-3 rounded-xl border text-xs"
-          style={{
-            backgroundColor: "var(--gp-bg)",
-            borderColor: "var(--gp-border)",
-            color: "var(--gp-muted)",
-          }}
-        >
-          <div className="font-medium mb-0.5" style={{ color: "var(--gp-text)" }}>
-            Tradition
-          </div>
-          {tradition}
-        </div>
       </aside>
 
       {/* Main Column */}
@@ -179,6 +167,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setNotesOpen(true)}
+              aria-label="Open notes"
+              title="Notes"
+              className="p-2.5 rounded-xl hover:opacity-80 min-w-[44px] min-h-[44px] flex items-center justify-center"
+            >
+              <NotebookPen className="w-5 h-5" />
+            </button>
             <Link
               href="/explore"
               aria-label="Search scripture and prayers"
@@ -306,6 +303,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
       </div>
+
+      <NotePad open={notesOpen} onClose={() => setNotesOpen(false)} />
     </div>
   );
 }

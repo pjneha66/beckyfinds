@@ -7,7 +7,6 @@ import { useGraceStore } from "@/stores/useGraceStore";
 import { speakText } from "@/lib/tts";
 
 export default function DevotionalPage() {
-  const tradition = useGraceStore((s) => s.tradition);
   const edition = useGraceStore((s) => s.edition);
   const aiWorkerUrl = useGraceStore((s) => s.aiWorkerUrl);
   const aiConsentGranted = useGraceStore((s) => s.aiConsentGranted);
@@ -30,7 +29,6 @@ export default function DevotionalPage() {
           reference: dev.reference,
           text: dev.verseText,
           edition,
-          tradition,
           language: "English",
         }),
       });

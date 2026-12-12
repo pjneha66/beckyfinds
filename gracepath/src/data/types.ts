@@ -1,13 +1,3 @@
-export type ChristianTradition =
-  | "All Christians"
-  | "Catholic"
-  | "Protestant"
-  | "Eastern Orthodox"
-  | "Oriental Orthodox"
-  | "Anglican"
-  | "Other"
-  | "Prefer not to specify";
-
 export type ThemeMode = "light" | "sepia" | "dark";
 export type BibleEditionId = "WEB" | "KJV";
 export type HighlightColor = "gold" | "blue" | "wine" | "green";
@@ -53,8 +43,7 @@ export interface BibleBookMeta {
 export interface Prayer {
   id: string;
   title: string;
-  tradition: ChristianTradition | "Shared";
-  category: "Daily" | "Creed" | "Marian" | "Orthodox" | "Scriptural" | "Peace";
+  category: "Daily" | "Creed" | "Marian" | "Scriptural" | "Peace";
   source: string;
   text: string;
 }
@@ -99,7 +88,6 @@ export interface TopicGuide {
 export interface WorshipTrack {
   id: string;
   title: string;
-  tradition: string;
   category: "Hymn" | "Chant" | "Instrumental" | "Meditation";
   durationLabel: string;
   license: string;

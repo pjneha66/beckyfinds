@@ -24,6 +24,15 @@
   --gp-shadow: 0 1px 2px rgba(74, 58, 28, 0.05), 0 14px 32px -18px rgba(74, 58, 28, 0.22);
   --gp-ring: rgba(184, 154, 96, 0.5);
   color-scheme: light;
+
+  /* Notes — a real ruled pad */
+  --gp-paper: #FDF7E7;
+  --gp-paper-edge: #EFE2C6;
+  --gp-paper-rule: #E3D5B6;
+  --gp-paper-margin: #D98C86;
+  --gp-paper-ink: #2B2620;
+  --gp-paper-muted: #7C7263;
+  --gp-paper-ring: #B3A585;
 }
 
 [data-theme="sepia"] {
@@ -42,6 +51,14 @@
   --gp-green: #388054;
   --gp-shadow: 0 1px 2px rgba(74, 58, 28, 0.08), 0 14px 32px -18px rgba(74, 58, 28, 0.28);
   color-scheme: light;
+
+  --gp-paper: #FAEFD7;
+  --gp-paper-edge: #E7D5B1;
+  --gp-paper-rule: #DCC69E;
+  --gp-paper-margin: #C97F76;
+  --gp-paper-ink: #2F261C;
+  --gp-paper-muted: #7A6C58;
+  --gp-paper-ring: #B5A077;
 }
 
 [data-theme="dark"] {
@@ -60,6 +77,14 @@
   --gp-green: #6FA97F;
   --gp-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 32px -18px rgba(0, 0, 0, 0.65);
   color-scheme: dark;
+
+  --gp-paper: #262218;
+  --gp-paper-edge: #1B1812;
+  --gp-paper-rule: #3B3527;
+  --gp-paper-margin: #8A4148;
+  --gp-paper-ink: #F2E8D3;
+  --gp-paper-muted: #A79C86;
+  --gp-paper-ring: #6E6450;
 }
 
 html,
@@ -240,6 +265,444 @@ body {
 
 .animate-gp-bead-float {
   animation: gp-bead-float 0.7s ease-out forwards;
+}
+
+   (public/fonts/OFL.txt). The pad is local-only: notes live in device storage.
+--------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "GraceHand";
+  src: url("/fonts/kalam-light.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GraceHand";
+  src: url("/fonts/kalam-regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.gp-notepad {
+  background-color: var(--gp-bg);
+}
+
+.gp-notepad-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  border-bottom: 1px solid var(--gp-border);
+  background-color: color-mix(in srgb, var(--gp-surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.gp-notepad-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 0.75rem;
+  color: var(--gp-text);
+  flex-shrink: 0;
+}
+
+.gp-notepad-icon-btn:hover {
+  background-color: var(--gp-surface-alt);
+}
+
+.gp-notepad-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  color: var(--gp-gold);
+  background-color: var(--gp-surface-alt);
+}
+
+.gp-notepad-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--gp-border-strong);
+  background-color: var(--gp-surface);
+  color: var(--gp-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.gp-notepad-pill:hover {
+  background-color: var(--gp-surface-alt);
+}
+
+.gp-notepad-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--gp-gold);
+}
+
+.gp-notepad-desk {
+  background-image: radial-gradient(
+    120% 55% at 50% 0%,
+    color-mix(in srgb, var(--gp-gold-soft) 14%, transparent),
+    transparent 70%
+  );
+  padding-bottom: max(2rem, calc(env(safe-area-inset-bottom, 0px) + 1.5rem));
+}
+
+/* The pad: a slightly rotated sheet behind the page you write on. */
+.gp-notepad-sheet {
+  position: relative;
+  margin-top: 0.75rem;
+  padding-top: 1.5rem;
+  border-radius: 0.25rem 0.25rem 0.75rem 0.75rem;
+  background-color: var(--gp-paper);
+  color: var(--gp-paper-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 2px 4px rgba(52, 39, 14, 0.16),
+    0 26px 50px -32px rgba(52, 39, 14, 0.55);
+}
+
+.gp-notepad-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0.45rem -0.3rem -0.5rem 0.45rem;
+  z-index: -1;
+  transform: rotate(0.5deg);
+  border-radius: 0.25rem 0.25rem 0.75rem 0.75rem;
+  background-color: var(--gp-paper-edge);
+  box-shadow: 0 18px 30px -26px rgba(40, 30, 10, 0.5);
+}
+
+.gp-notepad-rings {
+  position: absolute;
+  top: -0.7rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2rem;
+  pointer-events: none;
+}
+
+.gp-notepad-punch {
+  position: relative;
+  display: block;
+  width: 0.95rem;
+  height: 1.5rem;
+}
+
+.gp-notepad-hole {
+  position: absolute;
+  left: 50%;
+  top: 0.52rem;
+  width: 0.4rem;
+  height: 0.5rem;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--gp-paper-edge) 60%, var(--gp-paper-ink));
+  box-shadow: inset 0 1px 2px rgba(30, 22, 8, 0.5);
+  opacity: 0.6;
+}
+
+.gp-notepad-ring {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0.9rem;
+  height: 1.5rem;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--gp-paper-ring) 80%, #6C5F45);
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.7),
+    rgba(255, 255, 255, 0.05) 45%,
+    rgba(0, 0, 0, 0.16)
+  );
+  box-shadow:
+    0 2px 3px rgba(30, 22, 8, 0.3),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+
+.gp-notepad-page {
+  --note-line: 2rem;
+  padding: 0 1.25rem 1.5rem 3.25rem;
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(2.7rem - 1px),
+      var(--gp-paper-margin) calc(2.7rem - 1px),
+      var(--gp-paper-margin) 2.7rem,
+      transparent 2.7rem
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--note-line) - 1px),
+      var(--gp-paper-rule) calc(var(--note-line) - 1px),
+      var(--gp-paper-rule) var(--note-line)
+    );
+}
+
+.gp-notepad-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: var(--note-line);
+  font-family: "GraceHand", var(--font-display), cursive;
+  font-size: 0.85rem;
+  color: var(--gp-paper-muted);
+}
+
+.gp-notepad-title {
+  display: block;
+  width: 100%;
+  height: var(--note-line);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--gp-paper-ink);
+  caret-color: var(--gp-paper-margin);
+  font-family: "GraceHand", var(--font-display), cursive;
+  font-size: 1.45rem;
+  font-weight: 400;
+  line-height: var(--note-line);
+}
+
+.gp-notepad-area {
+  display: block;
+  width: 100%;
+  min-height: 52vh;
+  margin: 0;
+  padding: 0 0.25rem 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--gp-paper-ink);
+  caret-color: var(--gp-paper-margin);
+  font-family: "GraceHand", var(--font-display), cursive;
+  font-size: 1.125rem;
+  font-weight: 300;
+  line-height: var(--note-line);
+  overflow: hidden;
+  resize: none;
+}
+
+.gp-notepad-title:focus-visible,
+.gp-notepad-area:focus-visible {
+  outline: none;
+}
+
+.gp-notepad-title::placeholder,
+.gp-notepad-area::placeholder {
+  color: var(--gp-paper-muted);
+  opacity: 0.72;
+}
+
+.gp-notepad-dogear {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-bottom-right-radius: 0.75rem;
+  background: linear-gradient(135deg, transparent 50%, var(--gp-paper-edge) 50%);
+  box-shadow: inset -1px -1px 2px rgba(40, 30, 10, 0.1);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.gp-notepad-empty {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 2.4rem 1.5rem 2.5rem 3.25rem;
+  text-align: left;
+  border: 0;
+  border-radius: 0.25rem 0.25rem 0.75rem 0.75rem;
+  background-color: var(--gp-paper);
+  color: var(--gp-paper-ink);
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(2.7rem - 1px),
+      var(--gp-paper-margin) calc(2.7rem - 1px),
+      var(--gp-paper-margin) 2.7rem,
+      transparent 2.7rem
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(2rem - 1px),
+      var(--gp-paper-rule) calc(2rem - 1px),
+      var(--gp-paper-rule) 2rem
+    );
+  box-shadow:
+    0 2px 4px rgba(52, 39, 14, 0.16),
+    0 26px 50px -32px rgba(52, 39, 14, 0.55);
+}
+
+.gp-notepad-empty-title {
+  display: block;
+  font-family: "GraceHand", var(--font-display), cursive;
+  font-size: 1.6rem;
+  line-height: 2rem;
+}
+
+.gp-notepad-empty {
+  cursor: text;
+  transition: box-shadow 160ms ease;
+}
+
+.gp-notepad-empty:hover {
+  box-shadow:
+    0 2px 4px rgba(52, 39, 14, 0.16),
+    0 30px 54px -30px rgba(52, 39, 14, 0.55);
+}
+
+.gp-notepad-empty-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+  padding-bottom: 0.1rem;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--gp-paper-margin) 65%, transparent);
+  font-family: "GraceHand", var(--font-display), cursive;
+  font-size: 1.15rem;
+  color: var(--gp-paper-ink);
+}
+
+/* Notes index: sheets taped onto the desk, each a little crooked. */
+.gp-note-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 9.5rem;
+  padding: 1.65rem 1.1rem 1.1rem 2.85rem;
+  text-align: left;
+  border: 0;
+  border-radius: 0.2rem 0.2rem 0.65rem 0.65rem;
+  background-color: var(--gp-paper);
+  color: var(--gp-paper-ink);
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(2.35rem - 1px),
+      var(--gp-paper-margin) calc(2.35rem - 1px),
+      var(--gp-paper-margin) 2.35rem,
+      transparent 2.35rem
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(1.75rem - 1px),
+      var(--gp-paper-rule) calc(1.75rem - 1px),
+      var(--gp-paper-rule) 1.75rem
+    );
+  box-shadow:
+    0 1px 2px rgba(52, 39, 14, 0.14),
+    0 16px 28px -24px rgba(52, 39, 14, 0.6);
+  transition: rotate 160ms ease, translate 160ms ease, box-shadow 160ms ease;
+}
+
+.gp-note-card::before {
+  content: "";
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  width: 4.25rem;
+  height: 1.15rem;
+  transform: translateX(-50%) rotate(-2.2deg);
+  background: color-mix(in srgb, var(--gp-gold-soft) 34%, transparent);
+  border-left: 1px dashed color-mix(in srgb, var(--gp-gold-soft) 40%, transparent);
+  border-right: 1px dashed color-mix(in srgb, var(--gp-gold-soft) 40%, transparent);
+  box-shadow: 0 1px 2px rgba(60, 45, 15, 0.18);
+}
+
+li:nth-child(odd) .gp-note-card {
+  rotate: -0.6deg;
+}
+
+li:nth-child(even) .gp-note-card {
+  rotate: 0.5deg;
+}
+
+.gp-note-card:hover {
+  rotate: 0deg;
+  translate: 0 -2px;
+  box-shadow:
+    0 1px 2px rgba(52, 39, 14, 0.14),
+    0 22px 34px -22px rgba(52, 39, 14, 0.6);
+}
+
+.gp-note-card-date {
+  display: block;
+  font-family: "GraceHand", var(--font-display), cursive;
+  font-size: 0.75rem;
+  color: var(--gp-paper-muted);
+}
+
+.gp-note-card-title {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: "GraceHand", var(--font-display), cursive;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.gp-note-card-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-top: 0.35rem;
+  padding-right: 2rem;
+  font-family: "GraceHand", var(--font-display), cursive;
+  font-size: 0.95rem;
+  font-weight: 300;
+  line-height: 1.5;
+  opacity: 0.82;
+}
+
+.gp-note-card-delete {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  color: color-mix(in srgb, var(--gp-paper-ink) 55%, transparent);
+  background-color: color-mix(in srgb, var(--gp-paper) 70%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.gp-note-card-delete:hover {
+  color: var(--gp-wine);
 }
 
 @media (prefers-reduced-motion: reduce) {

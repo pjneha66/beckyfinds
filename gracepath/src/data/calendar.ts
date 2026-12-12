@@ -40,28 +40,28 @@ export function getFeastDatesForYear(year: number) {
     return d;
   };
   return [
-    { name: "Epiphany", date: new Date(year, 0, 6), tradition: "Western / Shared" },
-    { name: "Ash Wednesday", date: addDays(easter, -46), tradition: "Western Liturgical" },
-    { name: "Palm Sunday", date: addDays(easter, -7), tradition: "Shared" },
-    { name: "Good Friday", date: addDays(easter, -2), tradition: "Shared" },
-    { name: "Easter Sunday (Western)", date: easter, tradition: "Western / Gregorian" },
-    { name: "Ascension Day", date: addDays(easter, 39), tradition: "Shared" },
-    { name: "Pentecost Sunday", date: addDays(easter, 49), tradition: "Shared" },
-    { name: "All Saints' Day", date: new Date(year, 10, 1), tradition: "Western / Catholic / Anglican" },
-    { name: "Christmas Day", date: new Date(year, 11, 25), tradition: "Shared (Gregorian)" },
+    { name: "Epiphany", date: new Date(year, 0, 6) },
+    { name: "Ash Wednesday", date: addDays(easter, -46) },
+    { name: "Palm Sunday", date: addDays(easter, -7) },
+    { name: "Good Friday", date: addDays(easter, -2) },
+    { name: "Easter Sunday (Western)", date: easter },
+    { name: "Ascension Day", date: addDays(easter, 39) },
+    { name: "Pentecost Sunday", date: addDays(easter, 49) },
+    { name: "All Saints' Day", date: new Date(year, 10, 1) },
+    { name: "Christmas Day", date: new Date(year, 11, 25) },
   ];
 }
 
 export const STATIONS_OF_THE_CROSS = [
   { station: 1, title: "Jesus is condemned to death", basis: "Scriptural (Mark 15:15)", reflection: "Jesus stands silent before unjust judgment out of love for us." },
   { station: 2, title: "Jesus carries His cross", basis: "Scriptural (John 19:17)", reflection: "He takes up the cross willingly for our salvation." },
-  { station: 3, title: "Jesus falls the first time", basis: "Traditional", reflection: "In human weakness, Christ shares the weight of our burdens." },
-  { station: 4, title: "Jesus meets His mother Mary", basis: "Traditional", reflection: "A sword of sorrow pierces Mary's heart (cf. Luke 2:35)." },
+  { station: 3, title: "Jesus falls the first time", basis: "Devotional", reflection: "In human weakness, Christ shares the weight of our burdens." },
+  { station: 4, title: "Jesus meets His mother Mary", basis: "Devotional", reflection: "A sword of sorrow pierces Mary's heart (cf. Luke 2:35)." },
   { station: 5, title: "Simon of Cyrene helps carry the cross", basis: "Scriptural (Luke 23:26)", reflection: "We are called to bear one another's burdens." },
-  { station: 6, title: "Veronica wipes the face of Jesus", basis: "Traditional", reflection: "Small acts of compassion reflect the face of Christ." },
-  { station: 7, title: "Jesus falls the second time", basis: "Traditional", reflection: "Christ rises again when strength seems exhausted." },
+  { station: 6, title: "Veronica wipes the face of Jesus", basis: "Devotional", reflection: "Small acts of compassion reflect the face of Christ." },
+  { station: 7, title: "Jesus falls the second time", basis: "Devotional", reflection: "Christ rises again when strength seems exhausted." },
   { station: 8, title: "Jesus meets the women of Jerusalem", basis: "Scriptural (Luke 23:27–31)", reflection: "Even in suffering, Jesus consoles those who weep." },
-  { station: 9, title: "Jesus falls the third time", basis: "Traditional", reflection: "Perseverance continues even at the point of collapse." },
+  { station: 9, title: "Jesus falls the third time", basis: "Devotional", reflection: "Perseverance continues even at the point of collapse." },
   { station: 10, title: "Jesus is stripped of His garments", basis: "Scriptural (John 19:23–24)", reflection: "He empties Himself completely for our sake." },
   { station: 11, title: "Jesus is nailed to the cross", basis: "Scriptural (Luke 23:33–34)", reflection: "'Father, forgive them, for they don't know what they are doing.'" },
   { station: 12, title: "Jesus dies on the cross", basis: "Scriptural (Luke 23:44–46)", reflection: "'Into your hands I commit my spirit.'" },
@@ -77,9 +77,9 @@ export const DIVINE_MERCY_PRAYERS = {
 };
 
 export const SAINTS_AND_HISTORY = [
-  { name: "St. Athanasius of Alexandria", period: "c. 296–373", tradition: "Shared / Early Church", summary: "Defended the full divinity of Christ at the Council of Nicaea (325) and authored 'On the Incarnation'." },
-  { name: "St. Augustine of Hippo", period: "354–430", tradition: "Catholic / Protestant / Anglican", summary: "Bishop and theologian whose 'Confessions' ('Our hearts are restless until they rest in You') shaped Western Christianity." },
-  { name: "St. Francis of Assisi", period: "c. 1181–1226", tradition: "Catholic / Ecumenical", summary: "Embraced gospel simplicity, care for the poor, and gratitude for God's creation." },
-  { name: "Julian of Norwich", period: "c. 1343–1416", tradition: "Anglican / Catholic", summary: "English mystic who wrote 'Revelations of Divine Love': 'All shall be well, and all manner of thing shall be well.'" },
-  { name: "Martin Luther", period: "1483–1546", tradition: "Protestant / Lutheran", summary: "German Reformer who translated the Bible into German and emphasized justification by grace through faith." },
+  { name: "St. Athanasius of Alexandria", period: "c. 296–373", summary: "Defended the full divinity of Christ at the Council of Nicaea (325) and authored 'On the Incarnation'." },
+  { name: "St. Augustine of Hippo", period: "354–430", summary: "Bishop and theologian whose 'Confessions' ('Our hearts are restless until they rest in You') shaped Western Christianity." },
+  { name: "St. Francis of Assisi", period: "c. 1181–1226", summary: "Embraced gospel simplicity, care for the poor, and gratitude for God's creation." },
+  { name: "Julian of Norwich", period: "c. 1343–1416", summary: "English mystic who wrote 'Revelations of Divine Love': 'All shall be well, and all manner of thing shall be well.'" },
+  { name: "Martin Luther", period: "1483–1546", summary: "German Reformer who translated the Bible into German and emphasized justification by grace through faith." },
 ];

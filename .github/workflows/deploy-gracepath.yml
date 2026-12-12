@@ -1,0 +1,64 @@
+name: Deploy GracePath to Cloudflare
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "gracepath/**"
+      - ".github/workflows/deploy-gracepath.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-gracepath-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Test and deploy GracePath
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            gracepath/pnpm-lock.yaml
+            gracepath/worker/pnpm-lock.yaml
+
+      - name: Install GracePath dependencies
+        run: pnpm --dir gracepath install --frozen-lockfile
+
+      - name: Install GracePath Worker dependencies
+        run: pnpm --dir gracepath/worker install --frozen-lockfile
+
+      - name: Check GracePath
+        run: |
+          pnpm --dir gracepath typecheck
+          pnpm --dir gracepath lint
+          pnpm --dir gracepath test
+
+      - name: Check and build GracePath Worker
+        run: |
+          pnpm --dir gracepath/worker typecheck
+          pnpm --dir gracepath/worker test
+
+      - name: Build and deploy GracePath site
+        run: pnpm --dir gracepath deploy:cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

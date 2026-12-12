@@ -42,7 +42,7 @@ function buildIndex(): { index: MiniSearch<SearchDocument>; docs: Map<string, Se
       id: `prayer:${p.id}`,
       kind: "prayer",
       title: p.title,
-      subtitle: `${p.tradition} • ${p.category}`,
+      subtitle: `${p.category}`,
       body: p.text,
       href: "/pray",
     });

@@ -37,7 +37,6 @@ export default function ExplorePage() {
   const [query, setQuery] = useState("");
   const results = useMemo(() => searchGracePath(query), [query]);
 
-  const tradition = useGraceStore((s) => s.tradition);
   const edition = useGraceStore((s) => s.edition);
   const aiWorkerUrl = useGraceStore((s) => s.aiWorkerUrl);
   const aiConsentGranted = useGraceStore((s) => s.aiConsentGranted);
@@ -63,7 +62,6 @@ export default function ExplorePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: q,
-          tradition,
           edition,
           language: "English",
           contextVerses,

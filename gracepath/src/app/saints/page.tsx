@@ -7,7 +7,7 @@ export default function SaintsPage() {
       <div>
         <h1 className="font-display text-2xl font-semibold">Saints &amp; Church History</h1>
         <p className="text-sm mt-0.5" style={{ color: "var(--gp-muted)" }}>
-          Faithful witnesses across early Church, Catholic, Orthodox, Anglican, and Protestant history.
+          Faithful witnesses across the Church's history.
         </p>
       </div>
 
@@ -19,7 +19,7 @@ export default function SaintsPage() {
             style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
           >
             <div className="text-xs font-semibold uppercase" style={{ color: "var(--gp-gold)" }}>
-              {s.period} • {s.tradition}
+              {s.period}
             </div>
             <h2 className="font-display text-lg font-semibold">{s.name}</h2>
             <p className="text-sm leading-relaxed">{s.summary}</p>

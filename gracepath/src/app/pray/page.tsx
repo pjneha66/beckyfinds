@@ -35,7 +35,6 @@ function getRosaryStepLabel(bead: number): { prayer: string; detail: string } {
 
 export default function PrayPage() {
   const [tab, setTab] = useState<PrayTab>("library");
-  const [filterTradition, setFilterTradition] = useState<string>("All");
   const [chimeEnabled, setChimeEnabled] = useState(false);
   const [tapBurst, setTapBurst] = useState(0);
 
@@ -96,10 +95,7 @@ export default function PrayPage() {
     rosaryBead >= 6 ? Math.min(4, Math.floor((rosaryBead - 6) / 11)) : 0;
   const activeMystery = activeRosarySet.mysteries[activeDecade];
 
-  const filteredPrayers =
-    filterTradition === "All"
-      ? PRAYERS
-      : PRAYERS.filter((p) => p.tradition === filterTradition || p.tradition === "All Christians");
+  const filteredPrayers = PRAYERS;
 
   return (
     <div className="space-y-5">
@@ -138,35 +134,20 @@ export default function PrayPage() {
       {/* Prayer Library */}
       {tab === "library" && (
         <div className="space-y-4">
-          <div className="flex gap-2 flex-wrap">
-            {["All", "All Christians", "Catholic", "Eastern Orthodox", "Protestant"].map((tr) => (
-              <button
-                key={tr}
-                type="button"
-                onClick={() => setFilterTradition(tr)}
-                className={`gp-chip gp-tap px-3 py-1.5 text-xs font-medium min-h-[36px] ${
-                  filterTradition === tr ? "gp-chip-active" : ""
-                }`}
-              >
-                {tr}
-              </button>
-            ))}
-          </div>
-
           <div className="grid gap-4 md:grid-cols-2">
             {filteredPrayers.map((p) => (
               <article key={p.id} className="gp-card p-5 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <span className="text-xs font-medium" style={{ color: "var(--gp-gold)" }}>
-                      {p.tradition} • {p.category}
+                      {p.category}
                     </span>
                     <h2 className="font-display text-lg font-semibold mt-0.5">{p.title}</h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      setAudio({ title: p.title, subtitle: p.tradition, isPlaying: true });
+                      setAudio({ title: p.title, subtitle: p.category, isPlaying: true });
                       speakText(p.text, { onEnd: () => setAudio({ isPlaying: false }) });
                     }}
                     aria-label={`Listen to ${p.title}`}
@@ -192,7 +173,7 @@ export default function PrayPage() {
             <div>
               <h2 className="font-display text-xl font-semibold">Digital Rosary</h2>
               <p className="text-xs" style={{ color: "var(--gp-muted)" }}>
-                Catholic devotion • Progress is saved locally
+                Progress is saved locally
               </p>
             </div>
             <select
@@ -317,7 +298,7 @@ export default function PrayPage() {
             <div>
               <h2 className="font-display text-xl font-semibold">Jesus Prayer &amp; Prayer Rope</h2>
               <p className="text-xs" style={{ color: "var(--gp-muted)" }}>
-                Eastern Orthodox tradition • Completed rounds: {jesusSessions}
+                Completed rounds: {jesusSessions}
               </p>
             </div>
             <div className="flex gap-1.5">
@@ -434,7 +415,7 @@ export default function PrayPage() {
           <div className="text-left">
             <h2 className="font-display text-xl font-semibold">Divine Mercy Chaplet</h2>
             <p className="text-xs" style={{ color: "var(--gp-muted)" }}>
-              Catholic devotion • Bead {chapletBead + 1} of 60
+              Bead {chapletBead + 1} of 60
             </p>
           </div>
           <div className="gp-panel p-4 font-reading text-base">
@@ -507,7 +488,7 @@ export default function PrayPage() {
       {tab === "stations" && (
         <section className="space-y-3">
           <div className="text-xs" style={{ color: "var(--gp-muted)" }}>
-            Traditional 14 Stations of the Cross. Scriptural and traditional stations are labeled separately.
+            Fourteen Stations of the Cross. Scriptural and devotional stations are labeled separately.
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             {STATIONS_OF_THE_CROSS.map((s) => (

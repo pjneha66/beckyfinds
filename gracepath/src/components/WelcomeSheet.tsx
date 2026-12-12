@@ -3,24 +3,10 @@
 import React from "react";
 import { X } from "lucide-react";
 import { useGraceStore } from "@/stores/useGraceStore";
-import type { ChristianTradition } from "@/data/types";
-
-const TRADITIONS: ChristianTradition[] = [
-  "All Christians",
-  "Catholic",
-  "Protestant",
-  "Eastern Orthodox",
-  "Oriental Orthodox",
-  "Anglican",
-  "Other",
-  "Prefer not to specify",
-];
 
 export default function WelcomeSheet() {
   const onboardingDone = useGraceStore((s) => s.onboardingDone);
   const setOnboardingDone = useGraceStore((s) => s.setOnboardingDone);
-  const tradition = useGraceStore((s) => s.tradition);
-  const setTradition = useGraceStore((s) => s.setTradition);
   const edition = useGraceStore((s) => s.edition);
   const setEdition = useGraceStore((s) => s.setEdition);
 
@@ -67,25 +53,6 @@ export default function WelcomeSheet() {
         </div>
 
         <div className="space-y-3">
-          <label className="block text-sm">
-            <span className="font-medium block mb-1.5">Christian Tradition</span>
-            <select
-              value={tradition}
-              onChange={(e) => setTradition(e.target.value as ChristianTradition)}
-              className="w-full rounded-xl border px-3 py-2.5 text-sm min-h-[44px]"
-              style={{
-                backgroundColor: "var(--gp-bg)",
-                borderColor: "var(--gp-border)",
-              }}
-            >
-              {TRADITIONS.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
-
           <label className="block text-sm">
             <span className="font-medium block mb-1.5">Bible Edition</span>
             <select

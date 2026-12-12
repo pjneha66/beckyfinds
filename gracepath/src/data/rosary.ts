@@ -114,14 +114,14 @@ export const ROSARY_MYSTERY_SETS: RosaryMysterySet[] = [
       {
         number: 4,
         title: "The Assumption",
-        scripture: "Revelation 12:1 (Traditional Catholic reflection)",
+        scripture: "Revelation 12:1 (Traditional reflection)",
         fruit: "Grace of a Happy Death",
-        reflection: "Catholic tradition honors Mary's union with Christ in heavenly glory.",
+        reflection: "This reflection honors Mary’s union with Christ in heavenly glory.",
       },
       {
         number: 5,
         title: "The Coronation of Mary",
-        scripture: "Revelation 12:1 (Traditional Catholic reflection)",
+        scripture: "Revelation 12:1 (Traditional reflection)",
         fruit: "Trust in Mary's Intercession",
         reflection: "Mary is honored as Queen of Heaven and model of faithful discipleship.",
       },

@@ -19,7 +19,7 @@ export default function PilgrimagePage() {
             style={{ backgroundColor: "var(--gp-surface)", borderColor: "var(--gp-border)" }}
           >
             <div className="text-xs font-semibold uppercase" style={{ color: "var(--gp-gold)" }}>
-              {site.location} • {site.tradition}
+              {site.location}
             </div>
             <h2 className="font-display text-lg font-semibold">{site.name}</h2>
             <p className="text-sm leading-relaxed">{site.note}</p>

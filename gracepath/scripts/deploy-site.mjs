@@ -27,9 +27,15 @@ const MIME_TYPES = {
 
 async function resolveAuthToken() {
   if (process.env.CLOUDFLARE_API_TOKEN) return process.env.CLOUDFLARE_API_TOKEN;
-  const tomlPath = resolve(homedir(), ".config/.wrangler/config/default.toml");
-  if (!existsSync(tomlPath)) {
-    throw new Error("Missing CLOUDFLARE_API_TOKEN and ~/.config/.wrangler/config/default.toml");
+  const tomlPath = [
+    resolve(homedir(), "Library/Preferences/.wrangler/config/default.toml"),
+    resolve(homedir(), ".config/.wrangler/config/default.toml"),
+    resolve(homedir(), ".wrangler/config/default.toml"),
+  ].find((candidate) => existsSync(candidate));
+  if (!tomlPath) {
+    throw new Error(
+      "Missing CLOUDFLARE_API_TOKEN and a Wrangler auth config. Run `npx wrangler login` or set CLOUDFLARE_API_TOKEN."
+    );
   }
   const toml = readFileSync(tomlPath, "utf8");
   const oauthMatch = toml.match(/oauth_token\s*=\s*"([^"]+)"/);

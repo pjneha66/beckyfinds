@@ -41,7 +41,6 @@ test("POST /api/bible-guide invokes env.AI.run with context verses", async () =>
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         question: "What does Psalm 23 say about care?",
-        tradition: "All Christians",
         edition: "WEB",
         contextVerses: [
           { reference: "Psalm 23:1", text: "Yahweh is my shepherd: I shall lack nothing.", edition: "WEB" },

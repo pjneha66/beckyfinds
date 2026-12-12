@@ -11,7 +11,6 @@ export interface ContextVerse {
 
 export interface BibleGuideRequest {
   question: string;
-  tradition?: string;
   edition?: string;
   language?: string;
   contextVerses?: ContextVerse[];
@@ -21,7 +20,6 @@ export interface DevotionalRequest {
   reference: string;
   text: string;
   edition?: string;
-  tradition?: string;
   language?: string;
 }
 
@@ -44,14 +42,14 @@ function jsonResponse(data: unknown, status = 200): Response {
   });
 }
 
-function buildSystemPrompt(tradition: string, edition: string, language: string): string {
+function buildSystemPrompt(edition: string, language: string): string {
   return [
-    "You are the GracePath AI Bible Guide, a respectful, scripture-grounded companion for Christians across Catholic, Protestant, Eastern Orthodox, Oriental Orthodox, and Anglican traditions.",
-    `User tradition preference: ${tradition}. Preferred Bible edition: ${edition}. Response language: ${language}.`,
+    "You are the GracePath AI Bible Guide, a respectful, scripture-grounded companion.",
+    `Preferred Bible edition: ${edition}. Response language: ${language}.`,
     "Strict rules:",
     "1. Ground every answer in verified scripture. Prioritize the provided context verses and cite exact book, chapter, and verse references.",
     "2. Never fabricate Bible verses, quotes, or historical claims. If unsure of exact wording, refer to the reference without inventing a quote.",
-    "3. When traditions differ (e.g., sacraments, saints, canon, Mary, liturgy), present perspectives respectfully without claiming one church speaks for all.",
+    "3. Present differing interpretations respectfully without claiming one voice speaks for everyone.",
     "4. Never claim divine authority, prophecy, or act as a substitute for pastoral care, medical advice, or mental health professionals.",
     "5. Keep responses clear, warm, concise, and practical.",
   ].join("\n");
@@ -114,7 +112,6 @@ async function handleBibleGuide(request: Request, env: Env): Promise<Response> {
     return jsonResponse({ error: "Question must be 1500 characters or fewer." }, 400);
   }
 
-  const tradition = (body.tradition || "All Christians").slice(0, 80);
   const edition = (body.edition || "WEB").slice(0, 32);
   const language = (body.language || "English").slice(0, 40);
   const contextVerses = Array.isArray(body.contextVerses) ? body.contextVerses : [];
@@ -129,7 +126,7 @@ async function handleBibleGuide(request: Request, env: Env): Promise<Response> {
 
   const { result: aiResult, usedModel } = await runWithFallback(env, model, {
     messages: [
-      { role: "system", content: buildSystemPrompt(tradition, edition, language) },
+      { role: "system", content: buildSystemPrompt(edition, language) },
       { role: "user", content: userPrompt },
     ],
     max_tokens: 700,
@@ -144,7 +141,6 @@ async function handleBibleGuide(request: Request, env: Env): Promise<Response> {
   return jsonResponse({
     answer,
     model: usedModel,
-    tradition,
     edition,
     citations: contextVerses.slice(0, 8).map((v) => v.reference),
     disclaimer:
@@ -166,20 +162,19 @@ async function handleDevotional(request: Request, env: Env): Promise<Response> {
     return jsonResponse({ error: "Fields 'reference' and 'text' are required." }, 400);
   }
 
-  const tradition = (body.tradition || "All Christians").slice(0, 80);
   const edition = (body.edition || "WEB").slice(0, 32);
   const language = (body.language || "English").slice(0, 40);
   const model = env.AI_MODEL || DEFAULT_MODEL;
 
   const prompt = [
-    `Write a brief, encouraging Christian devotional reflection in ${language} for the passage below.`,
+    `Write a brief, encouraging devotional reflection in ${language} for the passage below.`,
     `Passage: ${reference} (${edition}): "${text}"`,
     "Include: 1) Short Reflection (2-3 sentences), 2) Practical Step (1 sentence), 3) Short Closing Prayer (2 sentences).",
   ].join("\n");
 
   const { result: aiResult, usedModel } = await runWithFallback(env, model, {
     messages: [
-      { role: "system", content: buildSystemPrompt(tradition, edition, language) },
+      { role: "system", content: buildSystemPrompt(edition, language) },
       { role: "user", content: prompt },
     ],
     max_tokens: 450,

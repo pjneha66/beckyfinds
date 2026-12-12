@@ -82,10 +82,10 @@ export const MEMORIZATION_CARDS = [
 ];
 
 export const PILGRIMAGE_SITES = [
-  { name: "Church of the Holy Sepulchre", location: "Jerusalem", tradition: "Shared / Catholic / Orthodox", note: "Traditional site of Golgotha and the empty tomb." },
-  { name: "Church of the Nativity", location: "Bethlehem", tradition: "Shared / Catholic / Orthodox", note: "Historic basilica marking the traditional birthplace of Jesus." },
-  { name: "Basilica of the Annunciation", location: "Nazareth", tradition: "Catholic / Shared", note: "Marks the traditional site where Gabriel appeared to Mary." },
-  { name: "Santiago de Compostela", location: "Galicia, Spain", tradition: "Catholic / Ecumenical Pilgrims", note: "Historic terminus of the Camino de Santiago." },
-  { name: "Basilica of Our Lady of Good Health", location: "Velankanni, India", tradition: "Catholic / Indian Christian", note: "Major Marian pilgrimage shrine in Tamil Nadu, India." },
-  { name: "Basilica of Bom Jesus", location: "Old Goa, India", tradition: "Catholic / UNESCO Heritage", note: "16th-century basilica preserving the relics of St. Francis Xavier." },
+  { name: "Church of the Holy Sepulchre", location: "Jerusalem", note: "Traditional site of Golgotha and the empty tomb." },
+  { name: "Church of the Nativity", location: "Bethlehem", note: "Historic basilica marking the traditional birthplace of Jesus." },
+  { name: "Basilica of the Annunciation", location: "Nazareth", note: "Marks the traditional site where Gabriel appeared to Mary." },
+  { name: "Santiago de Compostela", location: "Galicia, Spain", note: "Historic terminus of the Camino de Santiago." },
+  { name: "Basilica of Our Lady of Good Health", location: "Velankanni, India", note: "Major Marian pilgrimage shrine in Tamil Nadu, India." },
+  { name: "Basilica of Bom Jesus", location: "Old Goa, India", note: "16th-century basilica preserving the relics of St. Francis Xavier." },
 ];

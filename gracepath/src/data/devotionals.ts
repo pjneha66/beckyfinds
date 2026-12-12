@@ -102,8 +102,7 @@ export const WORSHIP_TRACKS: WorshipTrack[] = [
   {
     id: "amazing-grace",
     title: "Amazing Grace (John Newton, 1779)",
-    tradition: "Shared / Traditional Hymn",
-    category: "Hymn",
+        category: "Hymn",
     durationLabel: "3:45",
     license: "Public Domain",
     lyricsExcerpt:
@@ -113,8 +112,7 @@ export const WORSHIP_TRACKS: WorshipTrack[] = [
   {
     id: "be-thou-my-vision",
     title: "Be Thou My Vision (Ancient Irish Hymn)",
-    tradition: "Shared / Celtic Christian",
-    category: "Hymn",
+        category: "Hymn",
     durationLabel: "4:10",
     license: "Public Domain (translated 1905/1912)",
     lyricsExcerpt:
@@ -124,8 +122,7 @@ export const WORSHIP_TRACKS: WorshipTrack[] = [
   {
     id: "veni-creator",
     title: "Veni Creator Spiritus (Chant Meditation)",
-    tradition: "Catholic / Liturgical",
-    category: "Chant",
+        category: "Chant",
     durationLabel: "5:00",
     license: "Public Domain",
     lyricsExcerpt:
@@ -135,8 +132,7 @@ export const WORSHIP_TRACKS: WorshipTrack[] = [
   {
     id: "jesus-prayer-stillness",
     title: "Stillness Bell & Contemplative Chime",
-    tradition: "Orthodox / Contemplative",
-    category: "Meditation",
+        category: "Meditation",
     durationLabel: "5:00",
     license: "Built-in Web Audio Synthesis",
     lyricsExcerpt:

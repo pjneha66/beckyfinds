@@ -2,23 +2,10 @@
 
 import React, { useState } from "react";
 import { Download, RotateCcw, Upload } from "lucide-react";
-import type { BibleEditionId, ChristianTradition, ThemeMode } from "@/data/types";
+import type { BibleEditionId, ThemeMode } from "@/data/types";
 import { useGraceStore } from "@/stores/useGraceStore";
 
-const TRADITIONS: ChristianTradition[] = [
-  "All Christians",
-  "Catholic",
-  "Protestant",
-  "Eastern Orthodox",
-  "Oriental Orthodox",
-  "Anglican",
-  "Other",
-  "Prefer not to specify",
-];
-
 export default function SettingsPage() {
-  const tradition = useGraceStore((s) => s.tradition);
-  const setTradition = useGraceStore((s) => s.setTradition);
   const edition = useGraceStore((s) => s.edition);
   const setEdition = useGraceStore((s) => s.setEdition);
   const theme = useGraceStore((s) => s.theme);
@@ -63,22 +50,7 @@ export default function SettingsPage() {
       </div>
 
       <section className="gp-card p-5 space-y-4">
-        <h2 className="font-display text-lg font-semibold">Reading &amp; Tradition</h2>
-
-        <label className="block text-sm">
-          <span className="font-medium block mb-1">Christian Tradition</span>
-          <select
-            value={tradition}
-            onChange={(e) => setTradition(e.target.value as ChristianTradition)}
-            className="gp-input w-full px-3 py-2.5 text-sm min-h-[44px]"
-          >
-            {TRADITIONS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </label>
+        <h2 className="font-display text-lg font-semibold">Reading</h2>
 
         <label className="block text-sm">
           <span className="font-medium block mb-1">Default Bible Edition</span>
