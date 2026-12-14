@@ -12,3 +12,6 @@ blob-report/
 .dist/
 .DS_Store
 tmp/
+graphify-out/
+.pnpm-store/
+.deploy/

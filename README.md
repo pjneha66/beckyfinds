@@ -38,7 +38,7 @@ All four APIs used (Cinemeta search/meta and the three addon stream endpoints) r
 
 ## Sources & settings
 
-Tap ⚙️ in the header to manage addons:
+Tap **Sources** in the header to manage addons:
 
 - **Enable/disable** any source, **rename** it, or **edit its base URL** (useful for putting your own PenguPlay token in).
 - **Add** another Stremio addon by pasting its manifest URL — the site reads the manifest for its name and then includes its stream results alongside the others.
@@ -47,7 +47,7 @@ Tap ⚙️ in the header to manage addons:
 
 ## Torrent links
 
-If any added addon returns a torrent stream — a `magnet:` URL, a `.torrent` URL, or Stremio's `infoHash` field — Beckyfinds detects it automatically and shows a **TORRENT** badge with a **🧲 Open magnet** / **🧲 Download .torrent** button. `infoHash`-only streams are turned into a magnet link with the filename and any trackers the addon supplied. **Copy magnet** puts that magnet in the clipboard for a desktop/mobile torrent client.
+If any added addon returns a torrent stream — a `magnet:` URL, a `.torrent` URL, or Stremio's `infoHash` field — Beckyfinds detects it automatically and shows a **Torrent** badge with an **Open magnet** / **Download .torrent** button. `infoHash`-only streams are turned into a magnet link with the filename and any trackers the addon supplied. **Copy magnet** puts that magnet in the clipboard for a desktop/mobile torrent client.
 
 ## Notes
 
@@ -57,6 +57,6 @@ If any added addon returns a torrent stream — a `magnet:` URL, a `.torrent` UR
 - Every link from every source is classified the same way:
   - **HOST PAGE** — pixeldrain (`/api/file/ID` → `/u/ID`) and HubCloud links open a landing page; press **Download** there. This avoids pixeldrain's `hotlink_detected` cross-site block.
   - **DIRECT** — R2 and PenguPlay file links open straight into the file. **Copy** gives the raw URL for download managers or pasting into the address bar.
-  - **STREAM** — HLS/DASH player links (all NoTorrent links and Pengu's `.mpd` links) are not downloads. They're badged **STREAM** and hidden by default; use **Show streams** to reveal them.
+  - **STREAM** — HLS/DASH player links (all NoTorrent links and Pengu's `.mpd` links) are not downloads. They're badged **Stream** and hidden by default; use **Show stream-only** to reveal them.
 - The **Copy** button always copies the original direct URL, regardless of how the Open button behaves.
 - R2/S3 signed links expire a few hours after the addon creates them. Beckyfinds reads `X-Amz-Date` + `X-Amz-Expires`, shows a ⏳ countdown on each link, automatically fetches fresh links shortly before expiry, and offers a one-tap **Get fresh links** action on any expired card. Expired links are skipped by **Copy all**.

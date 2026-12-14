@@ -1,0 +1,6 @@
+name = "beckyfinds"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "./.deploy"
+not_found_handling = "single-page-application"
