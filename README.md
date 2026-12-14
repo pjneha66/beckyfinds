@@ -17,9 +17,11 @@ python3 -m http.server 8080
 
 Then visit `http://127.0.0.1:8080`.
 
-**Live site:** https://pjneha66.github.io/beckyfinds/
+**Live sites:** https://pjneha66.github.io/beckyfinds/ (GitHub Pages) and https://beckyfinds.prahabrowser.workers.dev/ (Cloudflare).
 
-To publish, upload `index.html` to any static host (GitHub Pages, Netlify, Cloudflare Pages, etc.).
+## Deploy
+
+`main` publishes `index.html` through GitHub Pages. The Cloudflare Worker is published by `.github/workflows/deploy-beckyfinds.yml`: it stages `index.html` and `hub.html` and updates the `beckyfinds` Worker, so `/` is the index and `/hub` is the media hub. Automated deploys need a `CLOUDFLARE_API_TOKEN` repository secret (an **Edit Cloudflare Workers** token for the account that owns `prahabrowser`); until it exists, the job skips with a warning.
 
 ## How it works
 
