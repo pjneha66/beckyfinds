@@ -244,6 +244,22 @@ function draw(data) {
       nodes.push(element('p', 'Daily figures are not available for this film yet.', 'section'))
     }
   }
+  if (dashboard && data.charts?.length) {
+    const leaders = element('nav', null, 'leaders')
+    leaders.setAttribute('aria-label', 'Market leaders')
+    for (const chart of data.charts) {
+      const first = chart.rows[0]
+      if (!first) continue
+      const card = link('', first.path || routes[chart.key])
+      if (first.poster) card.append(image(first.poster))
+      const copy = element('div')
+      copy.append(element('small', '#1 · ' + names[chart.key]), element('strong', first.title),
+        element('span', first.total + ' total'))
+      card.append(copy)
+      leaders.append(card)
+    }
+    if (leaders.childElementCount) nodes.unshift(leaders)
+  }
   if (data.charts) {
     if (!dashboard) {
       const controls = element('div', null, 'tabs')
