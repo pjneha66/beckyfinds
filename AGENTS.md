@@ -1,0 +1,2 @@
+Use Graphify in graphify-out/ before broad searches and refresh with graphify update . after edits. Use RTK for supported commands, token-saver for large files, searches, logs and media, and local PJWARS for bounded reviews at ₹0. Never start child Codex sessions.
+Beckyfinds lives in beckyfinds/index.html. Root index.html forwards GitHub Pages visitors. Cloudflare stages the app directly with hub.html and fmhy/. FlockPie, Boxoffice Flock and News Flocks each use public/index.html, public/styles.css, public/app.js and worker.mjs in their own directories.

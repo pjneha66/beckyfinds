@@ -1,0 +1,14 @@
+**/node_modules/
+**/.next/
+**/.wrangler/
+**/dist/
+**/out/
+.deploy/
+.pnpm-store/
+.freemilk/
+.codex-attachments/
+.zwork/
+graphify-out/
+*.tsbuildinfo
+*.lock
+*.min.js

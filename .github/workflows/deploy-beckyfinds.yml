@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "index.html"
+      - "beckyfinds/**"
       - "hub.html"
       - "fmhy/**"
       - "wrangler.beckyfinds.toml"
@@ -39,7 +39,7 @@ jobs:
       - name: Stage the static site
         run: |
           mkdir -p .deploy
-          cp index.html .deploy/index.html
+          cp beckyfinds/index.html .deploy/index.html
           cp hub.html .deploy/hub.html
           cp -R fmhy .deploy/fmhy
 

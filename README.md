@@ -6,7 +6,7 @@ Mobile-first, single-page HTML site for searching movies/series and finding down
 
 ## Run it
 
-The whole app is in `index.html` — no build step, no dependencies.
+The whole app is in `beckyfinds/index.html` — no build step, no dependencies.
 
 Open it directly in a browser, or serve it locally (recommended):
 
@@ -21,7 +21,7 @@ Then visit `http://127.0.0.1:8080`.
 
 ## Deploy
 
-`main` publishes `index.html` through GitHub Pages. The Cloudflare Worker is published by `.github/workflows/deploy-beckyfinds.yml`: it stages `index.html` and `hub.html` and updates the `beckyfinds` Worker, so `/` is the index and `/hub` is the media hub. Automated deploys need a `CLOUDFLARE_API_TOKEN` repository secret (an **Edit Cloudflare Workers** token for the account that owns `prahabrowser`); until it exists, the job skips with a warning.
+`main` publishes `beckyfinds/index.html` through GitHub Pages. The Cloudflare Worker is published by `.github/workflows/deploy-beckyfinds.yml`: it stages `beckyfinds/index.html` and `hub.html` and updates the `beckyfinds` Worker, so `/` is the index and `/hub` is the media hub. Automated deploys need a `CLOUDFLARE_API_TOKEN` repository secret (an **Edit Cloudflare Workers** token for the account that owns `prahabrowser`); until it exists, the job skips with a warning.
 
 ## How it works
 
@@ -53,7 +53,7 @@ If any added addon returns a torrent stream — a `magnet:` URL, a `.torrent` UR
 
 ## Notes
 
-- The PenguPlay auth token is embedded in `index.html` (in `ADDONS`). Anyone who can view the site can see and use that token — replace it with your own or a server-side proxy if that matters.
+- The PenguPlay auth token is embedded in `beckyfinds/index.html` (in `ADDONS`). Anyone who can view the site can see and use that token — replace it with your own or a server-side proxy if that matters.
 - The site hosts no media and does not guarantee any link works; links depend on the addons and expire over time.
 - Download links open in a new tab. Most hosts will show their own download page. Beckyfinds never plays or streams the files itself.
 - Every link from every source is classified the same way:
