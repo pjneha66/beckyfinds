@@ -91,6 +91,13 @@ function article(story) {
     const body = content.appendChild(document.createElement('p'));
     body.className = 'story-text';
     body.textContent = story.text;
+    if (story.text.length > 240) {
+      const excerpt = content.appendChild(document.createElement('details'));
+      excerpt.className = 'excerpt';
+      const preview = excerpt.appendChild(document.createElement('summary'));
+      preview.textContent = story.text.slice(0, 160).replace(/\s+\S*$/, '') + '…';
+      excerpt.append(body);
+    }
   }
   if (story.source === pinnedPublisher) content.append(articleOverview(story));
   if (story.published) {
