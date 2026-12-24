@@ -1,5 +1,5 @@
 import { loadArtwork } from './artwork.js';
-import { openPost } from './post.js?v=4';
+import { openPost } from './post.js?v=5';
 
 const byId = id => document.getElementById(id);
 const dialog = byId('title-dialog');

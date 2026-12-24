@@ -1,4 +1,4 @@
-import { articlePostData, createPost } from './post.js?v=4'
+import { articlePostData, createPost } from './post.js?v=5'
 
 const content = document.querySelector('#content')
 const status = document.querySelector('#status')
@@ -118,6 +118,11 @@ function drawCharts(charts, dashboard) {
       if (row.poster) film.append(image(row.poster))
       const name = element('div')
       name.append(link(row.title, row.path))
+      if (row.path?.startsWith('/movie/')) {
+        const post = link('Create post', row.path + '#create-post')
+        post.className = 'post-link'
+        name.append(post)
+      }
       if (!dashboard && row.day) name.append(element('small', [row.day, row.change].filter(Boolean).join(' · '), 'mobile-run'))
       film.append(name)
       const cells = [index + 1, film, element('span', row.period || '—', 'num'), row.total]
@@ -191,7 +196,7 @@ async function addArticlePost(article, report, target) {
     const preset = articlePostData(article, film)
     const post = createPost({ ...film, poster: story.poster || film.poster }, element, preset.day ? preset : undefined)
     if (post) target.append(post)
-    if (preset.day) {
+    if (preset.day && preset.day.net !== 'Pending' && preset.day.total !== 'Pending') {
       const { day, data, worldwide } = preset
       const market = data.country ? ' in ' + data.country : ' domestically'
       const recap = day.label + ' (' + day.date + ') brought in ' + day.net + ' ' + data.domesticMetric + market +
@@ -231,7 +236,13 @@ function draw(data) {
   if (data.poster) nodes.push(image(data.poster, 'poster'))
   if (path.startsWith('/movie/') || path.startsWith('/day/')) {
     const post = createPost(data, element)
-    if (post) nodes.push(post)
+    if (post) {
+      post.id = 'create-post'
+      post.open = location.hash === '#create-post'
+      nodes.push(post)
+    } else if (location.hash === '#create-post') {
+      nodes.push(element('p', 'Daily figures are not available for this film yet.', 'section'))
+    }
   }
   if (data.charts) {
     if (!dashboard) {
@@ -294,6 +305,7 @@ function draw(data) {
   }
   if (!nodes.length) nodes.push(link('View the original report', data.source))
   content.replaceChildren(...nodes)
+  if (location.hash === '#create-post') document.getElementById('create-post')?.scrollIntoView()
 }
 
 async function load() {

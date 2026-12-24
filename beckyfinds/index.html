@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090d16">
+<meta name="theme-color" content="#0a0908">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Search films and series and find download links from multiple Stremio addons.">
 <title>Beckyfinds — Film &amp; Series Link Index</title>
@@ -13,17 +13,17 @@
 <style>
   :root{
     color-scheme: dark;
-    --ink:#090d16;
-    --ink-2:#101523;
-    --panel:#151d2d;
-    --panel-2:#202a40;
+    --ink:#0a0908;
+    --ink-2:#0e0d0b;
+    --panel:#141210;
+    --panel-2:#1a1714;
     --line:rgba(245,240,230,.12);
     --line-2:rgba(245,240,230,.24);
-    --paper:#f3f6ff;
-    --muted:#b5bfd6;
-    --dim:#939fbc;
-    --accent:#83efce;
-    --accent-ink:#07261f;
+    --paper:#f5f0e6;
+    --muted:#a89e8f;
+    --dim:#7d7465;
+    --accent:#e8b04b;
+    --accent-ink:#1b1305;
     --ok:#a9c98f;
     --err:#e2836b;
     --serif:"Instrument Serif",ui-serif,Georgia,"Times New Roman",serif;
@@ -49,8 +49,8 @@
   body::before{
     content:"";position:fixed;inset:0 0 auto;height:70vh;z-index:-1;pointer-events:none;
     background:
-      radial-gradient(58% 100% at 84% 0%,rgba(131,239,206,.11),transparent 68%),
-      radial-gradient(52% 90% at 6% 0%,rgba(131,239,206,.05),transparent 70%);
+      radial-gradient(58% 100% at 84% 0%,rgba(232,176,75,.11),transparent 68%),
+      radial-gradient(52% 90% at 6% 0%,rgba(232,176,75,.05),transparent 70%);
   }
   a{color:inherit;text-decoration:none}
   button,input{font:inherit}
@@ -71,7 +71,7 @@
   /* ---------- masthead ---------- */
   .masthead{
     position:sticky;top:0;z-index:60;
-    background:rgba(9,13,22,.9);
+    background:rgba(10,9,8,.9);
     backdrop-filter:blur(16px) saturate(140%);
     -webkit-backdrop-filter:blur(16px) saturate(140%);
     border-bottom:1px solid var(--line);
@@ -109,7 +109,7 @@
     color:var(--muted);white-space:nowrap;
     transition:color .2s,border-color .2s,background .2s;
   }
-  .pill-link:hover{color:var(--paper);border-color:var(--accent);background:rgba(131,239,206,.06)}
+  .pill-link:hover{color:var(--paper);border-color:var(--accent);background:rgba(232,176,75,.06)}
   .pill-link .cnt{color:var(--accent);font-weight:700;margin-left:5px}
   .pill-link .cnt.zero{color:var(--err)}
 
@@ -128,24 +128,33 @@
   }
   .kicker::before{content:"";width:36px;height:1px;background:var(--accent)}
   .head h1{
-    margin:0;
-    font:700 clamp(2.4rem,6vw,4.6rem)/1.04 var(--sans);
+    margin:0;max-width:16ch;
+    font:400 clamp(2.5rem,9.2vw,5.5rem)/.93 var(--serif);
     letter-spacing:-.028em;
   }
-  .head h1 em{color:var(--accent);font:italic 1.1em/1 var(--serif)}
+  .head h1 em{font-style:italic}
+  .head h1 .hl{color:var(--accent);font-style:italic}
   .lede{max-width:56ch;margin:1.5rem 0 0;color:var(--muted);font-size:.97rem;line-height:1.72}
-  #searchView .head{
-    text-align:center;
-    background:radial-gradient(ellipse at top,#21335588,transparent 72%);
+  .head-grid{display:grid;gap:clamp(1.6rem,4vw,3rem);align-items:start}
+  @media(min-width:980px){.head-grid{grid-template-columns:minmax(0,1fr) 250px}}
+  .head-main{min-width:0}
+  .head-note{
+    margin-top:.35rem;padding:15px 16px 5px;
+    border:1px solid var(--line);border-radius:3px;
+    background:linear-gradient(160deg,var(--panel-2),var(--ink-2));
   }
-  .head-main{max-width:850px;margin:auto}
-  .head .kicker,.head .types{justify-content:center}
-  .head .kicker::after{content:"";width:36px;height:1px;background:var(--accent)}
-  .head .lede,.head .searchbar{margin-inline:auto}
-  .head .searchbar{background:var(--panel);padding:6px;border:1px solid var(--line-2);border-radius:18px;box-shadow:0 12px 36px #0004}
-  .head .searchfield,.head .submit{border-radius:12px}
-  .head .searchfield{background:transparent;border-color:transparent}
-  .head .searchbar:focus-within{border-color:var(--accent)}
+  .note-label{
+    margin:0 0 10px;
+    font:600 .55rem/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--accent);
+  }
+  .note-list{margin:0;padding:0}
+  .note-list div{padding:11px 0;border-top:1px solid var(--line)}
+  .note-list dt{
+    font:600 .54rem/1 var(--mono);letter-spacing:.17em;text-transform:uppercase;color:var(--dim);
+  }
+  .note-list dd{margin:5px 0 0;font:400 1rem/1.35 var(--serif);color:var(--paper)}
+  @media(max-width:979px){.head-note{display:none}}
+
   /* ---------- search ---------- */
   .searchbar{display:flex;gap:8px;max-width:780px;margin:clamp(1.7rem,4.4vw,2.5rem) 0 0}
   .searchfield{
@@ -156,7 +165,7 @@
   }
   .searchfield:focus-within{
     border-color:var(--accent);background:var(--panel-2);
-    box-shadow:0 0 0 3px rgba(131,239,206,.13);
+    box-shadow:0 0 0 3px rgba(232,176,75,.13);
   }
   .searchfield .sicon{flex:0 0 auto;display:grid;place-items:center;padding-left:14px;color:var(--dim)}
   .searchfield svg{width:17px;height:17px}
@@ -316,12 +325,12 @@
   }
   .pcard:focus-visible{
     transform:translateY(-6px);
-    border-color:rgba(131,239,206,.34);
+    border-color:rgba(232,176,75,.34);
     box-shadow:
       0 1px 0 rgba(255,255,255,.08) inset,
       0 24px 34px -18px rgba(0,0,0,.9),
       0 58px 80px -40px rgba(0,0,0,1),
-      0 0 38px -10px rgba(131,239,206,.22);
+      0 0 38px -10px rgba(232,176,75,.22);
   }
   .pcard:active{transform:translateY(-2px) scale(.99)}
   .rail.dragging .pcard,
@@ -332,12 +341,12 @@
   @media(hover:hover){
     .pcard:hover{
       transform:perspective(900px) rotateX(1.4deg) rotateY(-1.6deg) translateY(-6px);
-      border-color:rgba(131,239,206,.34);
+      border-color:rgba(232,176,75,.34);
       box-shadow:
         0 1px 0 rgba(255,255,255,.08) inset,
         0 24px 34px -18px rgba(0,0,0,.9),
         0 58px 80px -40px rgba(0,0,0,1),
-        0 0 38px -10px rgba(131,239,206,.22);
+        0 0 38px -10px rgba(232,176,75,.22);
     }
     .pcard:hover .psheen{transform:translateX(75%);opacity:1}
   }
@@ -378,7 +387,7 @@
   }
   .pframe::after{
     content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
-    background:linear-gradient(180deg,rgba(9,13,22,.07),transparent 42%,rgba(9,13,22,.38));
+    background:linear-gradient(180deg,rgba(10,9,8,.07),transparent 42%,rgba(10,9,8,.38));
   }
   .psheen{
     position:absolute;inset:-30% -50%;z-index:3;pointer-events:none;
@@ -397,9 +406,9 @@
     color:var(--muted);
   }
   .pkind.series{color:var(--accent)}
-  .pcard:focus-visible .pframe{border-color:rgba(131,239,206,.35)}
+  .pcard:focus-visible .pframe{border-color:rgba(232,176,75,.35)}
   @media(hover:hover){
-    .pcard:hover .pframe{border-color:rgba(131,239,206,.35)}
+    .pcard:hover .pframe{border-color:rgba(232,176,75,.35)}
     .pcard:hover .pframe img{filter:saturate(1.03)}
   }
   .ptitle{
@@ -466,7 +475,7 @@
     position:sticky;top:calc(58px + var(--sat));z-index:50;
     display:flex;align-items:center;gap:14px;
     padding:12px 0;border-bottom:1px solid var(--line);
-    background:linear-gradient(180deg,var(--ink) 0%,var(--ink) 76%,rgba(9,13,22,.97) 100%);
+    background:linear-gradient(180deg,var(--ink) 0%,var(--ink) 76%,rgba(10,9,8,.97) 100%);
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   }
   .back{
@@ -476,7 +485,7 @@
     color:var(--paper);font-size:1.15rem;line-height:1;
     transition:color .2s,border-color .2s,background .2s;
   }
-  .back:hover{color:var(--accent);border-color:var(--accent);background:rgba(131,239,206,.06)}
+  .back:hover{color:var(--accent);border-color:var(--accent);background:rgba(232,176,75,.06)}
   .backbar span{
     font:600 .59rem/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--dim);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
@@ -493,7 +502,7 @@
   }
   .plate::after{
     content:"";position:absolute;inset:0;
-    background:linear-gradient(180deg,rgba(9,13,22,.55),rgba(9,13,22,.9) 74%,var(--panel) 100%);
+    background:linear-gradient(180deg,rgba(10,9,8,.55),rgba(10,9,8,.9) 74%,var(--panel) 100%);
   }
   .plate-screen{
     position:relative;z-index:1;height:clamp(150px,30vw,290px);
@@ -512,8 +521,8 @@
     content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
     background-image:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E"),
-      linear-gradient(180deg,rgba(9,13,22,.12) 0%,transparent 28%,rgba(20,18,16,.55) 72%,var(--panel) 100%),
-      radial-gradient(120% 100% at 50% 8%,transparent 42%,rgba(9,13,22,.62) 100%);
+      linear-gradient(180deg,rgba(10,9,8,.12) 0%,transparent 28%,rgba(20,18,16,.55) 72%,var(--panel) 100%),
+      radial-gradient(120% 100% at 50% 8%,transparent 42%,rgba(10,9,8,.62) 100%);
     background-size:150px 150px,100% 100%,100% 100%;
     opacity:.85;
   }
@@ -522,13 +531,13 @@
     display:inline-flex;align-items:center;gap:7px;
     padding:6px 9px;
     border:1px solid rgba(245,240,230,.22);border-radius:3px;
-    background:rgba(9,13,22,.5);
+    background:rgba(10,9,8,.5);
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     font:600 .5rem/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--paper);
   }
   .plate-marquee::before{
     content:"";width:5px;height:5px;border-radius:50%;
-    background:var(--accent);box-shadow:0 0 9px rgba(131,239,206,.9);
+    background:var(--accent);box-shadow:0 0 9px rgba(232,176,75,.9);
   }
   .plate-in{
     position:relative;z-index:2;
@@ -614,8 +623,8 @@
     width:6px;height:6px;border-radius:50%;background:#4d473e;
     transition:background .2s,box-shadow .2s;
   }
-  .source.on{color:var(--paper);border-color:rgba(131,239,206,.5);background:rgba(131,239,206,.05)}
-  .source.on .sdot{background:var(--accent);box-shadow:0 0 9px rgba(131,239,206,.85)}
+  .source.on{color:var(--paper);border-color:rgba(232,176,75,.5);background:rgba(232,176,75,.05)}
+  .source.on .sdot{background:var(--accent);box-shadow:0 0 9px rgba(232,176,75,.85)}
 
   /* ---------- buttons ---------- */
   .btn{
@@ -628,7 +637,7 @@
   }
   .btn:active{transform:translateY(1px)}
   .btn-line{border-color:var(--line-2);background:transparent;color:var(--paper)}
-  .btn-line:hover{border-color:var(--accent);color:var(--accent);background:rgba(131,239,206,.05)}
+  .btn-line:hover{border-color:var(--accent);color:var(--accent);background:rgba(232,176,75,.05)}
   .btn-solid{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
   .btn-solid:hover{filter:brightness(1.08)}
   .btn-solid:disabled{opacity:.55;filter:none}
@@ -668,7 +677,7 @@
     transition:color .2s,border-color .2s,background .2s;
   }
   .filter-chip:hover{color:var(--muted);border-color:var(--line)}
-  .filter-chip.on{color:var(--accent);border-color:rgba(131,239,206,.4);background:rgba(131,239,206,.07)}
+  .filter-chip.on{color:var(--accent);border-color:rgba(232,176,75,.4);background:rgba(232,176,75,.07)}
 
   .tools{
     display:flex;align-items:center;flex-wrap:wrap;gap:7px;
@@ -699,8 +708,8 @@
     border-left:1px dashed rgba(245,240,230,.22);
     transition:border-color .2s;
   }
-  .ticket:hover{border-color:rgba(131,239,206,.35);transform:translateY(-1px);box-shadow:0 12px 28px rgba(0,0,0,.36)}
-  .ticket:hover::before{border-color:rgba(131,239,206,.6)}
+  .ticket:hover{border-color:rgba(232,176,75,.35);transform:translateY(-1px);box-shadow:0 12px 28px rgba(0,0,0,.36)}
+  .ticket:hover::before{border-color:rgba(232,176,75,.6)}
   .tk-top{
     display:flex;flex-wrap:wrap;align-items:center;gap:7px 9px;margin-bottom:9px;
     font:600 .55rem/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;
@@ -710,7 +719,7 @@
   .tk-kind.direct{color:var(--ok);border-color:rgba(169,201,143,.3)}
   .tk-kind.host-page{color:#d9c49b;border-color:rgba(217,196,155,.3)}
   .tk-kind.stream{color:#c7b5d6;border-color:rgba(199,181,214,.3)}
-  .tk-kind.torrent{color:var(--accent);border-color:rgba(131,239,206,.35)}
+  .tk-kind.torrent{color:var(--accent);border-color:rgba(232,176,75,.35)}
   .tk-q{color:var(--accent)}
   .tk-size{color:var(--dim)}
   .tk-exp{margin-left:auto;color:var(--muted);letter-spacing:.06em}
@@ -766,7 +775,7 @@
   .modal-card{
     width:100%;max-width:640px;max-height:91vh;overflow-y:auto;
     padding:18px clamp(16px,4vw,26px) calc(20px + var(--sab));
-    background:var(--panel);border:1px solid var(--line-2);border-top:1px solid rgba(131,239,206,.5);
+    background:var(--panel);border:1px solid var(--line-2);border-top:1px solid rgba(232,176,75,.5);
     border-radius:3px 3px 0 0;
     box-shadow:0 -24px 60px rgba(0,0,0,.6);
   }
@@ -850,7 +859,7 @@
     padding:20px 20px 16px;
     border:1px solid rgba(245,240,230,.16);border-radius:10px;
     background:
-      radial-gradient(120% 70% at 50% -10%,rgba(131,239,206,.16),transparent 62%),
+      radial-gradient(120% 70% at 50% -10%,rgba(232,176,75,.16),transparent 62%),
       linear-gradient(180deg,#191510,#0c0b09);
     box-shadow:0 40px 80px -30px rgba(0,0,0,.9);
     text-align:center;
@@ -874,8 +883,8 @@
   .stage-floor::after{
     content:"";position:absolute;left:-12%;right:-12%;bottom:0;height:44px;
     background:
-      repeating-linear-gradient(90deg,rgba(131,239,206,.16) 0 1px,transparent 1px 30px),
-      repeating-linear-gradient(0deg,rgba(131,239,206,.16) 0 1px,transparent 1px 16px);
+      repeating-linear-gradient(90deg,rgba(232,176,75,.16) 0 1px,transparent 1px 30px),
+      repeating-linear-gradient(0deg,rgba(232,176,75,.16) 0 1px,transparent 1px 16px);
     transform:perspective(220px) rotateX(64deg);
     transform-origin:bottom center;
     opacity:.4;
@@ -1016,10 +1025,11 @@
   <!-- ============ SEARCH VIEW ============ -->
   <section id="searchView">
     <div class="head">
+      <div class="head-grid">
         <div class="head-main">
-          <p class="kicker">Beckyfinds • Link index</p>
-          <h1>Find links for <em>films &amp; series.</em></h1>
-          <p class="lede">Search Cinemeta and get download links from your Stremio addons. Nothing is hosted, stored or streamed here — only links found.</p>
+          <p class="kicker">Film &amp; series link index</p>
+          <h1>Find the film.<br><em>Take the <span class="hl">link</span>.</em></h1>
+          <p class="lede">Search any title, choose an episode, and Beckyfinds asks your Stremio sources for download links. Nothing is hosted, stored or streamed here — only links found.</p>
 
           <form class="searchbar" id="searchForm" autocomplete="off" role="search">
             <div class="searchfield">
@@ -1039,7 +1049,15 @@
           </div>
         </div>
 
-
+        <aside class="head-note" aria-label="At a glance">
+          <p class="note-label">At a glance</p>
+          <dl class="note-list">
+            <div><dt>Catalogue</dt><dd>Cinemeta search</dd></div>
+            <div><dt>Sources</dt><dd>Your Stremio addons</dd></div>
+            <div><dt>Hosted</dt><dd>Nothing — links only</dd></div>
+          </dl>
+        </aside>
+      </div>
     </div>
 
     <div class="banner" id="searchError" hidden>
@@ -1456,6 +1474,10 @@
   // ---------- search ----------
   function setType(t){
     state.type = t;
+    $('#trendMovies').closest('.block').hidden = t === 'series';
+    $('#trendSeries').closest('.block').hidden = t === 'movie';
+    refreshRailArrows();
+    if (!$('#resultsSection').hidden) doSearch();
     $$('.type').forEach(btn => {
       const selected = btn.dataset.type === t;
       btn.classList.toggle('on', selected);
@@ -1475,7 +1497,7 @@
     $('#resultsCount').textContent = '';
     $('#resultsEmpty').hidden = true;
     $('#resultsGrid').innerHTML = '<div class="skeleton sk-card"></div>'.repeat(8);
-    state.lastResult = { q, type: state.type };
+    const request = state.lastResult = { q, type: state.type };
     addRecent(q);
     window.scrollTo({ top: 0 });
 
@@ -1483,6 +1505,7 @@
     const urls = types.map(t => `${CINEMETA}/catalog/${t}/top/search=${encodeURIComponent(q)}.json`);
     const settled = await Promise.allSettled(urls.map(u => fetchJson(u)));
 
+    if (state.lastResult !== request) return;
     let metas = [];
     settled.forEach((res, i) => {
       if (res.status === 'fulfilled') (res.value.metas||[]).forEach(m => metas.push({...m, type: types[i]}));
@@ -1532,6 +1555,8 @@
   }
 
   function goHome(){
+    state.lastResult = null;
+    $('#searchError').hidden = true;
     $('#detailView').hidden = true;
     $('#searchView').hidden = false;
     $('#resultsSection').hidden = true;
@@ -2274,7 +2299,7 @@
 
   // ---------- events ----------
   $('#searchForm').addEventListener('submit', e => { e.preventDefault(); doSearch(); });
-  $('#clearQ').addEventListener('click', () => { $('#q').value=''; $('#clearQ').hidden=true; $('#q').focus(); });
+  $('#clearQ').addEventListener('click', () => { goHome(); $('#q').value=''; $('#clearQ').hidden=true; $('#q').focus(); });
   $('#q').addEventListener('input', () => { $('#clearQ').hidden = !$('#q').value; });
   $$('.type').forEach(b => b.addEventListener('click', () => setType(b.dataset.type)));
   $('#retrySearch').addEventListener('click', () => { if (state.lastResult) doSearch(); });

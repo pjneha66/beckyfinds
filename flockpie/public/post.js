@@ -13,6 +13,27 @@ const ctx = canvas.getContext('2d');
 let revision = 0;
 let active;
 let image;
+const upload = document.getElementById('post-image');
+upload.addEventListener('change', async () => {
+  const file = upload.files[0];
+  if (!file || !active) return;
+  const state = active;
+  const photo = new Image();
+  photo.src = URL.createObjectURL(file);
+  try {
+    await photo.decode();
+    if (active !== state || upload.files[0] !== file) return;
+    state.custom = true;
+    state.loadingArtwork = false;
+    state.caption = caption.value;
+    image = photo;
+    redraw();
+  } catch {
+    if (active === state && upload.files[0] === file) status.textContent = 'Cannot open this image. Try a JPEG or PNG.';
+  } finally {
+    URL.revokeObjectURL(photo.src);
+  }
+});
 let downloadUrl;
 
 function lines(text, width, limit) {
@@ -171,6 +192,7 @@ export function openPost(item, details) {
   };
   active = state;
   image = null;
+  upload.value = '';
   caption.value = state.caption;
   caption.disabled = update.disabled = false;
   canvas.hidden = false;
@@ -180,7 +202,7 @@ export function openPost(item, details) {
   const current = () => active === state && dialog.open;
 
   const artwork = postImage(item).then(art => {
-    if (!current()) return;
+    if (!current() || state.custom) return;
     image = art;
     state.loadingArtwork = false;
     redraw();

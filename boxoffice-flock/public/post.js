@@ -13,9 +13,14 @@ export function postData(film) {
   const days = daily.rows.flatMap(([day, date, collection]) => {
     const label = day?.text.match(/^(Day\s+\d+|Premiere\b)/i)?.[0]
     const amount = amountFrom(collection?.text)
-    if (!label || !date?.text || !amount) return []
+    if (!label || !date?.text) return []
+    if (!amount) {
+      const gross = day.details?.find(item => item.title === 'Gross')?.total
+      totalCents = NaN
+      return [{ label, date: date.text, net: 'Pending', total: 'Pending', gross }]
+    }
     totalCents += Math.round(Number(amount.replace(/,/g, '')) * 100)
-    return [{ label, date: date.text, net: format(amount), total: format((totalCents / 100).toFixed(2)) }]
+    return [{ label, date: date.text, net: format(amount), total: Number.isFinite(totalCents) ? format((totalCents / 100).toFixed(2)) : 'Pending' }]
   })
   if (!days.length) return null
 
@@ -127,6 +132,7 @@ function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
 
   const country = data.country || 'Domestic'
   const rows = [
+    day.gross && day.net === 'Pending' ? [country + ' · ' + day.label + ' gross', day.gross] :
     [country + ' · ' + day.label + ' ' + data.domesticMetric, day.net],
     [country + ' · Total ' + data.domesticMetric, day.total, 'Through ' + day.label.toLowerCase()],
     ['Worldwide gross', worldwide || 'Unavailable', worldwideNote]
@@ -157,7 +163,7 @@ export function createPost(film, element, preset) {
   const data = preset?.data || postData(film)
   if (!data) return null
   const panel = element('details', null, 'post-maker surface')
-  const toggle = element('summary', 'Create a square post')
+  const toggle = element('summary', 'Create post')
   const body = element('div', null, 'post-controls')
   const select = element('select')
   data.days.forEach((day, index) => {
@@ -184,7 +190,29 @@ export function createPost(film, element, preset) {
   const reports = new Map()
   if (preset?.day && /\d/.test(preset.worldwide)) reports.set(String(preset.selectedIndex), preset.worldwide)
   let articleIndex
-  const poster = film.poster ? new Image() : null
+  let poster = film.poster ? new Image() : null
+  const uploadLabel = element('label', 'Upload image')
+  const upload = element('input')
+  upload.type = 'file'
+  upload.accept = 'image/*'
+  uploadLabel.append(upload)
+  upload.addEventListener('change', async () => {
+    const file = upload.files[0]
+    if (!file) return
+    const photo = new Image()
+    photo.src = URL.createObjectURL(file)
+    try {
+      await photo.decode()
+      if (file !== upload.files[0]) return
+      poster = photo
+      status.textContent = ''
+      render()
+    } catch {
+      status.textContent = 'Cannot open this image. Try a JPEG or PNG.'
+    } finally {
+      URL.revokeObjectURL(photo.src)
+    }
+  })
 
   function render() {
     const index = Number(select.value)
@@ -255,7 +283,7 @@ export function createPost(film, element, preset) {
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     }, 'image/png')
   })
-  body.append(dayLabel, overrideLabel, canvas, button, status)
+  body.append(dayLabel, overrideLabel, uploadLabel, canvas, button, status)
   panel.append(toggle, body)
   render()
   return panel
