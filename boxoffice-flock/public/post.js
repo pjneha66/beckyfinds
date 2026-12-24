@@ -84,7 +84,7 @@ export function amountInWords(amount) {
 
 function fit(context, text, x, y, width, size, weight = 700) {
   do {
-    context.font = weight + ' ' + size + 'px sans-serif'
+    context.font = weight + ' ' + size + 'px Arial, sans-serif'
     size -= 2
   } while (context.measureText(text).width > width && size > 20)
   context.fillText(text, x, y, width)
@@ -93,11 +93,15 @@ function fit(context, text, x, y, width, size, weight = 700) {
 function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  ctx.fillStyle = '#101412'
+  ctx.fillStyle = '#141417'
   ctx.fillRect(0, 0, 1080, 1080)
-  ctx.fillStyle = '#c7f783'
-  ctx.fillRect(0, 0, 1080, 12)
-  fit(ctx, 'Movies Flock', 64, 105, 950, 50, 800)
+  ctx.fillStyle = '#ffab64'
+  ctx.fillRect(0, 0, 1080, 108)
+  ctx.fillStyle = '#201810'
+  fit(ctx, 'BOX OFFICE', 56, 70, 530, 44, 900)
+  ctx.textAlign = 'right'
+  fit(ctx, 'Movies Flock', 1024, 67, 400, 34)
+  ctx.textAlign = 'left'
 
   if (poster?.complete && poster.naturalWidth) {
     const height = 360
@@ -113,7 +117,7 @@ function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
   const words = film.split(/\s+/)
   const lines = []
   let line = ''
-  ctx.font = '800 76px sans-serif'
+  ctx.font = '800 76px Arial, sans-serif'
   for (const word of words) {
     const next = line ? line + ' ' + word : word
     if (line && ctx.measureText(next).width > titleWidth && lines.length < 2) {
@@ -125,9 +129,9 @@ function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
   }
   if (line) lines.push(line)
 
-  ctx.fillStyle = '#f1f5ec'
-  lines.forEach((text, index) => fit(ctx, text, 64, 240 + index * 78, titleWidth, 76, 800))
-  ctx.fillStyle = '#a7b4a6'
+  ctx.fillStyle = '#fff'
+  lines.forEach((text, index) => fit(ctx, text, 64, 316 + (index - (lines.length - 1) / 2) * 78, titleWidth, 76, 800))
+  ctx.fillStyle = '#ffab64'
   fit(ctx, day.label + ' · ' + day.date, 64, 490, titleWidth, 38)
 
   const country = data.country || 'Domestic'
@@ -138,21 +142,24 @@ function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
     ['Worldwide gross', worldwide || 'Unavailable', worldwideNote]
   ]
   rows.forEach(([label, amount, note], index) => {
-    const top = 560 + index * 155
-    ctx.fillStyle = '#303a32'
-    ctx.fillRect(64, top, 952, 2)
-    ctx.fillStyle = '#f1f5ec'
-    fit(ctx, label, 64, top + 64, 460, 39)
+    const top = 552 + index * 168
+    ctx.fillStyle = index === 0 ? '#ffab64' : '#242429'
+    ctx.beginPath()
+    ctx.roundRect(32, top, 1016, 154, 24)
+    ctx.fill()
+    const secondary = index === 0 ? '#543318' : '#c1c1ca'
+    ctx.fillStyle = index === 0 ? '#201810' : '#fff'
+    fit(ctx, label, 64, top + (note ? 68 : 91), 440, 39)
     if (note) {
-      ctx.fillStyle = '#a7b4a6'
-      fit(ctx, note, 64, top + 109, 460, 30, 500)
+      ctx.fillStyle = secondary
+      fit(ctx, note, 64, top + 113, 440, 30, 500)
     }
-    ctx.fillStyle = '#c7f783'
+    ctx.fillStyle = index === 0 ? '#201810' : '#ffab64'
     ctx.textAlign = 'right'
-    fit(ctx, amount, 1016, top + 71, 475, 64, 800)
+    fit(ctx, amount, 1016, top + 74, 480, 68, 800)
     const words = amountInWords(amount)
     if (words) {
-      ctx.fillStyle = '#a7b4a6'
+      ctx.fillStyle = secondary
       fit(ctx, words, 1016, top + 116, 475, 35, 600)
     }
     ctx.textAlign = 'left'
@@ -164,6 +171,7 @@ export function createPost(film, element, preset) {
   if (!data) return null
   const panel = element('details', null, 'post-maker surface')
   const toggle = element('summary', 'Create post')
+  toggle.append(element('small', '1080 × 1080 PNG'))
   const body = element('div', null, 'post-controls')
   const select = element('select')
   data.days.forEach((day, index) => {
@@ -283,7 +291,9 @@ export function createPost(film, element, preset) {
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     }, 'image/png')
   })
-  body.append(dayLabel, overrideLabel, uploadLabel, canvas, button, status)
+  const fields = element('div', null, 'post-fields')
+  fields.append(dayLabel, overrideLabel, uploadLabel, status)
+  body.append(canvas, fields, button)
   panel.append(toggle, body)
   render()
   return panel

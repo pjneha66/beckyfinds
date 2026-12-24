@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=6">
-  <script src="./app.js?v=5" defer type="module"></script>
+  <link rel="stylesheet" href="./styles.css?v=7">
+  <script src="./app.js?v=6" defer type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -69,21 +69,25 @@
   </dialog>
   <dialog id="post-dialog" aria-labelledby="post-title">
     <div class="post-heading">
-      <h2 id="post-title">Create post</h2>
-      <form method="dialog"><button type="submit">Close</button></form>
+      <h2 id="post-title">FlockPie post</h2>
+      <form method="dialog"><button aria-label="Close" type="submit">×</button></form>
     </div>
-    <label class="review-label">Upload image
-      <input type="file" id="post-image" accept="image/*">
-    </label>
-    <canvas id="post-canvas" width="1080" height="1080" aria-label="Square FlockPie post preview" hidden></canvas>
-    <label class="review-label" for="post-caption">Post caption
-      <textarea id="post-caption" rows="3" maxlength="400" disabled></textarea>
-    </label>
-    <div class="actions">
+    <div class="post-workspace">
+      <canvas id="post-canvas" width="1080" height="1080" aria-label="Square FlockPie post preview" hidden></canvas>
+      <div id="post-editor">
+        <label class="review-label">Upload image
+          <input type="file" id="post-image" accept="image/*">
+        </label>
+        <label class="review-label" for="post-caption">Post caption
+          <textarea id="post-caption" rows="3" maxlength="400" disabled></textarea>
+        </label>
+      </div>
+    </div>
+    <div class="post-export">
+      <p id="post-status" role="status"></p>
       <button id="post-update" type="button" disabled>Update preview</button>
-      <a id="post-download" class="primary" download hidden>Download PNG</a>
+      <a id="post-download" download hidden>Download PNG</a>
     </div>
-    <p id="post-status" role="status"></p>
   </dialog>
   <footer class="shell">FlockPie · Discover films and series.</footer>
 </body>

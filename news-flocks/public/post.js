@@ -44,7 +44,7 @@ import { summarizePost } from './post-summary.mjs?v=7';
   function draw(story, image, summaryText) {
     const size = 1080;
     const photoHeight = 520;
-    ctx.fillStyle = '#151711';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, size, size);
     if (image) {
       const scale = Math.max(size / image.naturalWidth, photoHeight / image.naturalHeight);
@@ -58,38 +58,44 @@ import { summarizePost } from './post-summary.mjs?v=7';
       ctx.restore();
     } else {
       const backdrop = ctx.createLinearGradient(0, 0, size, photoHeight);
-      backdrop.addColorStop(0, '#334126');
-      backdrop.addColorStop(1, '#171c14');
+      backdrop.addColorStop(0, '#4266fe');
+      backdrop.addColorStop(1, '#101a51');
       ctx.fillStyle = backdrop;
       ctx.fillRect(0, 0, size, photoHeight);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 124px Arial, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('News Flocks', 48, 260);
     }
 
-    ctx.fillStyle = '#dcfa87';
-    ctx.fillRect(0, photoHeight, size, 5);
     ctx.textBaseline = 'middle';
-    ctx.font = '700 27px system-ui, sans-serif';
-    ctx.fillText(story.category, 55, 565);
+    ctx.font = '800 28px Arial, sans-serif';
+    const category = story.category.toUpperCase();
+    ctx.fillStyle = '#3048cd';
+    ctx.fillRect(0, photoHeight, size, 8);
+    ctx.fillRect(48, 484, Math.min(ctx.measureText(category).width, 880) + 52, 76);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(category, 74, 524, 880);
 
-    ctx.fillStyle = '#f1f2e9';
-    ctx.font = 'bold 49px Georgia, serif';
-    const headline = lines(story.title, 970, 4);
-    headline.forEach((line, i) => ctx.fillText(line, 55, 624 + i * 55));
+    ctx.fillStyle = '#101935';
+    ctx.font = 'bold 56px Arial, sans-serif';
+    const headline = lines(story.title, 984, 4);
+    headline.forEach((line, i) => ctx.fillText(line, 48, 615 + i * 59));
 
-    const summaryStart = 635 + headline.length * 55;
-    ctx.fillStyle = '#e3e7d8';
-    ctx.font = '32px system-ui, sans-serif';
-    lines(summaryText, 970, Math.floor((1000 - summaryStart) / 37))
-      .forEach((line, i) => ctx.fillText(line, 55, summaryStart + i * 37));
+    const summaryStart = 630 + headline.length * 59;
+    ctx.fillStyle = '#364261';
+    ctx.font = '34px Arial, sans-serif';
+    lines(summaryText, 984, Math.floor((1019 - summaryStart) / 41))
+      .forEach((line, i) => ctx.fillText(line, 48, summaryStart + i * 41));
 
-    ctx.fillStyle = '#454c3a';
-    ctx.fillRect(55, 1006, 970, 1);
-    ctx.fillStyle = '#bbc0b0';
-    ctx.font = '600 23px system-ui, sans-serif';
-    ctx.fillText('Source: ' + story.source, 55, 1042, 680);
-    ctx.fillStyle = '#dcfa87';
-    ctx.font = '800 27px system-ui, sans-serif';
+    ctx.fillStyle = '#edf1ff';
+    ctx.fillRect(0, 1000, size, 80);
+    ctx.fillStyle = '#364261';
+    ctx.font = 'bold 26px Arial, sans-serif';
+    ctx.fillText('Source: ' + story.source, 48, 1042, 690);
+    ctx.fillStyle = '#3048cd';
     ctx.textAlign = 'right';
-    ctx.fillText('MOVIES FLOCK', 1025, 1042);
+    ctx.fillText('MOVIES FLOCK', 1032, 1042);
     ctx.textAlign = 'left';
   }
 

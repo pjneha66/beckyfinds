@@ -1,6 +1,6 @@
 import { artworkPath } from './artwork.js';
 
-const colors = ['#f0be73', '#8da58a', '#a594bb', '#d97c68'];
+const colors = ['#d3fc52', '#43decc', '#b39bff', '#ff8265'];
 const verdictLabels = ['Perfection', 'Go for it', 'Timepass', 'Skip'];
 const keys = ['essential', 'worth', 'mixed', 'pass'];
 const dialog = document.getElementById('post-dialog');
@@ -60,39 +60,48 @@ function lines(text, width, limit) {
 function paint() {
   const { item } = active;
   const counts = item.audienceCounts;
-  ctx.fillStyle = '#151217';
+  ctx.fillStyle = '#0b1011';
   ctx.fillRect(0, 0, 1080, 1080);
-  const gradient = ctx.createLinearGradient(0, 0, 1080, 525);
-  gradient.addColorStop(0, '#2e202a');
-  gradient.addColorStop(1, '#584036');
+  const portrait = image && image.naturalHeight > image.naturalWidth;
+  const gradient = ctx.createLinearGradient(0, 0, 1080, 540);
+  gradient.addColorStop(0, '#304640');
+  gradient.addColorStop(1, '#12181c');
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 1080, 525);
+  ctx.fillRect(0, 0, 1080, 540);
+  const x = portrait ? 406 : 48;
+  ctx.font = 'bold 70px Arial, sans-serif';
+  const heading = lines(item.title, 1032 - x, 4);
+  const y = portrait || !image ? 307 - (heading.length - 1) * 37 : 472 - (heading.length - 1) * 74;
   if (image) {
-    const landscape = image.naturalWidth >= image.naturalHeight;
-    const scale = (landscape ? Math.max : Math.min)(1080 / image.naturalWidth, 525 / image.naturalHeight);
+    const w = portrait ? 360 : 1080;
+    const scale = Math.max(w / image.naturalWidth, 540 / image.naturalHeight);
     const width = image.naturalWidth * scale;
     const height = image.naturalHeight * scale;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, 1080, 525);
+    ctx.rect(0, 0, w, 540);
     ctx.clip();
-    ctx.drawImage(image, (1080 - width) / 2, (525 - height) / 2, width, height);
+    ctx.drawImage(image, (w - width) / 2, (540 - height) / 2, width, height);
     ctx.restore();
+    if (!portrait) {
+      const shade = ctx.createLinearGradient(0, y - 230, 0, 540);
+      shade.addColorStop(0, 'transparent');
+      shade.addColorStop(.5, '#030707ab');
+      shade.addColorStop(1, '#030707fa');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, 1080, 540);
+    }
   }
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#f0be73';
-  ctx.fillRect(0, 525, 1080, 4);
-  ctx.font = '700 25px system-ui,sans-serif';
-  ctx.fillText([item.type === 'series' ? 'SERIES' : 'FILM', item.year].filter(Boolean).join(' · '), 50, 570);
-  ctx.fillStyle = '#fbf4e8';
-  ctx.font = '600 53px Georgia,serif';
-  const heading = lines(item.title, 620, 3);
-  heading.forEach((line, index) => ctx.fillText(line, 50, 633 + index * 55));
-  const captionY = 656 + heading.length * 55;
-  ctx.fillStyle = '#ded1c7';
-  ctx.font = '31px system-ui,sans-serif';
-  lines(active.caption, 620, Math.floor((989 - captionY) / 40))
-    .forEach((line, index) => ctx.fillText(line, 50, captionY + index * 40));
+  ctx.fillStyle = '#fff';
+  heading.forEach((line, i) => ctx.fillText(line, x, y + i * 74));
+  ctx.font = 'bold 27px Arial, sans-serif';
+  ctx.fillStyle = '#d3fc52';
+  ctx.fillText([item.type === 'series' ? 'SERIES' : 'FILM', item.year].filter(Boolean).join('  /  '), x, y - 70);
+  ctx.fillRect(48, 585, 64, 7);
+  ctx.fillStyle = '#edf4f0';
+  ctx.font = '36px Arial, sans-serif';
+  lines(active.caption, 625, 8).forEach((line, i) => ctx.fillText(line, 48, 643 + i * 45));
 
   const total = keys.reduce((sum, key) => sum + (counts?.[key] || 0), 0);
   const cx = 875;
@@ -110,34 +119,32 @@ function paint() {
     ctx.fill();
     angle = end;
   }
-  if (!total) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
-    ctx.fillStyle = '#343039';
-    ctx.fill();
-  }
-  ctx.fillStyle = '#f0be73';
-  ctx.font = '700 23px system-ui,sans-serif';
+  ctx.beginPath();
+  ctx.arc(cx, cy, total ? 64 : radius, 0, 2 * Math.PI);
+  ctx.fillStyle = total ? '#0b1011' : '#343b39';
+  ctx.fill();
+  ctx.fillStyle = '#d3fc52';
+  ctx.font = '700 28px Arial,sans-serif';
   ctx.fillText('AUDIENCE PIE', 743, 570);
   keys.forEach((key, i) => {
-    const y = 850 + i * 30;
+    const y = 858 + i * 36;
     ctx.fillStyle = colors[i];
     ctx.fillRect(743, y - 6, 12, 12);
-    ctx.fillStyle = '#fbf4e8';
-    ctx.font = '500 22px system-ui,sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 29px Arial,sans-serif';
     ctx.fillText(verdictLabels[i], 768, y);
     ctx.textAlign = 'right';
     ctx.fillText(total ? Math.round((counts[key] || 0) * 100 / total) + '%' : '—', 1030, y);
     ctx.textAlign = 'left';
   });
-  ctx.fillStyle = '#4e3b3d';
+  ctx.fillStyle = '#31403b';
   ctx.fillRect(50, 1001, 980, 2);
-  ctx.fillStyle = '#c7beb4';
-  ctx.font = '600 22px system-ui,sans-serif';
+  ctx.fillStyle = '#c5d3cd';
+  ctx.font = 'bold 29px Arial,sans-serif';
   ctx.fillText(!counts ? 'Audience votes unavailable' : total ? total.toLocaleString() + (total === 1 ? ' audience vote' : ' audience votes') : 'No audience votes yet', 50, 1043);
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#f0be73';
-  ctx.font = '700 32px Georgia,serif';
+  ctx.fillStyle = '#d3fc52';
+  ctx.font = 'bold 30px Arial,sans-serif';
   ctx.fillText('Movies Flock', 1030, 1043);
   ctx.textAlign = 'left';
 }

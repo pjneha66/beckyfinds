@@ -115,7 +115,7 @@ button{cursor:pointer}button[aria-pressed=true]{background:var(--accent);color:v
   .stacked-table td:not(.row-title){text-align:right}
 }
 
-.post-maker{margin-bottom:1.5rem;max-width:40rem}
+.post-maker{margin-bottom:1.5rem;max-width:58rem;overflow:hidden}
 .post-maker>summary{padding:.75rem 1rem;cursor:pointer;font-weight:700}
 .post-controls{display:grid;gap:.85rem;padding:0 1rem 1rem}
 .post-controls label{display:grid;gap:.35rem;font-size:.9rem}
@@ -151,7 +151,18 @@ th{background:var(--bg);font-size:.78rem}
 .chart-table td:first-child{font-weight:800;color:var(--muted)}
 .chart-table tbody tr:first-child td:first-child{color:var(--accent)}
 .chart-table td:nth-child(4){font-weight:700}
-.post-maker>summary{background:var(--accent);color:var(--ink)}
+.post-maker>summary{color:var(--accent);padding:1rem}
+.post-maker>summary small{float:right;color:var(--muted);font-weight:500}
+.post-maker[open]>summary{border-bottom:1px solid var(--line)}
+.post-fields{display:grid;gap:.85rem;min-width:0}
+.post-fields :is(input,select){width:100%;font-size:1rem;border-radius:10px}
+.post-fields input[type=file]{border-style:dashed;padding:.4rem}
+.post-fields ::file-selector-button{background:var(--line);color:var(--fg);border:0;padding:.5rem .75rem;border-radius:6px;margin-right:.6rem}
+.post-controls button{width:100%;min-height:46px;border-radius:12px}
+@media(min-width:780px){
+  .post-controls{grid-template-columns:1.15fr 1fr;align-items:center}
+  .post-controls canvas{grid-row:span 2}
+}
 .post-controls{padding-top:1rem}
 @media(max-width:900px){
   .leaders{display:flex;overflow:auto;scroll-snap-type:x mandatory;gap:.7rem;padding-bottom:.5rem;margin-bottom:1rem}
