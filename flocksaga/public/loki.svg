@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <radialGradient id="sky">
+      <stop stop-color="#fff9ac"/><stop offset=".22" stop-color="#37e79e"/>
+      <stop offset=".55" stop-color="#02543c"/><stop offset="1" stop-color="#001410" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".6" y2="1">
+      <stop stop-color="#fffab8"/><stop offset=".26" stop-color="#c58129"/>
+      <stop offset=".45" stop-color="#fff7ae"/><stop offset=".76" stop-color="#9d601d"/><stop offset="1" stop-color="#ffdb74"/>
+    </linearGradient>
+    <linearGradient id="silk" x2="1" y2=".25">
+      <stop stop-color="#50fca7"/><stop offset=".2" stop-color="#056347"/>
+      <stop offset=".5" stop-color="#002720"/><stop offset=".67" stop-color="#07815a"/><stop offset="1" stop-color="#00130f"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-50%" width="180%" height="200%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <g id="threads" fill="none">
+      <path stroke-width="3" d="M-10 59C65 191 136 115 205 166S305 301 390 368M205 166C124 146 146 264 -5 265"/>
+      <path d="M-5 26Q58 139 131 143T205 166Q164 76 102 71T-4 12M121 143Q38 140 0 178M205 166Q157 164 108 198T-4 185M-5 267Q74 233 86 202M72 250Q146 236 160 279T199 372M205 166Q121 341 -6 329M205 166Q245 202 227 254T241 364M205 166C147 91 209 33 83 -7M161 112Q128 30 54 36M205 166Q207 84 243 -8M36 315Q119 298 153 373"/>
+      <path stroke-width="1.5" d="M0 97C55 169 163 127 205 166C110 202 117 289 2 304M178 179Q97 235 65 221T0 228M205 166C246 183 233 277 319 361M0 352Q122 291 194 342"/>
+    </g>
+    <radialGradient id="fade">
+      <stop offset=".64" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="edges" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="360">
+      <rect width="640" height="360" fill="url(#fade)"/>
+    </mask>
+    <g id="branches">
+      <use href="#threads" stroke="#00ff88" stroke-width="6" filter="url(#glow)"/>
+      <use href="#threads" stroke="#83ffbb"/>
+      <path fill="none" stroke="#ffdb79" stroke-width="2" d="M0 134C92 195 135 105 205 166Q147 243 0 286M205 166Q194 61 125 0"/>
+    </g>
+    <g id="half">
+      <path fill="url(#silk)" stroke="#75efac" d="M321 110L272 125Q245 162 252 216L221 291Q188 332 93 353H321Z"/>
+      <path fill="#001713" d="M321 128L283 133L251 278L189 355H321Z"/>
+      <path fill="#031911" stroke="url(#gold)" stroke-width="2" d="M321 104L274 119L243 165L217 158L210 178L256 197L286 165L294 215H321Z"/>
+      <path fill="url(#silk)" d="M320 129L290 112L265 127L243 165L275 147L287 137L320 211Z"/>
+      <path fill="none" stroke="url(#gold)" stroke-width="3" d="M266 137L289 122L320 167M288 150L320 192M224 162L218 181M232 165L226 184"/>
+      <path fill="#07110f" stroke="#117555" stroke-width="2" d="M321 219Q254 171 251 215L268 302L242 320L245 328H290L285 294L288 243L321 267Z"/>
+      <path fill="url(#silk)" d="M320 200Q247 166 251 216Q261 188 292 227L277 332L322 360Z"/>
+      <path fill="none" stroke="url(#gold)" stroke-width="2" d="M320 213L292 197Q259 182 252 210M255 234L271 244L287 231M266 289L285 289"/>
+      <path fill="#061713" d="M321 63Q296 58 297 86Q296 112 282 115Q299 122 305 110L321 128Z"/>
+      <path fill="#ad8052" d="M321 79L304 85L307 104L315 114H321Z"/>
+      <path fill="#1a1813" d="M321 89L306 86L310 93L317 94L316 99L321 100Z"/>
+      <path stroke="#a4ffd9" stroke-width="2" d="M310 90L316 91"/>
+      <path fill="url(#gold)" stroke="#ffe59a" d="M321 85L300 79C274 51 272 26 280 5Q281 45 310 63L321 68Z"/>
+      <path fill="#13251b" d="M321 81L304 76Q287 56 285 42Q299 66 321 71Z"/>
+      <circle cx="205" cy="166" r="17" fill="#88ffad" filter="url(#glow)"/>
+      <path fill="#ba8352" stroke="#fff9b5" stroke-width="2" d="M217 162L206 154L195 157L196 170L209 176L214 173Z"/>
+      <path stroke="#fffdd4" stroke-width="3" d="M197 160L201 167M202 158L206 165M207 157L211 163"/>
+    </g>
+  </defs>
+  <g mask="url(#edges)">
+    <ellipse cx="320" cy="154" rx="355" ry="245" fill="url(#sky)"/>
+    <use href="#branches"/><use href="#branches" transform="translate(640) scale(-1 1)"/>
+  </g>
+  <g fill="none" stroke="#ffe591">
+    <circle cx="320" cy="127" r="108"/>
+    <circle cx="320" cy="127" r="101" stroke-dasharray="1 5" stroke-width="8"/>
+    <circle cx="320" cy="127" r="92"/>
+  </g>
+  <use href="#half"/><use href="#half" transform="translate(640) scale(-1 1)"/>
+  <path fill="#071614" d="M313 104H327L320 106ZM320 122L331 139L320 155L309 139Z"/>
+  <path fill="url(#gold)" d="M320 64L325 73L320 88L315 73ZM320 129L326 139L320 149L314 139Z"/>
+</svg>

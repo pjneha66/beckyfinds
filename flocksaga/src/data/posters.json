@@ -1,0 +1,254 @@
+{
+  "arrow": {
+    "workId": "arrow",
+    "url": "./posters/arrow.jpg",
+    "credit": "Artwork via TVmaze — Arrow (https://www.tvmaze.com/shows/4/arrow)",
+    "source": "tvmaze"
+  },
+  "the-flash": {
+    "workId": "the-flash",
+    "url": "./posters/the-flash.jpg",
+    "credit": "Artwork via TVmaze — The Flash (https://www.tvmaze.com/shows/13/the-flash)",
+    "source": "tvmaze"
+  },
+  "constantine": {
+    "workId": "constantine",
+    "url": "./posters/constantine.jpg",
+    "credit": "Artwork via TVmaze — Constantine (https://www.tvmaze.com/shows/15/constantine)",
+    "source": "tvmaze"
+  },
+  "vixen": {
+    "workId": "vixen",
+    "url": "./posters/vixen.jpg",
+    "credit": "Artwork via TVmaze — Vixen (https://www.tvmaze.com/shows/2752/vixen)",
+    "source": "tvmaze"
+  },
+  "supergirl": {
+    "workId": "supergirl",
+    "url": "./posters/supergirl.jpg",
+    "credit": "Artwork via TVmaze — Supergirl (https://www.tvmaze.com/shows/1850/supergirl)",
+    "source": "tvmaze"
+  },
+  "legends-of-tomorrow": {
+    "workId": "legends-of-tomorrow",
+    "url": "./posters/legends-of-tomorrow.jpg",
+    "credit": "Artwork via TVmaze — DC's Legends of Tomorrow (https://www.tvmaze.com/shows/1851/dcs-legends-of-tomorrow)",
+    "source": "tvmaze"
+  },
+  "freedom-fighters-the-ray": {
+    "workId": "freedom-fighters-the-ray",
+    "url": "./posters/freedom-fighters-the-ray.jpg",
+    "credit": "Artwork via TVmaze — Freedom Fighters: The Ray (https://www.tvmaze.com/shows/20003/freedom-fighters-the-ray)",
+    "source": "tvmaze"
+  },
+  "black-lightning": {
+    "workId": "black-lightning",
+    "url": "./posters/black-lightning.jpg",
+    "credit": "Artwork via TVmaze — Black Lightning (https://www.tvmaze.com/shows/20683/black-lightning)",
+    "source": "tvmaze"
+  },
+  "batwoman": {
+    "workId": "batwoman",
+    "url": "./posters/batwoman.jpg",
+    "credit": "Artwork via TVmaze — Batwoman (https://www.tvmaze.com/shows/37776/batwoman)",
+    "source": "tvmaze"
+  },
+  "stargirl": {
+    "workId": "stargirl",
+    "url": "./posters/stargirl.jpg",
+    "credit": "Artwork via TVmaze — DC's Stargirl (https://www.tvmaze.com/shows/37809/dcs-stargirl)",
+    "source": "tvmaze"
+  },
+  "superman-and-lois": {
+    "workId": "superman-and-lois",
+    "url": "./posters/superman-and-lois.jpg",
+    "credit": "Artwork via TVmaze — Superman & Lois (https://www.tvmaze.com/shows/44751/superman-lois)",
+    "source": "tvmaze"
+  },
+  "smallville": {
+    "workId": "smallville",
+    "url": "./posters/smallville.jpg",
+    "credit": "Artwork via TVmaze — Smallville (https://www.tvmaze.com/shows/435/smallville)",
+    "source": "tvmaze"
+  },
+  "the-flash-1990": {
+    "workId": "the-flash-1990",
+    "url": "./posters/the-flash-1990.jpg",
+    "credit": "Artwork via TVmaze — The Flash (https://www.tvmaze.com/shows/528/the-flash)",
+    "source": "tvmaze"
+  },
+  "birds-of-prey-2002": {
+    "workId": "birds-of-prey-2002",
+    "url": "./posters/birds-of-prey-2002.jpg",
+    "credit": "Artwork via TVmaze — Birds of Prey (https://www.tvmaze.com/shows/480/birds-of-prey)",
+    "source": "tvmaze"
+  },
+  "batman-66": {
+    "workId": "batman-66",
+    "url": "./posters/batman-66.jpg",
+    "credit": "Artwork via TVmaze — Batman (https://www.tvmaze.com/shows/975/batman)",
+    "source": "tvmaze"
+  },
+  "titans": {
+    "workId": "titans",
+    "url": "./posters/titans.jpg",
+    "credit": "Artwork via TVmaze — Titans (https://www.tvmaze.com/shows/27557/titans)",
+    "source": "tvmaze"
+  },
+  "doom-patrol": {
+    "workId": "doom-patrol",
+    "url": "./posters/doom-patrol.jpg",
+    "credit": "Artwork via TVmaze — Doom Patrol (https://www.tvmaze.com/shows/36745/doom-patrol)",
+    "source": "tvmaze"
+  },
+  "lucifer": {
+    "workId": "lucifer",
+    "url": "./posters/lucifer.jpg",
+    "credit": "Artwork via TVmaze — Lucifer (https://www.tvmaze.com/shows/1859/lucifer)",
+    "source": "tvmaze"
+  },
+  "peacemaker": {
+    "workId": "peacemaker",
+    "url": "./posters/peacemaker.jpg",
+    "credit": "Artwork via TVmaze — Peacemaker (https://www.tvmaze.com/shows/50603/peacemaker)",
+    "source": "tvmaze"
+  },
+  "swamp-thing": {
+    "workId": "swamp-thing",
+    "url": "./posters/swamp-thing.jpg",
+    "credit": "Artwork via TVmaze — Swamp Thing (https://www.tvmaze.com/shows/36568/swamp-thing)",
+    "source": "tvmaze"
+  },
+  "green-hornet": {
+    "workId": "green-hornet",
+    "url": "./posters/green-hornet.jpg",
+    "credit": "Artwork via TVmaze — The Green Hornet (https://www.tvmaze.com/shows/3777/the-green-hornet)",
+    "source": "tvmaze"
+  },
+  "man-of-steel": {
+    "workId": "man-of-steel",
+    "url": "./posters/man-of-steel.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Man_of_Steel_(film) (https://en.wikipedia.org/wiki/Man_of_Steel_(film))",
+    "source": "wikipedia"
+  },
+  "batman-v-superman": {
+    "workId": "batman-v-superman",
+    "url": "./posters/batman-v-superman.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Batman_v_Superman%3A_Dawn_of_Justice (https://en.wikipedia.org/wiki/Batman_v_Superman%3A_Dawn_of_Justice)",
+    "source": "wikipedia"
+  },
+  "suicide-squad-2016": {
+    "workId": "suicide-squad-2016",
+    "url": "./posters/suicide-squad-2016.png",
+    "credit": "Poster thumbnail via Wikipedia — Suicide_Squad_(2016_film) (https://en.wikipedia.org/wiki/Suicide_Squad_(2016_film))",
+    "source": "wikipedia"
+  },
+  "wonder-woman-2017": {
+    "workId": "wonder-woman-2017",
+    "url": "./posters/wonder-woman-2017.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Wonder_Woman_(2017_film) (https://en.wikipedia.org/wiki/Wonder_Woman_(2017_film))",
+    "source": "wikipedia"
+  },
+  "wonder-woman-1984": {
+    "workId": "wonder-woman-1984",
+    "url": "./posters/wonder-woman-1984.png",
+    "credit": "Poster thumbnail via Wikipedia — Wonder_Woman_1984 (https://en.wikipedia.org/wiki/Wonder_Woman_1984)",
+    "source": "wikipedia"
+  },
+  "aquaman-and-the-lost-kingdom-2023": {
+    "workId": "aquaman-and-the-lost-kingdom-2023",
+    "url": "./posters/aquaman-and-the-lost-kingdom-2023.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Aquaman_and_the_Lost_Kingdom (https://en.wikipedia.org/wiki/Aquaman_and_the_Lost_Kingdom)",
+    "source": "wikipedia"
+  },
+  "batman-1989": {
+    "workId": "batman-1989",
+    "url": "./posters/batman-1989.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Batman_(1989_film) (https://en.wikipedia.org/wiki/Batman_(1989_film))",
+    "source": "wikipedia"
+  },
+  "zack-snyders-justice-league": {
+    "workId": "zack-snyders-justice-league",
+    "url": "./posters/zack-snyders-justice-league.png",
+    "credit": "Poster thumbnail via Wikipedia — Zack_Snyder's_Justice_League (https://en.wikipedia.org/wiki/Zack_Snyder's_Justice_League)",
+    "source": "wikipedia"
+  },
+  "aquaman-2018": {
+    "workId": "aquaman-2018",
+    "url": "./posters/aquaman-2018.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Aquaman_(film) (https://en.wikipedia.org/wiki/Aquaman_(film))",
+    "source": "wikipedia"
+  },
+  "shazam-2019": {
+    "workId": "shazam-2019",
+    "url": "./posters/shazam-2019.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Shazam!_(film) (https://en.wikipedia.org/wiki/Shazam!_(film))",
+    "source": "wikipedia"
+  },
+  "birds-of-prey-2020": {
+    "workId": "birds-of-prey-2020",
+    "url": "./posters/birds-of-prey-2020.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Birds_of_Prey_(2020_film) (https://en.wikipedia.org/wiki/Birds_of_Prey_(2020_film))",
+    "source": "wikipedia"
+  },
+  "the-suicide-squad-2021": {
+    "workId": "the-suicide-squad-2021",
+    "url": "./posters/the-suicide-squad-2021.jpg",
+    "credit": "Poster thumbnail via Wikipedia — The_Suicide_Squad_(film) (https://en.wikipedia.org/wiki/The_Suicide_Squad_(film))",
+    "source": "wikipedia"
+  },
+  "black-adam-2022": {
+    "workId": "black-adam-2022",
+    "url": "./posters/black-adam-2022.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Black_Adam_(film) (https://en.wikipedia.org/wiki/Black_Adam_(film))",
+    "source": "wikipedia"
+  },
+  "shazam-fury-of-the-gods-2023": {
+    "workId": "shazam-fury-of-the-gods-2023",
+    "url": "./posters/shazam-fury-of-the-gods-2023.png",
+    "credit": "Poster thumbnail via Wikipedia — Shazam!_Fury_of_the_Gods (https://en.wikipedia.org/wiki/Shazam!_Fury_of_the_Gods)",
+    "source": "wikipedia"
+  },
+  "the-flash-2023": {
+    "workId": "the-flash-2023",
+    "url": "./posters/the-flash-2023.jpg",
+    "credit": "Poster thumbnail via Wikipedia — The_Flash_(film) (https://en.wikipedia.org/wiki/The_Flash_(film))",
+    "source": "wikipedia"
+  },
+  "blue-beetle-2023": {
+    "workId": "blue-beetle-2023",
+    "url": "./posters/blue-beetle-2023.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Blue_Beetle_(film) (https://en.wikipedia.org/wiki/Blue_Beetle_(film))",
+    "source": "wikipedia"
+  },
+  "green-lantern-2011": {
+    "workId": "green-lantern-2011",
+    "url": "./posters/green-lantern-2011.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Green_Lantern_(film) (https://en.wikipedia.org/wiki/Green_Lantern_(film))",
+    "source": "wikipedia"
+  },
+  "superman-1978": {
+    "workId": "superman-1978",
+    "url": "./posters/superman-1978.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Superman_(1978_film) (https://en.wikipedia.org/wiki/Superman_(1978_film))",
+    "source": "wikipedia"
+  },
+  "superman-2-1980": {
+    "workId": "superman-2-1980",
+    "url": "./posters/superman-2-1980.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Superman_II (https://en.wikipedia.org/wiki/Superman_II)",
+    "source": "wikipedia"
+  },
+  "superman-returns-2006": {
+    "workId": "superman-returns-2006",
+    "url": "./posters/superman-returns-2006.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Superman_Returns (https://en.wikipedia.org/wiki/Superman_Returns)",
+    "source": "wikipedia"
+  },
+  "batman-returns-1992": {
+    "workId": "batman-returns-1992",
+    "url": "./posters/batman-returns-1992.jpg",
+    "credit": "Poster thumbnail via Wikipedia — Batman_Returns (https://en.wikipedia.org/wiki/Batman_Returns)",
+    "source": "wikipedia"
+  }
+}

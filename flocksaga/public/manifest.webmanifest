@@ -1,0 +1,53 @@
+{
+  "name": "ChronoFlock by Movies Flock",
+  "short_name": "ChronoFlock",
+  "description": "Watch orders by Movies Flock.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060912",
+  "theme_color": "#060912",
+  "categories": ["entertainment", "reference", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Arrowverse Explorer",
+      "short_name": "Explorer",
+      "url": "./#/timeline/arrow/arrow-1",
+      "description": "Open the interactive Arrowverse timeline explorer"
+    },
+    {
+      "name": "MCU Timeline",
+      "short_name": "Orders",
+      "url": "./#/timeline/mcu/mcu-4",
+      "description": "Explore the MCU timeline"
+    },
+    {
+      "name": "My Progress",
+      "short_name": "Progress",
+      "url": "./#/progress",
+      "description": "View watched entries"
+    }
+  ]
+}
