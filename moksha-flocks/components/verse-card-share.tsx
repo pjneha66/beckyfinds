@@ -7,10 +7,12 @@ export function VerseCardShare({
   title,
   sanskrit,
   translation,
+  compact = false,
 }: {
   title: string;
   sanskrit: string;
   translation: string;
+  compact?: boolean;
 }) {
   const [status, setStatus] = useState("");
 
@@ -92,6 +94,20 @@ export function VerseCardShare({
     } catch {
       setStatus("Could not share card.");
     }
+  }
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={shareOrDownload}
+        aria-label="Share Verse Card"
+        className="flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-1 text-[11px] font-medium text-foreground transition-all hover:border-saffron/60 hover:bg-saffron/5 active:scale-95"
+      >
+        <Share2 size={16} />
+        <span>{status ? "Done" : "Share"}</span>
+      </button>
+    );
   }
 
   return (

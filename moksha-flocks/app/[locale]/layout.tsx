@@ -15,7 +15,7 @@ export default function LocaleLayout({ children }: { children: React.ReactNode }
     <Providers>
       <div className="min-h-[100dvh] flex flex-col bg-background text-primary-text dark:text-foreground">
         <Navbar />
-        <main className="animate-page-enter flex-1 w-full pb-32">{children}</main>
+        <main className="animate-page-enter flex-1 w-full pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-28">{children}</main>
         <MiniPlayer />
         <BottomNav />
       </div>

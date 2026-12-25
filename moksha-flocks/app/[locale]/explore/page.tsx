@@ -8,62 +8,68 @@ export default function ExplorePage() {
   const ebooks = listEbooks();
 
   return (
-    <section className="mx-auto max-w-4xl space-y-6 p-4 sm:py-6">
-      <header className="space-y-2">
+    <section className="mx-auto max-w-4xl space-y-5 px-3 py-3.5 sm:space-y-6 sm:px-6 sm:py-6">
+      <header className="space-y-1.5">
         <span className="pill-badge">
-          <Compass size={14} /> Discover
+          <Compass size={13} /> Discover
         </span>
-        <h1 className="text-3xl font-bold tracking-tight">Explore</h1>
-        <p className="text-sm text-muted">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Explore</h1>
+        <p className="text-xs text-muted sm:text-sm">
           Navigate sacred scriptures, check your Daily Rashi, or open full-chapter public domain ebooks.
         </p>
       </header>
 
-      <DailyRashi compact />
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <LocalLink className="card-interactive flex flex-col justify-between gap-3" href="/ask">
-          <Sparkles className="h-5 w-5 text-saffron" />
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
+        <LocalLink className="card-interactive flex flex-col justify-between gap-2 p-3.5 sm:p-4" href="/ask">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-saffron/15 text-saffron">
+            <Sparkles size={18} />
+          </span>
           <div>
-            <h2 className="font-bold">Ask the Gita</h2>
-            <p className="mt-1 text-xs text-muted">Find a verse &amp; reflection for what you are facing.</p>
+            <h2 className="text-sm font-bold sm:text-base">Ask the Gita</h2>
+            <p className="mt-0.5 line-clamp-2 text-[11px] text-muted sm:text-xs">Find a verse for what you are facing.</p>
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-saffron">
             Open <ArrowRight size={13} />
           </span>
         </LocalLink>
 
-        <LocalLink href="/search" className="card-interactive flex flex-col justify-between gap-3">
-          <Search className="h-5 w-5 text-saffron" />
+        <LocalLink href="/search" className="card-interactive flex flex-col justify-between gap-2 p-3.5 sm:p-4">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-saffron/15 text-saffron">
+            <Search size={18} />
+          </span>
           <div>
-            <h2 className="font-bold">Search the scripture collection</h2>
-            <p className="mt-1 text-xs text-muted">Search chapters and passages across editions.</p>
+            <h2 className="text-sm font-bold sm:text-base">Search scriptures</h2>
+            <p className="mt-0.5 line-clamp-2 text-[11px] text-muted sm:text-xs">Chapters and passages across editions.</p>
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-saffron">
             Search <ArrowRight size={13} />
           </span>
         </LocalLink>
 
-        <LocalLink href="/read" className="card-interactive flex flex-col justify-between gap-3">
-          <BookOpen className="h-5 w-5 text-saffron" />
-          <div>
-            <h2 className="font-bold">Browse scripture editions</h2>
-            <p className="mt-1 text-xs text-muted">Gita, Ramayana, Mahabharata &amp; ebooks.</p>
+        <LocalLink href="/read" className="card-interactive col-span-2 flex items-center justify-between gap-3 p-3.5 sm:col-span-1 sm:flex-col sm:items-start sm:p-4">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-saffron/15 text-saffron">
+            <BookOpen size={18} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-bold sm:text-base">Browse scripture editions</h2>
+            <p className="mt-0.5 text-[11px] text-muted sm:text-xs">Gita, Ramayana, Mahabharata &amp; ebooks.</p>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-saffron">
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-saffron">
             Browse <ArrowRight size={13} />
           </span>
         </LocalLink>
       </div>
 
-      <div className="space-y-3">
-        <h2 className="text-lg font-bold">Public Domain Ebooks (Full Chapters)</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <DailyRashi compact />
+
+      <div className="space-y-2.5">
+        <h2 className="text-base font-bold sm:text-lg">Public Domain Ebooks</h2>
+        <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
           {ebooks.map((book) => (
-            <LocalLink key={book.id} href={bookPath(book.id)} className="card-interactive flex items-center justify-between gap-3">
-              <div>
-                <h3 className="font-semibold">{book.name}</h3>
-                <p className="text-xs text-muted">{book.edition}</p>
+            <LocalLink key={book.id} href={bookPath(book.id)} className="card-interactive flex min-h-16 items-center justify-between gap-3 p-3.5 sm:p-4">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-semibold sm:text-base">{book.name}</h3>
+                <p className="truncate text-[11px] text-muted sm:text-xs">{book.edition}</p>
               </div>
               <ArrowRight size={16} className="shrink-0 text-saffron" />
             </LocalLink>

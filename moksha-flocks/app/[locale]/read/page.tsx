@@ -26,28 +26,28 @@ export default async function ReadLibrary() {
   const ebooks = listEbooks();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-3.5 py-4 sm:px-6 sm:py-6">
-      <header className="space-y-2">
+    <div className="mx-auto max-w-5xl space-y-6 px-3 py-3.5 sm:space-y-8 sm:px-6 sm:py-6">
+      <header className="space-y-1.5">
         <span className="pill-badge">
-          <Library size={14} /> Digital Library
+          <Library size={13} /> Digital Library
         </span>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("library")}</h1>
-        <p className="text-sm text-muted">{t("selectScripture")}</p>
+        <p className="text-xs text-muted sm:text-sm">{t("selectScripture")}</p>
       </header>
 
-      <section className="space-y-4">
+      <section className="space-y-3">
         <div className="flex items-center gap-2">
           <ScrollText className="h-5 w-5 text-saffron" />
-          <h2 className="text-lg font-bold sm:text-xl">Sacred Sanskrit Scriptures</h2>
+          <h2 className="text-base font-bold sm:text-xl">Sacred Sanskrit Scriptures</h2>
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
           {scriptures.map((s, idx) => (
             <div
               key={s.id}
               style={{ animationDelay: `${idx * 60}ms` }}
-              className={`card-interactive animate-page-enter min-w-0 flex flex-col gap-3 p-4 active:scale-[0.99] ${BOOK_ACCENTS[s.id] ?? ""}`}
+              className={`card-interactive animate-page-enter min-w-0 flex flex-col gap-3 p-3.5 sm:p-4 ${BOOK_ACCENTS[s.id] ?? ""}`}
             >
-              <Link href={`/read/${s.id}`} className="flex flex-1 flex-col gap-3">
+              <Link href={`/read/${s.id}`} className="flex flex-1 flex-col gap-2.5">
                 <div className="flex items-start gap-3">
                   {s.coverImage && (
                     <img
@@ -56,21 +56,21 @@ export default async function ReadLibrary() {
                       width={64}
                       height={96}
                       loading="lazy"
-                      className="h-24 w-16 shrink-0 rounded-lg border border-[var(--border)] object-cover shadow-sm"
+                      className="aspect-[2/3] w-16 shrink-0 rounded-lg border border-[var(--border)] object-cover shadow-sm"
                     />
                   )}
                   <div className="min-w-0 flex-1 space-y-1">
                     <span className="pill-badge text-[10px]">{s.language ?? "Sanskrit"}</span>
-                    <h3 className="text-base font-bold leading-snug">{s.name}</h3>
+                    <h3 className="text-sm font-bold leading-snug sm:text-base">{s.name}</h3>
                     {s.nameNative && (
-                      <p lang="sa" className="serif-hi text-sm text-saffron">
+                      <p lang="sa" className="serif-hi text-xs text-saffron sm:text-sm">
                         {s.nameNative}
                       </p>
                     )}
+                    <p className="line-clamp-2 text-xs leading-relaxed text-muted">{s.description}</p>
                   </div>
                 </div>
-                <p className="flex-1 text-xs leading-relaxed text-muted">{s.description}</p>
-                <div className="flex items-center justify-between border-t border-[var(--border)] pt-2.5 text-xs text-muted">
+                <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2 text-[11px] text-muted">
                   <span className="truncate">{s.coverCredit ?? s.edition}</span>
                   <span className="shrink-0 font-semibold text-saffron">Open →</span>
                 </div>
@@ -83,24 +83,24 @@ export default async function ReadLibrary() {
 
       <LotusDivider label="Public Domain Ebooks" />
 
-      <section className="space-y-4">
-        <div className="flex items-center gap-2">
-          <BookOpen className="h-5 w-5 text-saffron" />
+      <section className="space-y-3">
+        <div className="flex items-start gap-2">
+          <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-saffron" />
           <div>
-            <h2 className="text-lg font-bold sm:text-xl">Public Domain &amp; Internet Archive Ebooks</h2>
+            <h2 className="text-base font-bold sm:text-xl">Public Domain &amp; Archive Ebooks</h2>
             <p className="text-xs text-muted">
-              Full-chapter English editions from Project Gutenberg &amp; Internet Archive, cached for offline reading.
+              Full-chapter English editions from Project Gutenberg &amp; Internet Archive.
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
           {ebooks.map((book, idx) => (
             <div
               key={book.id}
               style={{ animationDelay: `${idx * 60}ms` }}
-              className={`card animate-page-enter min-w-0 flex flex-col justify-between gap-4 p-4 active:scale-[0.99] transition-transform ${BOOK_ACCENTS[book.id] ?? ""}`}
+              className={`card animate-page-enter min-w-0 flex flex-col justify-between gap-3 p-3.5 sm:p-4 ${BOOK_ACCENTS[book.id] ?? ""}`}
             >
-              <div className="flex items-start gap-3.5">
+              <div className="flex items-start gap-3">
                 {book.coverImage && (
                   <img
                     src={book.coverImage}
@@ -108,26 +108,27 @@ export default async function ReadLibrary() {
                     width={76}
                     height={114}
                     loading="lazy"
-                    className="h-28 w-20 shrink-0 rounded-xl border border-[var(--border)] object-cover shadow-md"
+                    className="aspect-[2/3] w-[68px] shrink-0 rounded-xl border border-[var(--border)] object-cover shadow-md sm:w-20"
                   />
                 )}
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <span className="pill-badge text-[10px]">{book.edition}</span>
-                  <h3 className="text-base font-bold leading-snug sm:text-lg">{book.name}</h3>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <span className="block truncate text-[10px] font-semibold uppercase tracking-wider text-saffron">
+                    {book.edition}
+                  </span>
+                  <h3 className="text-sm font-bold leading-snug sm:text-lg">{book.name}</h3>
                   {book.nameNative && (
                     <p lang="sa" className="serif-hi text-xs text-muted">
                       {book.nameNative}
                     </p>
                   )}
-                  <p className="text-xs leading-relaxed text-muted line-clamp-3">{book.description}</p>
-                  <p className="text-[11px] text-muted">{book.coverCredit ?? book.attribution}</p>
+                  <p className="line-clamp-2 text-xs leading-relaxed text-muted sm:line-clamp-3">{book.description}</p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-                <Link href={bookPath(book.id)} className="btn-primary flex-1 text-center">
+              <div className="flex items-center gap-2 border-t border-[var(--border)] pt-2.5">
+                <Link href={bookPath(book.id)} className="btn-primary flex-1 px-3 text-xs sm:text-sm">
                   Read Full Book <ArrowRight size={15} />
                 </Link>
-                <Link href={`/read/${book.id}`} className="btn-outline">
+                <Link href={`/read/${book.id}`} className="btn-outline shrink-0 px-3 text-xs sm:text-sm">
                   Chapters
                 </Link>
               </div>

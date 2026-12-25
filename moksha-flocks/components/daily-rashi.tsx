@@ -55,7 +55,7 @@ export function DailyRashi({ compact = false }: { compact?: boolean }) {
       </div>
 
       <div
-        className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible"
+        className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
         role="group"
         aria-label="Select Rashi"
       >
@@ -65,10 +65,10 @@ export function DailyRashi({ compact = false }: { compact?: boolean }) {
             type="button"
             onClick={() => choose(r.id)}
             aria-pressed={r.id === selectedId}
-            className={`inline-flex min-h-12 shrink-0 snap-start items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${
+            className={`inline-flex min-h-11 shrink-0 snap-start items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
               r.id === selectedId
                 ? "border-saffron bg-saffron/15 font-semibold text-saffron shadow-sm"
-                : "border-[var(--border)] text-muted hover:text-foreground"
+                : "border-[var(--border)] bg-[var(--surface-elevated)]/30 text-muted hover:text-foreground"
             }`}
           >
             <RashiEmblem id={r.id} className="h-5 w-5 shrink-0" />
@@ -109,7 +109,7 @@ export function DailyRashi({ compact = false }: { compact?: boolean }) {
           </div>
           <LocalLink
             href={`/jaap?mantra=${daily.rashi.jaapMantraId}`}
-            className="btn-primary min-h-12 px-4 text-xs"
+            className="btn-primary w-full px-4 text-xs sm:w-auto"
           >
             Chant in Jaap <ArrowRight size={14} />
           </LocalLink>

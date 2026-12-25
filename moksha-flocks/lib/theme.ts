@@ -6,7 +6,7 @@ export const themeScript = {
     root.classList.add(theme);
     // meta theme-color
     const meta = document.querySelector('meta[name="theme-color"]');
-    const colors = { light: "#FFF8ED", dark: "#121212", sepia: "#F1E5D1" };
+    const colors = { light: "#FAF4E8", dark: "#0E0D0C", sepia: "#F1E4CD" };
     if (meta) meta.setAttribute("content", colors[theme]);
   },
 };

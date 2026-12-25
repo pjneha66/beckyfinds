@@ -28,7 +28,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className="h-full dark">
       <head>
-        <meta name="theme-color" content="#7F1D1D" />
+        <meta name="theme-color" content="#0E0D0C" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Moksha Flocks" />

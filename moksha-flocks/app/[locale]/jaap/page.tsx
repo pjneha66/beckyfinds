@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Radio, Volume2, VolumeX } from "lucide-react";
+import { Pause, Play, Radio, Vibrate, Volume2, VolumeX } from "lucide-react";
 import { db, type JaapSession } from "@/lib/db";
 import { localDate } from "@/lib/local-date";
 import { MandalaBackdrop } from "@/components/sacred-art";
@@ -143,19 +143,21 @@ export default function JaapPage() {
   const ringOffset = ringCircumference - (ringPct / 100) * ringCircumference;
 
   return (
-    <div className="mx-auto max-w-xl space-y-5 px-3.5 py-4 pb-8 sm:px-6 sm:py-6">
-      <header className="space-y-1">
-        <span className="pill-badge">Mantra Sanctuary</span>
-        <h1 className="text-3xl font-bold tracking-tight">Ram Naam Jaap</h1>
-        <p className="text-sm text-muted">Tap the mala center to count each chant. Saved locally on your device.</p>
+    <div className="mx-auto max-w-xl space-y-4 px-3 py-3 sm:space-y-5 sm:px-6 sm:py-6">
+      <header className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight sm:text-3xl">Ram Naam Jaap</h1>
+          <p className="hidden text-sm text-muted sm:block">Tap the mala center to count each chant. Saved locally on your device.</p>
+        </div>
+        <span className="pill-badge shrink-0">Mala {malaNumber}</span>
       </header>
 
-      <section className="card space-y-5">
-        <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
-          <label className="block min-w-0 text-xs font-semibold uppercase tracking-wider text-muted">
+      <section className="card space-y-3.5 p-3.5 sm:space-y-5 sm:p-5">
+        <div className="grid grid-cols-[1fr_76px] gap-2 sm:grid-cols-[1fr_120px] sm:gap-3">
+          <label className="block min-w-0 text-[10px] font-semibold uppercase tracking-wider text-muted sm:text-xs">
             Mantra
             <select
-              className="mt-1.5 block min-h-12 w-full truncate rounded-xl border border-[var(--border)] bg-transparent px-3 pr-8 text-sm font-medium text-foreground"
+              className="select-control mt-1 truncate py-2 text-xs sm:text-sm"
               value={mantraId}
               onChange={(event) => {
                 active.current = null;
@@ -166,14 +168,15 @@ export default function JaapPage() {
             </select>
           </label>
 
-          <label className="block text-xs font-semibold uppercase tracking-wider text-muted">
-            Session target
+          <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted sm:text-xs">
+            Target
             <input
-              className="mt-1.5 block min-h-12 w-full rounded-xl border border-[var(--border)] bg-transparent px-3 text-sm font-medium text-foreground"
+              className="field-control mt-1 px-2 text-center text-xs tabular-nums sm:text-sm"
               type="number"
               min="1"
               max="100000"
               list="targets"
+              aria-label="Session target"
               value={target || ""}
               onChange={(event) => setTarget(Number(event.target.value))}
             />
@@ -181,16 +184,17 @@ export default function JaapPage() {
           </label>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Target presets">
           {COUNT_PRESETS.map((preset) => (
             <button
               key={preset}
               type="button"
               onClick={() => setTarget(preset)}
-              className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors ${
+              aria-pressed={target === preset}
+              className={`min-h-10 rounded-xl border text-xs font-semibold tabular-nums transition-all active:scale-95 ${
                 target === preset
                   ? "border-saffron bg-saffron/15 text-saffron"
-                  : "border-[var(--border)] text-muted hover:text-foreground"
+                  : "border-[var(--border)] bg-[var(--surface-elevated)]/40 text-muted hover:text-foreground"
               }`}
             >
               {preset}
@@ -199,12 +203,13 @@ export default function JaapPage() {
         </div>
 
         {mantraId === "custom" && (
-          <label className="block text-xs font-semibold uppercase tracking-wider text-muted">
+          <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted sm:text-xs">
             Custom mantra
             <input
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-transparent px-3 text-sm text-foreground"
+              className="field-control mt-1"
               value={custom}
               maxLength={160}
+              placeholder="Enter your mantra"
               onChange={(event) => {
                 active.current = null;
                 setCustom(event.target.value);
@@ -214,14 +219,14 @@ export default function JaapPage() {
         )}
 
         {mantra.devanagari && (
-          <div className="rounded-2xl border border-[var(--border)] bg-saffron/5 px-4 py-3 text-center">
-            <p lang="sa" className="serif-hi text-xl text-saffron sm:text-2xl">{mantra.devanagari}</p>
+          <div className="rounded-2xl border border-[var(--border)] bg-saffron/5 px-3 py-2 text-center sm:px-4 sm:py-3">
+            <p lang="sa" className="serif-hi text-lg leading-snug text-saffron sm:text-2xl">{mantra.devanagari}</p>
           </div>
         )}
 
-        <div className="relative flex flex-col items-center justify-center overflow-hidden py-4">
+        <div className="relative flex flex-col items-center justify-center overflow-hidden py-2 sm:py-4">
           <MandalaBackdrop />
-          <div className="relative flex h-48 w-48 items-center justify-center">
+          <div className="relative flex h-52 w-52 items-center justify-center sm:h-56 sm:w-56">
             {tapBurst > 0 && (
               <span
                 key={tapBurst}
@@ -262,26 +267,35 @@ export default function JaapPage() {
               aria-label="Count one Jaap"
               disabled={!ready || paused || target < 1 || target > 100000 || (mantraId === "custom" && !custom.trim())}
               onClick={addCount}
-              className="relative z-10 flex h-32 w-32 flex-col items-center justify-center rounded-full bg-gradient-to-br from-amber-600 to-amber-800 text-white shadow-[0_10px_30px_-6px_rgba(217,119,6,0.55)] transition-transform active:scale-95 disabled:opacity-50"
+              className="relative z-10 flex h-36 w-36 flex-col items-center justify-center rounded-full bg-gradient-to-br from-amber-600 to-amber-800 text-white shadow-[0_12px_32px_-6px_rgba(217,119,6,0.55)] transition-transform active:scale-95 disabled:opacity-50 sm:h-40 sm:w-40"
             >
-              <span className="text-4xl font-bold tabular-nums leading-none" aria-live="polite">{count}</span>
-              <span className="mt-1 text-[11px] font-medium uppercase tracking-wider text-amber-100">
+              <span className="text-4xl font-bold leading-none tabular-nums sm:text-5xl" aria-live="polite">{count}</span>
+              <span className="mt-1.5 text-[11px] font-medium uppercase tracking-wider text-amber-100">
                 of {target}
               </span>
             </button>
           </div>
-          <p className="mt-2 text-xs font-semibold tracking-wide text-muted">
-            Mala {malaNumber} • {beadProgress} / 108
+          <p className="mt-1 text-xs font-semibold tracking-wide text-muted tabular-nums">
+            Mala {malaNumber} · {beadProgress} / 108 · Tap to count
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-          <button type="button" className="btn-outline" onClick={() => setPaused(!paused)}>
-            {paused ? "Resume" : "Pause"}
+        <div className="grid grid-cols-4 gap-1.5 border-t border-[var(--border)] pt-3">
+          <button
+            type="button"
+            aria-pressed={paused}
+            onClick={() => setPaused(!paused)}
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border px-1 text-[11px] font-semibold transition-all active:scale-95 ${
+              paused
+                ? "border-saffron bg-saffron/15 text-saffron"
+                : "border-[var(--border)] bg-[var(--surface-elevated)]/40 text-foreground hover:border-saffron/50"
+            }`}
+          >
+            {paused ? <Play size={16} /> : <Pause size={16} />}
+            <span>{paused ? "Resume" : "Pause"}</span>
           </button>
           <button
             type="button"
-            className="btn-outline px-3 text-xs"
             aria-pressed={bell}
             onClick={() => {
               const next = !bell;
@@ -292,13 +306,17 @@ export default function JaapPage() {
                 // ignore
               }
             }}
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border px-1 text-[11px] font-semibold transition-all active:scale-95 ${
+              bell
+                ? "border-saffron bg-saffron/15 text-saffron"
+                : "border-[var(--border)] bg-[var(--surface-elevated)]/40 text-foreground hover:border-saffron/50"
+            }`}
           >
-            {bell ? <Volume2 size={15} /> : <VolumeX size={15} />}
-            <span>{bell ? "Bell on" : "Bell off"}</span>
+            {bell ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            <span className="whitespace-nowrap">{bell ? "Bell on" : "Bell off"}</span>
           </button>
           <button
             type="button"
-            className="btn-outline px-3 text-xs"
             aria-pressed={droneOn}
             onClick={() => {
               if (droneOn) {
@@ -308,14 +326,28 @@ export default function JaapPage() {
                 setDroneOn(true);
               }
             }}
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border px-1 text-[11px] font-semibold transition-all active:scale-95 ${
+              droneOn
+                ? "border-saffron bg-saffron/15 text-saffron"
+                : "border-[var(--border)] bg-[var(--surface-elevated)]/40 text-foreground hover:border-saffron/50"
+            }`}
           >
-            <Radio size={15} />
-            <span>{droneOn ? "Om drone on" : "Om drone"}</span>
+            <Radio size={16} />
+            <span className="whitespace-nowrap">{droneOn ? "Om on" : "Om drone"}</span>
           </button>
-          <label className="flex min-h-12 items-center gap-2 text-sm">
-            <input type="checkbox" className="accent-saffron" checked={haptic} onChange={(event) => setHaptic(event.target.checked)} />
-            Haptic feedback
-          </label>
+          <button
+            type="button"
+            aria-pressed={haptic}
+            onClick={() => setHaptic(!haptic)}
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border px-1 text-[11px] font-semibold transition-all active:scale-95 ${
+              haptic
+                ? "border-saffron bg-saffron/15 text-saffron"
+                : "border-[var(--border)] bg-[var(--surface-elevated)]/40 text-foreground hover:border-saffron/50"
+            }`}
+          >
+            <Vibrate size={16} />
+            <span>Haptic</span>
+          </button>
         </div>
 
         {count > 0 && count % 108 === 0 && (
@@ -332,29 +364,29 @@ export default function JaapPage() {
         {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       </section>
 
-      <dl className="card grid grid-cols-3 gap-2 text-center">
+      <dl className="card grid grid-cols-3 divide-x divide-[var(--border)] p-3 text-center sm:p-4">
         <div>
           <dt className="label-small">Today</dt>
-          <dd className="mt-1 text-2xl font-bold tabular-nums">{dailyCount}</dd>
+          <dd className="mt-0.5 text-xl font-bold tabular-nums sm:text-2xl">{dailyCount}</dd>
         </div>
         <div>
           <dt className="label-small">Lifetime</dt>
-          <dd className="mt-1 text-2xl font-bold tabular-nums">{lifetime}</dd>
+          <dd className="mt-0.5 text-xl font-bold tabular-nums sm:text-2xl">{lifetime}</dd>
         </div>
         <div>
           <dt className="label-small">Malas</dt>
-          <dd className="mt-1 text-2xl font-bold tabular-nums">{malas}</dd>
+          <dd className="mt-0.5 text-xl font-bold tabular-nums sm:text-2xl">{malas}</dd>
         </div>
       </dl>
 
       {history.length > 0 && (
         <details className="card">
-          <summary className="cursor-pointer py-1 text-sm font-semibold">Session history ({history.length})</summary>
+          <summary className="min-h-8 cursor-pointer py-1 text-sm font-semibold">Session history ({history.length})</summary>
           <ul className="mt-3 space-y-2 text-sm text-muted">
             {history.map((row) => (
-              <li key={row.id} className="flex items-center justify-between border-b border-[var(--border)] pb-1.5 last:border-0">
+              <li key={row.id} className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-1.5 last:border-0">
                 <span className="truncate">{row.date} · {row.mantra}</span>
-                <span className="font-semibold tabular-nums text-foreground">{row.count}/{row.target}</span>
+                <span className="shrink-0 font-semibold tabular-nums text-foreground">{row.count}/{row.target}</span>
               </li>
             ))}
           </ul>

@@ -4,6 +4,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --saffron: #D97706;
     --maroon: #7F1D1D;
     --gold: #C9A227;
@@ -16,8 +17,9 @@
     --background: #FAF4E8;
     --foreground: #241D17;
     --surface: #FFFDF9;
+    --surface-elevated: #F5ECDC;
     --border: #E5D4B8;
-    --muted: #6E5D4F;
+    --muted: #6A5849;
     --accent: #D97706;
     --accent-foreground: #FFFFFF;
     --radius: 16px;
@@ -28,19 +30,23 @@
   }
 
   .sepia {
+    color-scheme: light;
     --background: #F1E4CD;
     --foreground: #2A2018;
     --surface: #FAF0DD;
+    --surface-elevated: #E9D9BC;
     --border: #DCC7A4;
-    --muted: #6A5745;
+    --muted: #624F3E;
   }
 
   .dark {
+    color-scheme: dark;
     --background: #0E0D0C;
     --foreground: #F7EFE2;
     --surface: #181614;
+    --surface-elevated: #221F1C;
     --border: #2D2823;
-    --muted: #A89B8C;
+    --muted: #AEA090;
     --accent: #E09F3E;
     --accent-foreground: #12100E;
   }
@@ -82,6 +88,53 @@
     padding-top: max(env(safe-area-inset-top), 0.5rem);
     padding-left: max(env(safe-area-inset-left), 0.5rem);
     padding-right: max(env(safe-area-inset-right), 0.5rem);
+  }
+
+  .safe-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+    padding-left: max(env(safe-area-inset-left), 0.5rem);
+    padding-right: max(env(safe-area-inset-right), 0.5rem);
+  }
+
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* Custom range sliders aligned with sacred saffron palette */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--border);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 22px;
+    width: 22px;
+    border-radius: 9999px;
+    background: var(--accent);
+    border: 2px solid var(--surface);
+    margin-top: -8px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--border);
+  }
+  input[type="range"]::-moz-range-thumb {
+    height: 22px;
+    width: 22px;
+    border-radius: 9999px;
+    background: var(--accent);
+    border: 2px solid var(--surface);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
   }
 
   /* Devanagari typography */
@@ -130,25 +183,35 @@
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
-    @apply rounded-2xl p-5 shadow-[0_2px_12px_-4px_rgba(36,29,23,0.06)] dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.45)] transition-all duration-200;
+    @apply rounded-2xl p-4 sm:p-5 shadow-[0_2px_12px_-4px_rgba(36,29,23,0.06)] dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.45)] transition-all duration-200;
   }
   .card-interactive {
-    @apply card hover:border-saffron/50 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-8px_rgba(217,119,6,0.18)];
+    @apply card hover:border-saffron/50 active:scale-[0.99] sm:hover:-translate-y-0.5 sm:hover:shadow-[0_10px_28px_-8px_rgba(217,119,6,0.18)];
   }
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-800 active:scale-[0.98] transition-all disabled:opacity-50;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-800 active:scale-[0.98] transition-all disabled:opacity-50;
   }
   .btn-outline {
     border: 1px solid var(--border);
     background: var(--surface);
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-foreground hover:border-saffron/60 hover:bg-saffron/5 active:scale-[0.98] transition-all;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-foreground hover:border-saffron/60 hover:bg-saffron/5 active:scale-[0.98] transition-all;
   }
   .btn-icon {
-    @apply flex min-h-11 min-w-11 items-center justify-center rounded-xl text-foreground opacity-80 hover:opacity-100 hover:text-saffron hover:bg-saffron/10 active:scale-95 transition-all;
+    @apply flex min-h-12 min-w-12 items-center justify-center rounded-xl text-foreground opacity-85 hover:opacity-100 hover:text-saffron hover:bg-saffron/10 active:scale-95 transition-all;
+  }
+  .field-control {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    @apply min-h-12 w-full rounded-xl px-3 text-sm font-medium text-foreground transition-colors focus:border-saffron focus:outline-none;
+  }
+  .select-control {
+    @apply field-control appearance-none bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23AEA090' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
   }
   .pill-badge {
     border: 1px solid var(--border);
-    @apply inline-flex items-center gap-1.5 rounded-full bg-saffron/10 px-3 py-1 text-xs font-medium text-saffron;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-saffron/10 px-2.5 py-1 text-[11px] font-semibold text-saffron sm:px-3 sm:text-xs;
   }
   .ebook-prose {
     font-family: var(--font-serif);
@@ -177,7 +240,15 @@
 
 .btn-icon, .btn-outline, .btn-primary { min-height: 48px; }
 .btn-icon { min-width: 48px; }
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 select option { color: #29221c; background: #fff8ed; }
+.dark select option { color: #f7efe2; background: #181614; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .dark .text-saffron { color: #f6b75e; }

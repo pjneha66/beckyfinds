@@ -23,14 +23,14 @@ export function ChapterText({ entry, verses, scripture }: {
   const isEbook = scripture.kind === "ebook";
 
   return (
-    <section className="card space-y-6 sm:p-8" aria-label={entry.name}>
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-[var(--border)] pb-4">
+    <section className="card space-y-5 px-3.5 py-5 sm:p-8" aria-label={entry.name}>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-[var(--border)] pb-3.5">
         <div>
           <p className="label-small">{entry.group}</p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight">{entry.name}</h2>
-          <p className="mt-1 text-sm text-muted">Full chapter · {verses.length} {unit}</p>
+          <h2 className="mt-0.5 text-xl font-bold tracking-tight sm:text-2xl">{entry.name}</h2>
+          <p className="mt-0.5 text-xs text-muted sm:text-sm">Full chapter · {verses.length} {unit}</p>
         </div>
-        <a href={`#${ending}`} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-saffron hover:underline">
+        <a href={`#${ending}`} className="inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-saffron hover:underline sm:text-sm">
           Jump to chapter end <ChevronDown size={15} />
         </a>
       </div>
@@ -118,7 +118,7 @@ export function BookReader({ scripture, chapters }: { scripture: ScriptureMeta; 
   }, [entry, index, requested, scripture.id]);
 
   return (
-    <article className="mx-auto max-w-3xl space-y-6 p-4 sm:py-6">
+    <article className="mx-auto max-w-3xl space-y-5 px-3 py-3 sm:space-y-6 sm:px-6 sm:py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <LocalLink href={`/read/${scripture.id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-saffron hover:underline">
           <ArrowLeft size={16} /> Table of contents
