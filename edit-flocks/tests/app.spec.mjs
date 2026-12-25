@@ -133,3 +133,42 @@ test.describe('Edit Flocks E2E (390x844)', () => {
     expect(cornerAlpha).toBeLessThan(200);
   });
 });
+
+test('downloads and batch actions follow the current tool', async ({ page }) => {
+  await page.goto('/');
+  await page.click('#load-sample-btn');
+  const download = page.locator('#download-btn');
+  const batch = page.locator('#apply-batch-btn');
+  await expect(download).toBeEnabled();
+  await page.click('[data-tool="upscale"]');
+  await expect(download).toBeDisabled();
+  await expect(batch).toBeDisabled();
+  await page.click('#run-upscale-btn');
+  await expect(page.locator('#export-dims')).toHaveText('1800 × 1350', { timeout: 25000 });
+  await expect(download).toBeEnabled();
+  await page.click('[data-tool="magic-eraser"]');
+  await expect(download).toBeDisabled();
+  await page.click('[data-tool="compress"]');
+  await expect(download).toBeEnabled();
+  await expect(batch).toBeEnabled();
+});
+
+test('eraser follows the visible portrait image', async ({ page }) => {
+  await page.goto('/');
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 200;
+    canvas.height = 400;
+    return canvas.toDataURL().split(',')[1];
+  });
+  await page.setInputFiles('#file-input', {
+    name: 'portrait.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64')
+  });
+  await expect(page.locator('#stage-active')).toBeVisible();
+  await page.click('[data-tool="magic-eraser"]');
+  const mask = await page.locator('#mask-canvas').boundingBox();
+  const stage = await page.locator('#before-canvas').boundingBox();
+  expect(mask.width / mask.height).toBeCloseTo(0.5, 2);
+  expect(mask.height).toBeCloseTo(stage.height, 0);
+  expect(mask.x + mask.width / 2).toBeCloseTo(stage.x + stage.width / 2, 0);
+});

@@ -3,686 +3,935 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2eee2">
-<meta name="description" content="Praha Media Hub — a hand-kept index of where to watch, read, download and look things up.">
-<title>The Index — Praha Media Hub</title>
+<meta name="theme-color" content="#f6eedc">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Praha Media Hub — archival directory of all 14 Flock, Beckyfinds, studio, and spiritual web apps.">
+<title>Media Hub — Praha Flock Sites</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <style>
   :root{
     color-scheme: light;
-    --paper:#f2eee2;
-    --surface:#fbf8ee;
-    --ink:#17140f;
-    --ink-2:#3b3529;
-    --muted:#615a49;
-    --faint:#6f6754;
-    --rule:rgba(23,20,15,.13);
-    --rule-2:rgba(23,20,15,.28);
-    --gold:#8a5e17;
-    --gold-soft:#b1873f;
+    --page:#f6eedc;
+    --paper-tint:#f9efd6;
+    --panel:#fffaf0;
+    --panel-2:#f4ead4;
+    --line:#b8a888;
+    --line-soft:rgba(184,168,136,.55);
+    --ink:#242e26;
+    --muted:#5a503f;
+    --dim:#6c614f;
+    --green:#214b3c;
+    --green-fill:#244e3f;
+    --accent:#934024;
+    --ochre:#e5aa65;
+    --ok:#2f6b48;
     --serif:"Instrument Serif",ui-serif,Georgia,"Times New Roman",serif;
     --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --paper-tex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.59' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .12 0 0 0 0 .04 .32 .33 .35 0 -.39'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.46'/%3E%3Cpath stroke='%23573d22' opacity='.14' stroke-width='.7' d='M13 127l4-1M212 91l-1 3M91 71l3-1M38 38l3 2M198 203l6 1M115 193l-4 3M43 89l7-1M166 16l1 3M155 121l3 1'/%3E%3C/svg%3E");
+    --dots:radial-gradient(rgba(36,46,38,.16) 1px,transparent 1.15px) 0 0/6px 6px;
+    --hatch:repeating-linear-gradient(114deg,rgba(33,75,60,.08) 0 1px,transparent 1px 6px);
     --sat:env(safe-area-inset-top,0px);
     --sab:env(safe-area-inset-bottom,0px);
-    --gutter:1.5rem;
-    --shell:min(1120px,calc(100% - var(--gutter) * 2));
-    --bar:3.4rem;
   }
 
   *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0}
   html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
   body{
-    margin:0;background:var(--paper);color:var(--ink);
+    min-height:100vh;
+    padding-bottom:calc(2.5rem + var(--sab));
+    background:var(--paper-tex),var(--page);
+    color:var(--ink);
     font:400 1rem/1.6 var(--sans);
-    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
-    overflow-x:hidden;padding-bottom:calc(2rem + var(--sab));
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
   }
   h1,h2,h3,p,dl,dd{margin:0}
   a{color:inherit;text-decoration:none}
   button,input{font:inherit;color:inherit}
   button{background:none;border:0;cursor:pointer}
-  ol,ul{list-style:none;margin:0;padding:0}
   [hidden]{display:none!important}
-  ::selection{background:var(--gold);color:var(--paper)}
-  :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:2px}
-  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-
-  .shell{width:var(--shell);margin-inline:auto;position:relative}
+  ::-webkit-scrollbar{display:none;width:0;height:0}
+  html{scrollbar-width:none}
+  ::selection{background:var(--green-fill);color:var(--panel)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  #q::-webkit-search-cancel-button,#q::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
 
   /* ---------- masthead ---------- */
-  .mast{border-bottom:1px solid var(--rule);padding-top:var(--sat);position:relative;z-index:2}
-  .mast-in{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:68px}
-  .brand{display:inline-flex;align-items:center;gap:.72rem}
+  .masthead{
+    position:sticky;top:0;z-index:60;
+    background:var(--paper-tex),rgba(246,238,220,.94);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border-bottom:3px double var(--line);
+  }
+  .masthead::before{
+    content:"";position:absolute;top:0;left:0;width:84px;height:3px;
+    background:var(--accent);
+  }
+  .masthead-in{
+    position:relative;z-index:1;
+    width:100%;max-width:1180px;margin-inline:auto;
+    padding:calc(12px + var(--sat)) clamp(18px,5vw,46px) 12px;
+    display:flex;align-items:center;gap:clamp(10px,2vw,22px);
+  }
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
   .mark{
-    display:grid;place-items:center;width:34px;height:34px;border-radius:5px;
-    background:var(--ink);color:var(--paper);
-    font:italic 400 1.06rem/1 var(--serif);letter-spacing:-.03em;padding-bottom:2px;
+    flex:0 0 auto;width:36px;height:36px;border-radius:3px;
+    display:grid;place-items:center;
+    background:var(--green-fill);color:var(--panel);
+    border:1px solid var(--ink);
+    box-shadow:2px 2px 0 var(--line);
+    font:italic 400 1.2rem/1 var(--serif);letter-spacing:-.03em;
   }
-  .brand-txt{display:flex;flex-direction:column;gap:.22rem}
-  .brand-name{font:400 1.06rem/1 var(--serif);letter-spacing:-.01em}
-  .brand-sub{font:600 .6rem/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
-  .mast-nav{display:flex;align-items:center;gap:1.4rem}
-  .mast-nav a{font:600 .7rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);transition:color .16s}
-  .mast-nav a:hover{color:var(--gold)}
-  .mast-nav .go{
-    padding:.62rem .85rem;border:1px solid var(--rule-2);border-radius:2rem;color:var(--ink-2);
-    transition:border-color .16s,color .16s;
+  .names{display:flex;flex-direction:column;min-width:0}
+  .nm{font:700 1.38rem/1 var(--serif);letter-spacing:-.02em;color:var(--green);white-space:nowrap}
+  .sub{
+    margin-top:4px;
+    font:600 .56rem/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;
+    color:var(--muted);white-space:nowrap;
   }
-  .mast-nav .go:hover{border-color:var(--gold);color:var(--gold)}
+  .mhead-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .pill-link{
+    display:inline-flex;align-items:center;gap:5px;
+    background:var(--panel);border:1px solid var(--line);border-radius:3px;
+    padding:.52rem .75rem;
+    box-shadow:2px 2px 0 rgba(184,168,136,.5);
+    font:600 .6rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink);white-space:nowrap;
+    transition:color .18s,border-color .18s,transform .15s,box-shadow .15s;
+  }
+  .pill-link:hover{
+    color:var(--accent);border-color:var(--accent);
+    transform:translate(-1px,-1px);box-shadow:3px 3px 0 rgba(147,64,36,.25);
+  }
+  .pill-link .cnt{color:var(--accent);font-weight:700;margin-left:2px}
 
-  /* ---------- intro ---------- */
-  .intro{
-    display:grid;gap:clamp(1.6rem,4vw,2.2rem);
-    padding:clamp(2.2rem,6vw,4.4rem) 0 clamp(1.4rem,3.2vw,2.2rem);
+  /* ---------- shell ---------- */
+  .shell{
+    position:relative;z-index:1;
+    width:100%;max-width:1180px;margin-inline:auto;
+    padding-inline:clamp(18px,5vw,46px);
   }
+
+  /* ---------- hero ---------- */
+  .head{
+    position:relative;isolation:isolate;overflow:hidden;margin-top:1.35rem;
+    padding:clamp(1.35rem,4vw,3rem);
+    background:var(--paper-tex),var(--paper-tint);
+    border:1px solid var(--line);
+    outline:1px solid var(--line);outline-offset:-8px;
+    box-shadow:0 8px 22px rgba(69,55,25,.12),4px 4px 0 rgba(184,168,136,.42);
+  }
+  .head::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:6px;z-index:0;
+    background:var(--dots);opacity:.8;
+  }
+  .head::after{
+    content:"";position:absolute;right:-40px;top:-40px;width:240px;height:240px;border-radius:50%;
+    z-index:-1;pointer-events:none;
+    background:radial-gradient(circle,rgba(229,170,101,.34) 0%,rgba(229,170,101,0) 70%);
+  }
+  .head-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;align-items:center}
+  .head-main{max-width:630px;min-width:0}
   .kicker{
-    display:flex;align-items:center;gap:.65rem;margin-bottom:clamp(1rem,3vw,1.6rem);
-    color:var(--muted);font:600 .64rem/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;
+    display:inline-flex;align-items:center;gap:.55rem;margin:0 0 .9rem;
+    padding:.34rem .62rem;border:1px solid var(--line);background:var(--panel);
+    font:700 .66rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--green);
   }
-  .pip{width:5px;height:5px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(138,94,23,.13)}
-  h1{
-    font:400 clamp(2.6rem,8.4vw,5.6rem)/.94 var(--serif);letter-spacing:-.025em;
-    text-wrap:balance;
+  .kicker-dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .head h1{
+    font:400 clamp(2.45rem,5.8vw,4.55rem)/.95 var(--serif);letter-spacing:-.035em;margin:0;
+    color:var(--ink);text-wrap:balance;
   }
-  h1 em{font-style:italic;color:var(--gold);position:relative;white-space:nowrap;margin-right:.08em}
-  h1 em::after{
-    content:"";position:absolute;left:0;right:.02em;bottom:.02em;height:1px;
-    background:currentColor;opacity:.4;transform:scaleX(0);transform-origin:left;
-    animation:rule .9s .5s cubic-bezier(.2,.7,.2,1) forwards;
-  }
-  @keyframes rule{to{transform:scaleX(1)}}
+  .head h1 em{font-style:italic;color:var(--accent);margin-right:.04em}
+  .lede{margin:.85rem 0 0;color:var(--muted);font-size:.96rem;line-height:1.58;max-width:52ch}
 
-  .intro-side{display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(1.2rem,3vw,1.8rem)}
-  .lede{max-inline-size:40ch;color:var(--muted);font-size:clamp(.94rem,1.6vw,1.02rem);line-height:1.62}
-  .lede b{font-weight:600;color:var(--ink-2)}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem;padding-top:1rem;border-top:1px solid var(--rule)}
-  .stats dt{font:600 .62rem/1.3 var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
-  .stats dd{margin-top:.38rem;font:400 1.85rem/1 var(--serif);letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
-
-  @media (min-width:880px){
-    .intro{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:end;column-gap:clamp(2rem,5vw,4rem)}
-    .intro-copy{grid-area:1/1}
-    .intro-side{grid-area:1/2;padding-bottom:.4rem}
+  .searchbar{
+    display:flex;gap:0;max-width:660px;margin-top:1.35rem;
+    padding:4px;background:var(--panel);
+    border:1px solid var(--line);
+    box-shadow:3px 3px 0 rgba(184,168,136,.45);
   }
-
-  .kicker,h1,.intro-side{animation:rise .62s var(--ease,cubic-bezier(.22,.7,.2,1)) both}
-  .kicker{animation-delay:.04s}
-  h1{animation-delay:.1s}
-  .intro-side{animation-delay:.19s}
-  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-
-  /* ---------- toolbar ---------- */
-  .toolbar{
-    position:sticky;top:0;z-index:20;
-    background:var(--paper);
-    border-bottom:1px solid var(--rule);
+  .searchfield{
+    position:relative;flex:1;min-width:0;display:flex;align-items:center;
+    background:var(--panel);
   }
-  .toolbar-in{padding:.7rem 0}
-  .find{
-    display:flex;align-items:center;gap:.7rem;max-width:33rem;
-    padding:.34rem .34rem .34rem .9rem;
-    background:var(--surface);border:1px solid var(--rule-2);border-radius:.55rem;
-    transition:border-color .18s,box-shadow .18s;
+  .searchfield .sicon{flex:0 0 auto;display:grid;place-items:center;padding-left:11px;color:var(--muted)}
+  .searchfield svg{width:17px;height:17px}
+  #q{
+    flex:1;width:100%;min-width:0;border:0;outline:0;background:transparent;
+    padding:12px 10px;color:var(--ink);font:500 1rem/1.25 var(--sans);
   }
-  .find:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(138,94,23,.14)}
-  .find-ico{flex:none;width:1.05rem;height:1.05rem;color:var(--faint)}
-  .find input{
-    flex:1;min-width:0;min-height:2.1rem;border:0;background:none;
-    font-size:1rem;letter-spacing:-.01em;outline:none;
-  }
-  .find input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
-  .find input::placeholder{color:var(--faint)}
+  #q::placeholder{color:var(--dim)}
   .find-kbd{
-    flex:none;display:grid;place-items:center;min-width:1.4rem;height:1.4rem;padding:0 .3rem;
-    border:1px solid var(--rule);border-radius:4px;color:var(--faint);
-    font:600 .68rem/1 var(--mono);transition:opacity .15s;
+    flex:none;display:grid;place-items:center;min-width:1.45rem;height:1.45rem;margin-right:8px;
+    border:1px solid var(--line);border-radius:3px;color:var(--muted);background:var(--paper-tint);
+    font:700 .68rem/1 var(--mono);transition:opacity .15s;
   }
-  .find:focus-within .find-kbd{opacity:0}
-  .find-clear{
-    flex:none;padding:.5rem .7rem;border-radius:4px;
-    font:600 .68rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);
+  .searchfield:focus-within .find-kbd{opacity:0}
+  .clearq{
+    flex:0 0 auto;padding:.48rem .68rem;margin-right:4px;border-radius:2px;
+    color:var(--accent);font:700 .68rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;
   }
-  .find-clear:hover{background:rgba(138,94,23,.09)}
+  .clearq:hover{background:rgba(147,64,36,.09)}
+  .submit{
+    flex:0 0 auto;padding:0 clamp(14px,3vw,24px);
+    background:var(--green-fill);color:var(--panel);
+    border-left:1px solid var(--line);
+    font:700 .78rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;
+    transition:background .16s,transform .12s;
+  }
+  .submit:hover{background:var(--accent)}
+  .submit:active{transform:translateY(1px)}
 
-  .rail-clip{overflow:hidden;padding:.35rem 0;margin:-.35rem 0}
-  .filters{display:flex;gap:.4rem;padding:.4rem 0 .1rem;scrollbar-width:none}
-  .filters::-webkit-scrollbar{display:none}
-  .chip{
-    flex:none;display:inline-flex;align-items:center;gap:.4rem;
-    padding:.5rem .8rem;border:1px solid var(--rule);border-radius:2rem;
-    color:var(--muted);font-size:.79rem;font-weight:600;white-space:nowrap;
-    transition:border-color .15s,color .15s,background .15s;
+  .types{
+    display:flex;flex-wrap:wrap;gap:.45rem;margin:1.05rem 0 0;
   }
-  .chip:hover{border-color:var(--gold-soft);color:var(--gold)}
-  .chip-n{font:600 .66rem/1 var(--mono);color:var(--faint);font-variant-numeric:tabular-nums}
-  .chip:hover .chip-n{color:var(--gold)}
-  .chip.is-on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-  .chip.is-on .chip-n{color:#c9a86a}
+  .type{
+    display:inline-flex;align-items:center;gap:.45rem;
+    min-height:38px;padding:.45rem .88rem;border-radius:3px;
+    background:var(--panel);border:1px solid var(--line);color:var(--ink);
+    font:600 .83rem/1 var(--sans);
+    transition:background .16s,border-color .16s,color .16s;
+  }
+  @media(hover:hover){.type:hover{border-color:var(--accent);color:var(--accent)}}
+  .type.on{
+    background:var(--green-fill);border-color:var(--green-fill);color:var(--panel);
+    box-shadow:2px 2px 0 var(--line);
+  }
+  .type-n{font:700 .68rem/1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+  .type.on .type-n{color:var(--ochre)}
 
-  /* ---------- directory ---------- */
-  .dir-head{
-    display:flex;align-items:baseline;justify-content:space-between;gap:1rem;
-    padding:clamp(1.9rem,4.4vw,2.8rem) 0 0;scroll-margin-top:5.5rem;
+  .hero-deck{display:none}
+  @media(min-width:920px){
+    .head-grid{grid-template-columns:minmax(0,1.45fr) minmax(0,.88fr);gap:2.2rem}
+    .hero-deck{
+      display:grid;gap:10px;
+      padding:16px;
+      background:var(--hatch),var(--panel);
+      border:1px solid var(--line);
+      box-shadow:4px 4px 0 rgba(184,168,136,.5);
+    }
+    .deck-stats{
+      display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+      padding-bottom:12px;border-bottom:3px double var(--line);
+    }
+    .deck-stats dt{
+      font:600 .58rem/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    }
+    .deck-stats dd{
+      margin-top:4px;font:400 1.85rem/1 var(--serif);letter-spacing:-.02em;color:var(--green);
+      font-variant-numeric:tabular-nums;
+    }
+    .deck-pills{display:grid;gap:7px}
+    .deck-link{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      padding:10px 12px;
+      background:var(--paper-tint);border:1px solid var(--line);
+      color:var(--ink);font:600 .86rem/1.2 var(--sans);
+      transition:border-color .16s,transform .16s,color .16s;
+    }
+    .deck-link:hover{border-color:var(--accent);color:var(--accent);transform:translateX(2px)}
+    .deck-link small{
+      font:600 .6rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+    }
+    .deck-link:hover small{color:var(--accent)}
   }
-  .dir-label{font:600 .65rem/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-2)}
-  .dir-count{font:600 .65rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-variant-numeric:tabular-nums}
 
-  .shelf{margin-top:clamp(1.3rem,3vw,2rem)}
-  .shelf-head{
-    display:flex;align-items:baseline;justify-content:space-between;gap:1rem;
-    padding:.95rem 0 0;border-top:1px solid var(--rule-2);
+  /* ---------- directory status ---------- */
+  .dir-bar{
+    display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+    margin:clamp(1.6rem,4vw,2.4rem) 0 0;
+    padding:.68rem .95rem;
+    background:var(--dots),var(--panel);
+    border-top:2px solid var(--ink);
+    border-bottom:2px solid var(--ink);
+    scroll-margin-top:calc(74px + var(--sat));
   }
-  .shelf-mark{
-    display:inline-block;width:.4rem;height:.4rem;margin-right:.62rem;
-    background:var(--gold);vertical-align:middle;
+  .dir-label{
+    background:var(--panel);padding:2px 6px;
+    font:700 .62rem/1.2 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--green);
   }
-  .shelf-title{min-width:0}
-  .shelf-title h2{font:400 clamp(1.42rem,3.4vw,1.95rem)/1.08 var(--serif);letter-spacing:-.015em}
-  .shelf-note{color:var(--muted);font-size:.85rem;line-height:1.5;margin-top:.22rem;text-wrap:pretty}
-  .shelf-meta{
-    font:600 .62rem/1.3 var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--faint);
-    white-space:nowrap;font-variant-numeric:tabular-nums;
+  .dir-count{
+    margin-left:auto;background:var(--panel);padding:2px 6px;
+    font:700 .62rem/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+    font-variant-numeric:tabular-nums;
+  }
+  .dir-reset{
+    padding:4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:2px;
+    font:700 .58rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+    transition:color .16s,border-color .16s;
+  }
+  .dir-reset:hover{color:var(--accent);border-color:var(--accent)}
+
+  /* ---------- sections & card grid ---------- */
+  .block{margin:clamp(1.75rem,4.5vw,2.8rem) 0 0;scroll-margin-top:calc(74px + var(--sat))}
+  .block-head{
+    display:flex;align-items:center;flex-wrap:wrap;gap:12px;
+    padding-bottom:10px;margin-bottom:16px;
+    border-bottom:3px double var(--line);
+  }
+  .block-head h2{
+    display:flex;align-items:center;gap:11px;margin:0;
+    font:400 clamp(1.55rem,3.4vw,2.15rem)/1.05 var(--serif);letter-spacing:-.025em;color:var(--ink);
+  }
+  .block-head .num{
+    background:var(--green-fill);padding:6px 8px;border-radius:2px;
+    font:700 .58rem/1 var(--mono);letter-spacing:.18em;color:var(--panel);
+  }
+  .block-head .muted{
+    margin-left:auto;
+    font:600 .6rem/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+    font-variant-numeric:tabular-nums;
   }
 
-  .rows{margin-top:.6rem}
-  .ri{position:relative}
-  .ri + .ri{border-top:1px solid var(--rule)}
-  .ri::before{
-    content:"";position:absolute;left:0;top:.55rem;bottom:.55rem;width:2px;background:var(--gold);
-    opacity:0;transform:scaleY(.35);transition:opacity .16s,transform .24s cubic-bezier(.2,.7,.2,1);
+  .site-grid{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:clamp(.9rem,2vw,1.15rem);
   }
-  .ri:hover::before,.ri:focus-within::before{opacity:1;transform:scaleY(1)}
-  .row{
-    display:grid;grid-template-columns:var(--bar) minmax(0,1fr) auto 1.6rem;
-    grid-template-areas:"no body tag go";
-    align-items:baseline;column-gap:1rem;
-    padding:.88rem .7rem .88rem 0;
-    transition:transform .2s cubic-bezier(.2,.7,.2,1);
+  @media(min-width:560px){
+    .site-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
-  .ri:hover .row,.ri:focus-within .row{transform:translateX(.5rem)}
-  .row-no{
-    grid-area:no;color:var(--faint);
-    font:600 .7rem/1.5 var(--mono);font-variant-numeric:tabular-nums;
-    transition:color .16s;
+  @media(min-width:920px){
+    .site-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .site-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
-  .row-body{grid-area:body;min-width:0}
-  .row-title{
-    display:block;font-weight:600;font-size:1.02rem;letter-spacing:-.012em;line-height:1.35;
-    color:var(--ink);transition:color .16s;
-  }
-  .row-desc{
-    display:block;margin-top:.16rem;color:var(--muted);
-    font-size:.855rem;line-height:1.5;text-wrap:pretty;
-  }
-  .row-tag{
-    grid-area:tag;justify-self:end;
-    padding:.2rem .52rem;border:1px solid var(--rule);border-radius:2rem;
-    color:var(--faint);font:600 .62rem/1.35 var(--mono);letter-spacing:.1em;text-transform:uppercase;
-    white-space:nowrap;transition:color .16s,border-color .16s;
-  }
-  .row-go{
-    grid-area:go;justify-self:end;align-self:baseline;
-    color:var(--faint);font-size:1rem;line-height:1;
-    transition:transform .18s ease,color .16s;
-  }
-  .ri:hover .row-title,.ri:focus-within .row-title{color:var(--gold)}
-  .ri:hover .row-no,.ri:focus-within .row-no{color:var(--gold)}
-  .ri:hover .row-tag,.ri:focus-within .row-tag{color:var(--ink-2);border-color:var(--rule-2)}
-  .ri:hover .row-go,.ri:focus-within .row-go{transform:translate(2px,-2px);color:var(--gold)}
 
-  /* ---------- empty ---------- */
-  .empty{
-    margin-top:clamp(1.6rem,4vw,2.4rem);padding:clamp(1.8rem,5vw,3rem) 0;
-    border-top:1px solid var(--rule-2);
+  .scard{
+    position:relative;display:flex;flex-direction:column;gap:.85rem;min-width:0;
+    padding:18px 18px 15px;
+    border:1px solid var(--line);border-radius:3px;
+    background:var(--paper-tex),var(--panel);
+    box-shadow:3px 3px 0 rgba(184,168,136,.42),0 4px 10px rgba(69,55,25,.08);
+    transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .18s,box-shadow .18s;
   }
-  .empty-t{font:400 clamp(1.35rem,3.4vw,1.8rem)/1.15 var(--serif);letter-spacing:-.015em}
-  .empty-n{margin-top:.5rem;max-inline-size:42ch;color:var(--muted);font-size:.9rem}
-  .reset{
-    margin-top:1.2rem;padding:.7rem 1.05rem;border-radius:2rem;
-    background:var(--ink);color:var(--paper);
-    font:600 .68rem/1 var(--mono);letter-spacing:.13em;text-transform:uppercase;
-    transition:background .16s;
+  .scard::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:4px;
+    background:var(--stripe,var(--green-fill));
+    transition:width .18s;
   }
-  .reset:hover{background:var(--gold)}
+  .scard:hover,.scard:focus-visible{
+    transform:translate(-2px,-3px);
+    border-color:var(--accent);
+    box-shadow:5px 5px 0 rgba(147,64,36,.24),0 10px 20px rgba(69,55,25,.12);
+  }
+  .scard:active{transform:translate(0,0)}
+
+  .scard-top{display:flex;align-items:center;gap:10px;padding-left:4px}
+  .scard-mark{
+    flex:0 0 auto;width:36px;height:36px;border-radius:2px;
+    display:grid;place-items:center;
+    background:var(--tag-bg,var(--green-fill));
+    border:1px solid var(--tag-bd,var(--ink));
+    color:var(--tag-fg,var(--panel));
+    box-shadow:2px 2px 0 rgba(184,168,136,.5);
+    font:700 .72rem/1 var(--mono);letter-spacing:.03em;
+  }
+  .scard-tag{
+    padding:4px 8px;border:1px solid var(--line);border-radius:2px;
+    background:var(--paper-tint);color:var(--muted);
+    font:600 .57rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .scard-go{
+    margin-left:auto;color:var(--muted);font-size:1.05rem;line-height:1;
+    transition:transform .18s,color .18s;
+  }
+  .scard:hover .scard-go,.scard:focus-visible .scard-go{
+    transform:translate(2px,-2px);color:var(--accent);
+  }
+
+  .scard-body{min-width:0;padding-left:4px}
+  .scard-title{
+    font:700 1.24rem/1.16 var(--serif);letter-spacing:-.015em;color:var(--ink);
+    transition:color .18s;
+  }
+  .scard:hover .scard-title,.scard:focus-visible .scard-title{color:var(--accent)}
+  .scard-desc{
+    margin-top:.4rem;color:var(--muted);font-size:.875rem;line-height:1.52;
+  }
+
+  .scard-foot{
+    margin-top:auto;padding:10px 0 0 4px;border-top:1px dashed var(--line);
+    display:flex;align-items:center;gap:8px;min-width:0;
+  }
+  .scard-live{
+    flex:0 0 auto;width:6px;height:6px;border-radius:50%;
+    background:var(--ok);
+  }
+  .scard-host{
+    min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    color:var(--dim);font:500 .57rem/1.3 var(--mono);letter-spacing:.02em;
+  }
+  .scard-open{
+    margin-left:auto;flex:0 0 auto;
+    color:var(--green);font:700 .57rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+    transition:color .18s;
+  }
+  .scard:hover .scard-open,.scard:focus-visible .scard-open{color:var(--accent)}
+
+  /* ---------- empty state ---------- */
+  .state{
+    margin-top:1.5rem;padding:clamp(1.5rem,4.5vw,2.4rem);
+    border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:3px;
+    background:var(--paper-tex),var(--panel);
+    box-shadow:3px 3px 0 rgba(184,168,136,.42);
+  }
+  .state h3{margin:0 0 .5rem;font:400 clamp(1.35rem,3.6vw,1.65rem)/1.15 var(--serif);letter-spacing:-.01em}
+  .state p{margin:0;max-width:54ch;color:var(--muted);font-size:.88rem;line-height:1.62}
+  .state .btn-reset{
+    margin-top:1.1rem;padding:11px 16px;border-radius:3px;
+    background:var(--green-fill);color:var(--panel);
+    font:700 .64rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+  }
+  .state .btn-reset:hover{background:var(--accent)}
 
   /* ---------- footer ---------- */
-  .foot{margin-top:clamp(2.4rem,7vw,4.5rem);border-top:1px solid var(--rule-2);padding:1.3rem 0 0}
-  .foot-in{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:baseline;justify-content:space-between}
-  .foot-note{max-inline-size:56ch;color:var(--faint);font-size:.79rem;line-height:1.6}
-  .foot-nav{display:flex;gap:1.3rem}
-  .foot-nav a{font:600 .66rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);transition:color .16s}
-  .foot-nav a:hover{color:var(--gold)}
+  .foot{
+    display:flex;flex-wrap:wrap;gap:10px 24px;align-items:baseline;
+    margin-top:clamp(3rem,8vw,4.5rem);padding:1.4rem 0 2rem;
+    border-top:3px double var(--line);
+  }
+  .foot p{
+    color:var(--muted);
+    font:500 .58rem/1.7 var(--mono);letter-spacing:.09em;text-transform:uppercase;
+  }
+  .foot-nav{margin-left:auto;display:flex;gap:14px}
+  .foot-nav a{
+    color:var(--green);font:700 .58rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+    transition:color .18s;
+  }
+  .foot-nav a:hover{color:var(--accent)}
 
-  /* ---------- breakpoints ---------- */
-  @media (min-width:880px){
-    .filters{flex-wrap:wrap;padding-top:.9rem}
+  /* ---------- mobile ---------- */
+  @media(max-width:480px){
+    .nm{font-size:1.22rem}
+    .sub,.find-kbd{display:none}
+    .mark{width:32px;height:32px;font-size:1.05rem}
+    .pill-link{padding:.48rem .58rem;font-size:.55rem;letter-spacing:.1em}
+    .head{padding:1.1rem;outline-offset:-5px}
+    #q{padding:11px 6px}
+    .searchfield .sicon{padding-left:8px}
+    .submit{padding-inline:.9rem}
+    .types{gap:.35rem}
+    .type{padding:.42rem .75rem;font-size:.78rem;min-height:36px}
+    .block-head .muted{display:none}
   }
-  @media (max-width:879px){
-    /* bleed to the screen edge so a chip cuts off there, not mid-shell */
-    .rail-clip{margin:-.35rem calc(-1 * var(--gutter))}
-    .filters{
-      overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
-      /* scroll-padding keeps the first chip on the gutter, not flush to the edge */
-      scroll-padding-inline:var(--gutter);
-      padding:.4rem var(--gutter) 2.4rem;margin-bottom:-2.4rem;
-    }
-    .chip{scroll-snap-align:start}
-  }
-  @media (max-width:640px){
-    :root{--gutter:1.15rem;--bar:2.3rem}
-    .mast-in{min-height:58px}
-    .brand-sub{display:none}
-    .mast-nav{gap:1rem}
-    .mast-nav a{font-size:.66rem;letter-spacing:.08em}
-    .mast-nav .go{padding:.55rem .7rem}
-    .find-kbd{display:none}
-    .intro{padding:1.7rem 0 1.2rem;gap:1.3rem}
-    .kicker{margin-bottom:.95rem;font-size:.6rem;letter-spacing:.16em}
-    h1{font-size:clamp(2.2rem,9.6vw,3rem)}
-    .lede{font-size:.93rem;line-height:1.55}
-    .stats{padding-top:.85rem;gap:.55rem}
-    .stats dt{font-size:.6rem}
-    .stats dd{font-size:1.5rem}
-    .dir-head{padding-top:1.6rem}
-    .filters{padding-top:.55rem}
-    .shelf-head{padding-top:.85rem}
-    .shelf-meta{font-size:.6rem}
-    .row{grid-template-columns:var(--bar) minmax(0,1fr) auto;grid-template-areas:"no body tag";padding:.78rem .5rem .78rem 0;column-gap:.7rem}
-    .row-tag{justify-self:end;padding:.16rem .42rem;font-size:.58rem;letter-spacing:.08em}
-    .row-title{font-size:.97rem;line-height:1.32}
-    .row-desc{font-size:.81rem;line-height:1.45;margin-top:.12rem}
-    .row-go{display:none}
-  }
-  @media (hover:none){
-    .ri:hover::before{opacity:0;transform:scaleY(.35)}
-    .ri:hover .row{transform:none}
-    .ri:hover .row-title{color:var(--ink)}
-    .ri:hover .row-no{color:var(--faint)}
-    .ri:hover .row-tag{color:var(--faint);border-color:var(--rule)}
-    .ri:hover .row-go{transform:none;color:var(--faint)}
-  }
-  @media (prefers-reduced-motion:reduce){
+
+  @media(prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
-    .kicker,h1,.intro-side{animation:none}
-    h1 em::after{animation:none;transform:scaleX(1)}
-    .row,.ri::before,.row-go{transition:none}
+    *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
   }
 </style>
 </head>
-<body>
-<header class="mast">
-  <div class="shell mast-in">
-    <a class="brand" href="./hub.html" aria-label="Praha Media Hub — reload the index">
-      <span class="mark" aria-hidden="true">bf</span>
-      <span class="brand-txt">
-        <span class="brand-name">Praha</span>
-        <span class="brand-sub">Media Hub</span>
+<body id="top">
+
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="brand" id="brandTop" href="#top" aria-label="Praha Media Hub — reset filters and scroll to top">
+      <span class="mark" aria-hidden="true">ph</span>
+      <span class="names">
+        <span class="nm">Praha Hub</span>
+        <span class="sub">My sites</span>
       </span>
     </a>
-    <nav class="mast-nav" aria-label="Elsewhere">
-      <a href="#directory">Directory</a>
-      <a class="go" href="https://beckyfinds.prahabrowser.workers.dev/">Beckyfinds &#8599;</a>
+    <nav class="mhead-right" aria-label="Primary navigation">
+      <a class="pill-link" href="#directory">Sites <span class="cnt" id="navCount">14</span></a>
+      <a class="pill-link" href="https://beckyfinds.prahabrowser.workers.dev/">Beckyfinds <span aria-hidden="true">&#8599;</span></a>
     </nav>
   </div>
 </header>
 
 <main class="shell">
 
-  <section class="intro" aria-labelledby="page-title">
-    <div class="intro-copy">
-      <p class="kicker"><span class="pip" aria-hidden="true"></span>Index N&ordm; 01 &middot; kept by hand</p>
-      <h1 id="page-title">The open web,<br><em>filed</em> shelf<br>by shelf.</h1>
-    </div>
-    <div class="intro-side">
-      <p class="lede">Where to watch, read, download and look things up &mdash; <b><span data-shelves>11</span> shelves</b> of it, checked one row at a time. Nothing is hosted here; every row is a door, and every door opens in a new tab.</p>
-      <dl class="stats">
-        <div><dt>Entries</dt><dd id="statEntries">50</dd></div>
-        <div><dt>Shelves</dt><dd id="statShelves">11</dd></div>
-        <div><dt>Media hosted</dt><dd>00</dd></div>
-      </dl>
+  <section class="head" aria-labelledby="page-title">
+    <div class="head-grid">
+      <div class="head-main">
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Archival directory &middot; <span id="heroSiteTotal">14</span> live apps</p>
+        <h1 id="page-title">Every <em>Flock</em> site,<br>in one place.</h1>
+        <p class="lede">Your own deployed web apps across cinema, reading, live sports, photo tools, and spiritual study — cleanly indexed with zero external clutter.</p>
+
+        <form class="searchbar" id="searchForm" autocomplete="off" role="search">
+          <div class="searchfield">
+            <span class="sicon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>
+            </span>
+            <input id="q" type="search" placeholder="Search 14 owned sites…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search your sites">
+            <kbd class="find-kbd" aria-hidden="true">/</kbd>
+            <button type="button" class="clearq" id="clearQ" aria-label="Clear search" hidden>Clear</button>
+          </div>
+          <button class="submit" type="submit">Find</button>
+        </form>
+
+        <div class="types" id="rail" role="group" aria-label="Filter by collection">
+          <button type="button" class="type on" data-target="all" aria-pressed="true">All sites <span class="type-n">14</span></button>
+          <button type="button" class="type" data-target="cinema" aria-pressed="false">Cinema &amp; Watchlists <span class="type-n">4</span></button>
+          <button type="button" class="type" data-target="reading" aria-pressed="false">Reading <span class="type-n">3</span></button>
+          <button type="button" class="type" data-target="news" aria-pressed="false">News &amp; Scores <span class="type-n">3</span></button>
+          <button type="button" class="type" data-target="tools" aria-pressed="false">Studio &amp; Directory <span class="type-n">2</span></button>
+          <button type="button" class="type" data-target="spiritual" aria-pressed="false">Spiritual <span class="type-n">2</span></button>
+        </div>
+      </div>
+
+      <aside class="hero-deck" aria-label="Quick launch highlights">
+        <dl class="deck-stats">
+          <div><dt>Owned</dt><dd id="statSites">14</dd></div>
+          <div><dt>Groups</dt><dd id="statGroups">5</dd></div>
+          <div><dt>External</dt><dd>00</dd></div>
+        </dl>
+        <div class="deck-pills">
+          <a class="deck-link" href="https://beckyfinds.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer">
+            <span>Beckyfinds</span><small>Link Index &#8599;</small>
+          </a>
+          <a class="deck-link" href="https://flockpie.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer">
+            <span>FlockPie</span><small>Discovery &#8599;</small>
+          </a>
+          <a class="deck-link" href="https://edit-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer">
+            <span>Edit Flocks</span><small>Photo Studio &#8599;</small>
+          </a>
+        </div>
+      </aside>
     </div>
   </section>
 
-  <div class="toolbar">
-    <div class="toolbar-in">
-      <div class="find">
-        <svg class="find-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
-        <input type="search" id="q" placeholder="Search the directory&hellip;" autocomplete="off" spellcheck="false" aria-label="Search every entry in the directory">
-        <kbd class="find-kbd" aria-hidden="true">/</kbd>
-        <button type="button" class="find-clear" id="clearQ" hidden>Clear</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="dir-head" id="directory">
-    <p class="dir-label">The directory</p>
-    <p class="dir-count" id="count" role="status" aria-live="polite">50 entries</p>
-  </div>
-
-  <div class="rail-clip">
-  <div class="filters" id="rail" role="group" aria-label="Filter by shelf">
-      <button type="button" class="chip is-on" data-target="all" aria-pressed="true">Everything<span class="chip-n">50</span></button>
-      <button type="button" class="chip" data-target="flocks" aria-pressed="false">Flock sites<span class="chip-n">9</span></button>
-      <button type="button" class="chip" data-target="comics" aria-pressed="false">Comics<span class="chip-n">3</span></button>
-      <button type="button" class="chip" data-target="manga" aria-pressed="false">Manga<span class="chip-n">5</span></button>
-      <button type="button" class="chip" data-target="books" aria-pressed="false">Books &amp; novels<span class="chip-n">4</span></button>
-      <button type="button" class="chip" data-target="movies" aria-pressed="false">Movies &amp; series<span class="chip-n">5</span></button>
-      <button type="button" class="chip" data-target="anime" aria-pressed="false">Anime &amp; cartoons<span class="chip-n">5</span></button>
-      <button type="button" class="chip" data-target="drama" aria-pressed="false">K-drama<span class="chip-n">2</span></button>
-      <button type="button" class="chip" data-target="sports" aria-pressed="false">Live TV &amp; sports<span class="chip-n">5</span></button>
-      <button type="button" class="chip" data-target="downloads" aria-pressed="false">Downloads<span class="chip-n">2</span></button>
-      <button type="button" class="chip" data-target="beckyfinds" aria-pressed="false">Beckyfinds vault<span class="chip-n">6</span></button>
-      <button type="button" class="chip" data-target="tools" aria-pressed="false">Core tools<span class="chip-n">4</span></button>
-  </div>
+  <div class="dir-bar" id="directory">
+    <p class="dir-label">Your sites</p>
+    <button type="button" class="dir-reset" id="barReset" hidden>Show all</button>
+    <p class="dir-count" id="count" role="status" aria-live="polite">14 sites</p>
   </div>
 
   <div id="list">
-<section class="shelf" data-shelf="flocks" aria-labelledby="t-flocks">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-flocks"><span class="shelf-mark" aria-hidden="true"></span>Flock sites</h2>
-      <p class="shelf-note">Our own panels, each hosted on a Cloudflare Worker.</p>
-    </div>
-    <span class="shelf-meta">9 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://news-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="news flocks indian cinema, hollywood and superhero news. news flocks news news flock sites"><span class="row-no" aria-hidden="true">01</span><span class="row-body"><span class="row-title">News Flocks</span><span class="row-desc">Indian cinema, Hollywood and superhero news.</span></span><span class="row-tag">News</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://wrestling-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="wrestling flocks wrestling news and social post creation. wrestling flocks news news flock sites"><span class="row-no" aria-hidden="true">02</span><span class="row-body"><span class="row-title">Wrestling Flocks</span><span class="row-desc">Wrestling news and social post creation.</span></span><span class="row-tag">News</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://flockpie.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="flockpie explore film and tv with pie ratings. flockpie discovery discovery flock sites"><span class="row-no" aria-hidden="true">03</span><span class="row-body"><span class="row-title">FlockPie</span><span class="row-desc">Explore film and TV with pie ratings.</span></span><span class="row-tag">Discovery</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://boxoffice-flock.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="boxoffice flock box-office figures for india, the us and the uk. boxoffice flock box office box office flock sites"><span class="row-no" aria-hidden="true">04</span><span class="row-body"><span class="row-title">Boxoffice Flock</span><span class="row-desc">Box-office figures for India, the US and the UK.</span></span><span class="row-tag">Box office</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://book-flock.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="book flock discover books and read available editions on-site. book flock books books flock sites"><span class="row-no" aria-hidden="true">05</span><span class="row-body"><span class="row-title">Book Flock</span><span class="row-desc">Discover books and read available editions on-site.</span></span><span class="row-tag">Books</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://manga-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="manga flocks search manga and webtoons and resume reading. manga flocks manga manga flock sites"><span class="row-no" aria-hidden="true">06</span><span class="row-body"><span class="row-title">Manga Flocks</span><span class="row-desc">Search manga and webtoons and resume reading.</span></span><span class="row-tag">Manga</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://comics-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="comics flocks browse comics and read issues from supported sources. comics flocks comics comics flock sites"><span class="row-no" aria-hidden="true">07</span><span class="row-body"><span class="row-title">Comics Flocks</span><span class="row-desc">Browse comics and read issues from supported sources.</span></span><span class="row-tag">Comics</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://world-cricket-scores.plant-currency-6c1.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="cric flocks live cricket scores, fixtures and squads. cric flocks cricket cricket flock sites"><span class="row-no" aria-hidden="true">08</span><span class="row-body"><span class="row-title">Cric Flocks</span><span class="row-desc">Live cricket scores, fixtures and squads.</span></span><span class="row-tag">Cricket</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://flocksaga.prahabrowser.workers.dev/#/" target="_blank" rel="noopener noreferrer" data-search="chronoflock flocksaga mcu arrowverse watch order timelines movies flock sites"><span class="row-no" aria-hidden="true">09</span><span class="row-body"><span class="row-title">ChronoFlock</span><span class="row-desc">Track MCU and Arrowverse watch orders and episode progress.</span></span><span class="row-tag">Watch order</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+    <section class="block" data-shelf="cinema" aria-labelledby="t-cinema">
+      <div class="block-head">
+        <h2 id="t-cinema"><span class="num">01</span> Cinema &amp; Watchlists</h2>
+        <span class="muted">4 sites</span>
+      </div>
+      <div class="site-grid cols-2">
+        <a class="scard" href="https://beckyfinds.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="beckyfinds movies series download links stremio addons torrent magnet cinema watchlists" style="--stripe:#244e3f;--tag-bg:#244e3f;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">BF</span>
+            <span class="scard-tag">Link Index</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">Beckyfinds</h3>
+            <p class="scard-desc">Search films and series and pull download, host, and magnet links from Stremio addons.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">beckyfinds.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
 
-<section class="shelf" data-shelf="comics" aria-labelledby="t-comics">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-comics"><span class="shelf-mark" aria-hidden="true"></span>Comics</h2>
-      <p class="shelf-note">Online readers and direct issue downloads.</p>
-    </div>
-    <span class="shelf-meta">3 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://readcomicsonline.ru/" target="_blank" rel="noopener noreferrer" data-search="read comics online browse comics and read issues on readcomicsonline.ru. read comics online readcomicsonline rco comic issues reader comics"><span class="row-no" aria-hidden="true">10</span><span class="row-body"><span class="row-title">Read Comics Online</span><span class="row-desc">Browse comics and read issues on readcomicsonline.ru.</span></span><span class="row-tag">Reader</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://batcave.biz/" target="_blank" rel="noopener noreferrer" data-search="batcave comics direct comic reader with isp dns bypass integrated. batcave comics read dc marvel independent bypass doh reader comics"><span class="row-no" aria-hidden="true">11</span><span class="row-body"><span class="row-title">Batcave Comics</span><span class="row-desc">Direct comic reader with ISP DNS bypass integrated.</span></span><span class="row-tag">Reader</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://getcomics.org/" target="_blank" rel="noopener noreferrer" data-search="getcomics direct comic issue downloads in cbr/cbz formats. getcomics comic download cbr cbz marvel dc image download comics"><span class="row-no" aria-hidden="true">12</span><span class="row-body"><span class="row-title">GetComics</span><span class="row-desc">Direct comic issue downloads in CBR/CBZ formats.</span></span><span class="row-tag">Download</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+        <a class="scard" href="https://flockpie.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="flockpie film tv discovery audience verdict pie ratings watchlist cinema" style="--stripe:#934024;--tag-bg:#934024;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">FP</span>
+            <span class="scard-tag">Discovery</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">FlockPie</h3>
+            <p class="scard-desc">Discover films and series, explore audience verdict slices, and share custom cards.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">flockpie.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
 
-<section class="shelf" data-shelf="manga" aria-labelledby="t-manga">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-manga"><span class="shelf-mark" aria-hidden="true"></span>Manga</h2>
-      <p class="shelf-note">Serial chapters, scanlations and webtoons.</p>
-    </div>
-    <span class="shelf-meta">5 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://weebcentral.com" target="_blank" rel="noopener noreferrer" data-search="weebcentral high speed manga reader with latest scanlations. weebcentral manga read chapters online english manga manga"><span class="row-no" aria-hidden="true">13</span><span class="row-body"><span class="row-title">WeebCentral</span><span class="row-desc">High speed manga reader with latest scanlations.</span></span><span class="row-tag">Manga</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://mangadot.net/" target="_blank" rel="noopener noreferrer" data-search="mangadot comprehensive manga, manhwa and webtoon directory. mangadot manga manhwa manhua reader releases manga manga"><span class="row-no" aria-hidden="true">14</span><span class="row-body"><span class="row-title">MangaDot</span><span class="row-desc">Comprehensive manga, manhwa and webtoon directory.</span></span><span class="row-tag">Manga</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://atsu.moe/" target="_blank" rel="noopener noreferrer" data-search="atsu manga clean modern reading experience for manga releases. atsu atsu3d manga reader clean minimal 3d manga manga"><span class="row-no" aria-hidden="true">15</span><span class="row-body"><span class="row-title">Atsu Manga</span><span class="row-desc">Clean modern reading experience for manga releases.</span></span><span class="row-tag">3D Manga</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://comix.to/" target="_blank" rel="noopener noreferrer" data-search="comix curated manga chapters and graphic novel reader. comix manga comics graphic novels reader manga manga"><span class="row-no" aria-hidden="true">16</span><span class="row-body"><span class="row-title">Comix</span><span class="row-desc">Curated manga chapters and graphic novel reader.</span></span><span class="row-tag">Manga</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://mkissa.to/" target="_blank" rel="noopener noreferrer" data-search="mkissa fast chapter loading and popular manga series. mkissa kissmanga alternative manga reader chapters manga manga"><span class="row-no" aria-hidden="true">17</span><span class="row-body"><span class="row-title">MKissa</span><span class="row-desc">Fast chapter loading and popular manga series.</span></span><span class="row-tag">Manga</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+        <a class="scard" href="https://boxoffice-flock.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="boxoffice flock box office india us uk records advance booking collections cinema" style="--stripe:#8a5e17;--tag-bg:#8a5e17;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">BO</span>
+            <span class="scard-tag">Box Office</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">Boxoffice Flock</h3>
+            <p class="scard-desc">Live box-office collections, records, and advance booking trackers for India, the US, and the UK.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">boxoffice-flock.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
 
-<section class="shelf" data-shelf="books" aria-labelledby="t-books">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-books"><span class="shelf-mark" aria-hidden="true"></span>Books &amp; novels</h2>
-      <p class="shelf-note">Libraries, PDFs, EPUBs and translated web novels.</p>
-    </div>
-    <span class="shelf-meta">4 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://oceanofpdf.com/new-releases/" target="_blank" rel="noopener noreferrer" data-search="oceanofpdf direct pdf &amp; epub downloads for popular books. oceanofpdf pdf epub books novel download books books &amp; novels"><span class="row-no" aria-hidden="true">18</span><span class="row-body"><span class="row-title">OceanOfPDF</span><span class="row-desc">Direct PDF &amp; EPUB downloads for popular books.</span></span><span class="row-tag">Books</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://annas-archive.gl/" target="_blank" rel="noopener noreferrer" data-search="anna's archive largest shadow library search engine for books and papers. annas archive shadow library books papers search library books &amp; novels"><span class="row-no" aria-hidden="true">19</span><span class="row-body"><span class="row-title">Anna's Archive</span><span class="row-desc">Largest shadow library search engine for books and papers.</span></span><span class="row-tag">Library</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://archive.org/" target="_blank" rel="noopener noreferrer" data-search="internet archive millions of free books, movies, software and music. internet archive wayback machine library media audio books universal books &amp; novels"><span class="row-no" aria-hidden="true">20</span><span class="row-body"><span class="row-title">Internet Archive</span><span class="row-desc">Millions of free books, movies, software and music.</span></span><span class="row-tag">Universal</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://kagane.moe/" target="_blank" rel="noopener noreferrer" data-search="kagane novels translated web novels, light novels and fantasy reads. kagane web novel light novel translation fantasy web novels books &amp; novels"><span class="row-no" aria-hidden="true">21</span><span class="row-body"><span class="row-title">Kagane Novels</span><span class="row-desc">Translated web novels, light novels and fantasy reads.</span></span><span class="row-tag">Web Novels</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+        <a class="scard" href="https://flocksaga.prahabrowser.workers.dev/#/" target="_blank" rel="noopener noreferrer" data-search="flocksaga chronoflock mcu arrowverse marvel jurassic world park watch order multiverse timeline cinema" style="--stripe:#244e3f;--tag-bg:#244e3f;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">CF</span>
+            <span class="scard-tag">Watch Orders</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">ChronoFlock</h3>
+            <p class="scard-desc">Interactive Arrowverse, MCU, and Jurassic World watch orders, timelines, and episode progress tracking.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">flocksaga.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
+      </div>
+    </section>
 
-<section class="shelf" data-shelf="movies" aria-labelledby="t-movies">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-movies"><span class="shelf-mark" aria-hidden="true"></span>Movies &amp; series</h2>
-      <p class="shelf-note">Features, episodic television and binge hubs.</p>
-    </div>
-    <span class="shelf-meta">5 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://atlantic.bz/" target="_blank" rel="noopener noreferrer" data-search="atlantic movies clean hd streaming for latest movies and series. atlantic movies tv shows streaming cinema releases movies movies &amp; series"><span class="row-no" aria-hidden="true">22</span><span class="row-body"><span class="row-title">Atlantic Movies</span><span class="row-desc">Clean HD streaming for latest movies and series.</span></span><span class="row-tag">Movies</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://nepu.io/" target="_blank" rel="noopener noreferrer" data-search="nepu stream fast zero-ad cinema and series streaming hub. nepu movies series stream no ads high quality stream movies &amp; series"><span class="row-no" aria-hidden="true">23</span><span class="row-body"><span class="row-title">Nepu Stream</span><span class="row-desc">Fast zero-ad cinema and series streaming hub.</span></span><span class="row-tag">Stream</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://www.movy.sx/" target="_blank" rel="noopener noreferrer" data-search="movy 1080p full 1080p movies and trending television series. movy 1080p full hd movies tv shows series 1080p hd movies &amp; series"><span class="row-no" aria-hidden="true">24</span><span class="row-body"><span class="row-title">Movy 1080p</span><span class="row-desc">Full 1080p movies and trending television series.</span></span><span class="row-tag">1080p HD</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://flystream.net/" target="_blank" rel="noopener noreferrer" data-search="flystream high speed buffer-free movie and episodic streaming. flystream live movies fast streaming player servers stream movies &amp; series"><span class="row-no" aria-hidden="true">25</span><span class="row-body"><span class="row-title">FlyStream</span><span class="row-desc">High speed buffer-free movie and episodic streaming.</span></span><span class="row-tag">Stream</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://www.1shows.org/" target="_blank" rel="noopener noreferrer" data-search="1shows dedicated web series, seasons and tv show binge hub. 1shows shows series binge episodes seasons hd tv series movies &amp; series"><span class="row-no" aria-hidden="true">26</span><span class="row-body"><span class="row-title">1Shows</span><span class="row-desc">Dedicated web series, seasons and TV show binge hub.</span></span><span class="row-tag">TV Series</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+    <section class="block" data-shelf="reading" aria-labelledby="t-reading">
+      <div class="block-head">
+        <h2 id="t-reading"><span class="num">02</span> Reading</h2>
+        <span class="muted">3 sites</span>
+      </div>
+      <div class="site-grid">
+        <a class="scard" href="https://book-flock.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="book flock books novels editions classics public domain reader reading" style="--stripe:#244e3f;--tag-bg:#244e3f;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">BK</span>
+            <span class="scard-tag">Books</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">Book Flock</h3>
+            <p class="scard-desc">Search books, browse new public-domain releases, and read curated classic editions on-site.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">book-flock.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
 
-<section class="shelf" data-shelf="anime" aria-labelledby="t-anime">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-anime"><span class="shelf-mark" aria-hidden="true"></span>Anime &amp; cartoons</h2>
-      <p class="shelf-note">Seasonal anime, sub and dub, plus animation.</p>
-    </div>
-    <span class="shelf-meta">5 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://reanime.cz/home" target="_blank" rel="noopener noreferrer" data-search="reanime latest seasonal anime episodes with sub &amp; dub. reanime anime sub dub streaming episodes anime anime &amp; cartoons"><span class="row-no" aria-hidden="true">27</span><span class="row-body"><span class="row-title">ReAnime</span><span class="row-desc">Latest seasonal anime episodes with sub &amp; dub.</span></span><span class="row-tag">Anime</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://gotaku.to/browse" target="_blank" rel="noopener noreferrer" data-search="gotaku huge anime catalog with multiple streaming servers. gotaku anime streaming otaku series movies browse otaku hub anime &amp; cartoons"><span class="row-no" aria-hidden="true">28</span><span class="row-body"><span class="row-title">GoTaku</span><span class="row-desc">Huge anime catalog with multiple streaming servers.</span></span><span class="row-tag">Otaku Hub</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://miruro.cx/" target="_blank" rel="noopener noreferrer" data-search="miruro modern, beautiful anime streaming interface. miruro anime modern minimal fast player modern anime &amp; cartoons"><span class="row-no" aria-hidden="true">29</span><span class="row-body"><span class="row-title">Miruro</span><span class="row-desc">Modern, beautiful anime streaming interface.</span></span><span class="row-tag">Modern</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://kotoplay.to/" target="_blank" rel="noopener noreferrer" data-search="kotoplay ongoing and completed anime series in high quality. kotoplay anime sub dub releases ongoing completed anime anime &amp; cartoons"><span class="row-no" aria-hidden="true">30</span><span class="row-body"><span class="row-title">KotoPlay</span><span class="row-desc">Ongoing and completed anime series in high quality.</span></span><span class="row-tag">Anime</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://www.wco.tv/" target="_blank" rel="noopener noreferrer" data-search="wco cartoons classic and modern cartoons, animations and ova. wco watchcartoononline cartoons animations retro movies cartoons anime &amp; cartoons"><span class="row-no" aria-hidden="true">31</span><span class="row-body"><span class="row-title">WCO Cartoons</span><span class="row-desc">Classic and modern cartoons, animations and OVA.</span></span><span class="row-tag">Cartoons</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+        <a class="scard" href="https://manga-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="manga flocks manga manhwa webtoons chapters shelf resume reading" style="--stripe:#934024;--tag-bg:#934024;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">MF</span>
+            <span class="scard-tag">Manga</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">Manga Flocks</h3>
+            <p class="scard-desc">Search manga, manhwa, and webtoons and pick up chapters right where you left off.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">manga-flocks.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
 
-<section class="shelf" data-shelf="drama" aria-labelledby="t-drama">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-drama"><span class="shelf-mark" aria-hidden="true"></span>K-drama</h2>
-      <p class="shelf-note">Korean and pan-Asian drama with subtitles.</p>
-    </div>
-    <span class="shelf-meta">2 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://k-drama.in/" target="_blank" rel="noopener noreferrer" data-search="k-drama online latest korean dramas with english subtitles. kdrama k-drama korean drama episodes romance thriller k-drama k-drama"><span class="row-no" aria-hidden="true">32</span><span class="row-body"><span class="row-title">K-Drama Online</span><span class="row-desc">Latest Korean dramas with English subtitles.</span></span><span class="row-tag">K-Drama</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://goplay.su/" target="_blank" rel="noopener noreferrer" data-search="goplay drama pan-asian drama streaming: k-drama, c-drama &amp; j-drama. goplay asian drama korean chinese japanese series asian drama k-drama"><span class="row-no" aria-hidden="true">33</span><span class="row-body"><span class="row-title">GoPlay Drama</span><span class="row-desc">Pan-Asian drama streaming: K-Drama, C-Drama &amp; J-Drama.</span></span><span class="row-tag">Asian Drama</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+        <a class="scard" href="https://comics-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="comics flocks comics cbz cbr issues reader marvel dc reading" style="--stripe:#934024;--tag-bg:#934024;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">CM</span>
+            <span class="scard-tag">Comics</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">Comics Flocks</h3>
+            <p class="scard-desc">Browse comics across supported sources and read issues in an integrated CBZ/CBR reader.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">comics-flocks.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
+      </div>
+    </section>
 
-<section class="shelf" data-shelf="sports" aria-labelledby="t-sports">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-sports"><span class="shelf-mark" aria-hidden="true"></span>Live TV &amp; sports</h2>
-      <p class="shelf-note">Channels, fixtures and pay-per-view.</p>
-    </div>
-    <span class="shelf-meta">5 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://thedaddy.li/" target="_blank" rel="noopener noreferrer" data-search="thedaddy live hundreds of global 24/7 tv channels and live sports. thedaddy live tv channels sports football cricket streaming live tv live tv &amp; sports"><span class="row-no" aria-hidden="true">34</span><span class="row-body"><span class="row-title">TheDaddy Live</span><span class="row-desc">Hundreds of global 24/7 TV channels and live sports.</span></span><span class="row-tag">Live TV</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://zlive.st/" target="_blank" rel="noopener noreferrer" data-search="zlive tv live match coverage for football, tennis and fighting. zlive live sports football soccer basketball ufc streams sports live tv &amp; sports"><span class="row-no" aria-hidden="true">35</span><span class="row-body"><span class="row-title">ZLive TV</span><span class="row-desc">Live match coverage for football, tennis and fighting.</span></span><span class="row-tag">Sports</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://ntv.st/matches/raptor" target="_blank" rel="noopener noreferrer" data-search="ntv sports live event match listings and multi-camera streams. ntv sports matches fixtures soccer live stream matches live tv &amp; sports"><span class="row-no" aria-hidden="true">36</span><span class="row-body"><span class="row-title">NTV Sports</span><span class="row-desc">Live event match listings and multi-camera streams.</span></span><span class="row-tag">Matches</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://ppv.st/" target="_blank" rel="noopener noreferrer" data-search="ppv.st pay-per-view live boxing, mma, ufc and fight nights. ppv pay per view boxing ufc mma events live ppv stream live tv &amp; sports"><span class="row-no" aria-hidden="true">37</span><span class="row-body"><span class="row-title">PPV.st</span><span class="row-desc">Pay-per-view live boxing, MMA, UFC and fight nights.</span></span><span class="row-tag">PPV Stream</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://strmfree.pk/" target="_blank" rel="noopener noreferrer" data-search="streamfree pk live cricket, football and regional asian sports streaming. strmfree cricket live sports pakistan streams sports live tv &amp; sports"><span class="row-no" aria-hidden="true">38</span><span class="row-body"><span class="row-title">StreamFree PK</span><span class="row-desc">Live cricket, football and regional Asian sports streaming.</span></span><span class="row-tag">Sports</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+    <section class="block" data-shelf="news" aria-labelledby="t-news">
+      <div class="block-head">
+        <h2 id="t-news"><span class="num">03</span> News &amp; Scores</h2>
+        <span class="muted">3 sites</span>
+      </div>
+      <div class="site-grid">
+        <a class="scard" href="https://news-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="news flocks headlines indian cinema bollywood hollywood superhero social post news" style="--stripe:#8a5e17;--tag-bg:#8a5e17;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">NF</span>
+            <span class="scard-tag">Headlines</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">News Flocks</h3>
+            <p class="scard-desc">Indian cinema, Hollywood, and superhero headlines with an integrated square social post maker.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">news-flocks.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
 
-<section class="shelf" data-shelf="downloads" aria-labelledby="t-downloads">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-downloads"><span class="shelf-mark" aria-hidden="true"></span>Downloads</h2>
-      <p class="shelf-note">Direct file lists for offline viewing.</p>
-    </div>
-    <span class="shelf-meta">2 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://mkvbase.site/" target="_blank" rel="noopener noreferrer" data-search="mkvbase direct high-speed mkv movie downloads in 720p/1080p. mkvbase mkv movies direct download dual audio 1080p mkv direct downloads"><span class="row-no" aria-hidden="true">39</span><span class="row-body"><span class="row-title">MkvBase</span><span class="row-desc">Direct high-speed MKV movie downloads in 720p/1080p.</span></span><span class="row-tag">MKV Direct</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://modlist.in/" target="_blank" rel="noopener noreferrer" data-search="modlist direct download lists for entertainment and media files. modlist apk movies series apps direct download downloads downloads"><span class="row-no" aria-hidden="true">40</span><span class="row-body"><span class="row-title">ModList</span><span class="row-desc">Direct download lists for entertainment and media files.</span></span><span class="row-tag">Downloads</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+        <a class="scard" href="https://wrestling-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="wrestling flocks wwe aew roh tna njpw match results news post maker" style="--stripe:#934024;--tag-bg:#934024;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">WF</span>
+            <span class="scard-tag">Wrestling</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">Wrestling Flocks</h3>
+            <p class="scard-desc">Pro wrestling news and match results across WWE, AEW, TNA, and NJPW with a post studio.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">wrestling-flocks.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
 
-<section class="shelf" data-shelf="beckyfinds" aria-labelledby="t-beckyfinds">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-beckyfinds"><span class="shelf-mark" aria-hidden="true"></span>Beckyfinds vault</h2>
-      <p class="shelf-note">Indexes for 1080p, 4K and dual-audio packs.</p>
-    </div>
-    <span class="shelf-meta">6 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://beckyfinds.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="beckyfinds search movies and series and find links from your configured addons. beckyfinds movies series search addon official beckyfinds vault"><span class="row-no" aria-hidden="true">41</span><span class="row-body"><span class="row-title">Beckyfinds</span><span class="row-desc">Search movies and series and find links from your configured addons.</span></span><span class="row-tag">Official</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://vegamovies.free/" target="_blank" rel="noopener noreferrer" data-search="vegamovies dual audio hollywood, bollywood &amp; web series. vegamovies dual audio 4k 1080p movies series download vault beckyfinds vault"><span class="row-no" aria-hidden="true">42</span><span class="row-body"><span class="row-title">VegaMovies</span><span class="row-desc">Dual audio Hollywood, Bollywood &amp; web series.</span></span><span class="row-tag">Vault</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://4khdhub.one/" target="_blank" rel="noopener noreferrer" data-search="4khdhub ultra hd 4k hdr downloads, remux and web rips. 4khdhub 4k hdr ultra hd web rips download 4k ultra beckyfinds vault"><span class="row-no" aria-hidden="true">43</span><span class="row-body"><span class="row-title">4kHdHub</span><span class="row-desc">Ultra HD 4K HDR downloads, remux and web rips.</span></span><span class="row-tag">4K Ultra</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://hdhub4u.fr/" target="_blank" rel="noopener noreferrer" data-search="hdhub4u fast hollywood, bollywood &amp; south cinema downloads. hdhub4u movies series fast download direct vault beckyfinds vault"><span class="row-no" aria-hidden="true">44</span><span class="row-body"><span class="row-title">HDHub4u</span><span class="row-desc">Fast Hollywood, Bollywood &amp; South cinema downloads.</span></span><span class="row-tag">Vault</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://movieparadise.org/" target="_blank" rel="noopener noreferrer" data-search="movieparadise direct download links for movies and tv series. movieparadise movies direct download links verified vault beckyfinds vault"><span class="row-no" aria-hidden="true">45</span><span class="row-body"><span class="row-title">MovieParadise</span><span class="row-desc">Direct download links for movies and TV series.</span></span><span class="row-tag">Vault</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://xdmovies.com/" target="_blank" rel="noopener noreferrer" data-search="xdmovies high efficiency x265 hevc small size movie rips. xdmovies x265 hevc compressed high quality movies x265 hevc beckyfinds vault"><span class="row-no" aria-hidden="true">46</span><span class="row-body"><span class="row-title">XDmovies</span><span class="row-desc">High efficiency x265 HEVC small size movie rips.</span></span><span class="row-tag">x265 HEVC</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+        <a class="scard" href="https://world-cricket-scores.plant-currency-6c1.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="cric flocks live cricket scores fixtures squads fantasy xi studio sports" style="--stripe:#244e3f;--tag-bg:#244e3f;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">CF</span>
+            <span class="scard-tag">Cricket</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">Cric Flocks</h3>
+            <p class="scard-desc">Live cricket scores, fixtures, squads, Fantasy XI builder, and YouTube broadcast tools.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">world-cricket-scores.plant-currency-6c1.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
+      </div>
+    </section>
 
-<section class="shelf" data-shelf="tools" aria-labelledby="t-tools">
-  <header class="shelf-head">
-    <div class="shelf-title">
-      <h2 id="t-tools"><span class="shelf-mark" aria-hidden="true"></span>Core tools</h2>
-      <p class="shelf-note">The wider catalogues this directory leans on.</p>
-    </div>
-    <span class="shelf-meta">4 entries</span>
-  </header>
-  <ol class="rows">
-    <li class="ri"><a class="row" href="https://start.me/p/L1rEYQ/osint4all" target="_blank" rel="noopener noreferrer" data-search="osint4all investigation &amp; open source intelligence hub. osint osint4all intelligence investigation tools osint core tools"><span class="row-no" aria-hidden="true">47</span><span class="row-body"><span class="row-title">OSINT4ALL</span><span class="row-desc">Investigation &amp; open source intelligence hub.</span></span><span class="row-tag">OSINT</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://fmhy.net/" target="_blank" rel="noopener noreferrer" data-search="fmhy freemediaheckyeah: the largest free resources wiki. fmhy freemediaheckyeah free media tools wiki vault wiki vault core tools"><span class="row-no" aria-hidden="true">48</span><span class="row-body"><span class="row-title">FMHY</span><span class="row-desc">FreeMediaHeckYeah: the largest free resources wiki.</span></span><span class="row-tag">Wiki Vault</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" data-search="youtube ad-free mobile video playback with ublock origin. youtube video web app adblock google web app core tools"><span class="row-no" aria-hidden="true">49</span><span class="row-body"><span class="row-title">YouTube</span><span class="row-desc">Ad-free mobile video playback with uBlock Origin.</span></span><span class="row-tag">Web App</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-    <li class="ri"><a class="row" href="https://music.youtube.com/" target="_blank" rel="noopener noreferrer" data-search="youtube music stream millions of songs with background playback. yt music streaming background play audio songs web app core tools"><span class="row-no" aria-hidden="true">50</span><span class="row-body"><span class="row-title">YouTube Music</span><span class="row-desc">Stream millions of songs with background playback.</span></span><span class="row-tag">Web App</span><span class="row-go" aria-hidden="true">&#8599;</span></a></li>
-  </ol>
-</section>
+    <section class="block" data-shelf="tools" aria-labelledby="t-tools">
+      <div class="block-head">
+        <h2 id="t-tools"><span class="num">04</span> Studio &amp; Directory</h2>
+        <span class="muted">2 sites</span>
+      </div>
+      <div class="site-grid cols-2">
+        <a class="scard" href="https://edit-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="edit flocks photo studio crop compress kb passport 300 dpi offline ai bg removal tools" style="--stripe:#244e3f;--tag-bg:#244e3f;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">EF</span>
+            <span class="scard-tag">Photo Studio</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">Edit Flocks</h3>
+            <p class="scard-desc">100% on-device photo studio for crop, exact-KB compression, 300 DPI passport sheets, and browser AI.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">edit-flocks.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
 
-<div class="empty" id="empty" hidden>
-  <p class="empty-t">Nothing filed under that.</p>
-  <p class="empty-n">No entry matches the current search and shelf. Try a shorter word &mdash; sources and titles both count.</p>
-  <button type="button" class="reset" id="reset">Reset the index</button>
-</div>
+        <a class="scard" href="https://pirate-flocks.prahabrowser.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="pirate flocks directory megathread categories search links tools" style="--stripe:#934024;--tag-bg:#934024;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">PF</span>
+            <span class="scard-tag">Directory</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">Pirate Flocks</h3>
+            <p class="scard-desc">Browse and search the indexed Pirate Flocks directory sorted by category.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">pirate-flocks.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="block" data-shelf="spiritual" aria-labelledby="t-spiritual">
+      <div class="block-head">
+        <h2 id="t-spiritual"><span class="num">05</span> Spiritual</h2>
+        <span class="muted">2 sites</span>
+      </div>
+      <div class="site-grid cols-2">
+        <a class="scard" href="https://moksha-flocks.prahabrowser.workers.dev/en/" target="_blank" rel="noopener noreferrer" data-search="moksha flocks bhagavad gita ramayana mahabharata jaap devotional vedic spiritual" style="--stripe:#8a5e17;--tag-bg:#8a5e17;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">MK</span>
+            <span class="scard-tag">Sanatan</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">Moksha Flocks</h3>
+            <p class="scard-desc">Read the Bhagavad Gita, Ramayana, and Mahabharata, keep a daily Jaap count, and play devotional audio.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">moksha-flocks.prahabrowser.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
+
+        <a class="scard" href="https://gracepath.plant-currency-6c1.workers.dev/" target="_blank" rel="noopener noreferrer" data-search="gracepath bible reading prayers rosary jesus prayer devotional offline pwa spiritual" style="--stripe:#244e3f;--tag-bg:#244e3f;--tag-bd:#242e26;--tag-fg:#fffaf0">
+          <div class="scard-top">
+            <span class="scard-mark" aria-hidden="true">GP</span>
+            <span class="scard-tag">Scripture</span>
+            <span class="scard-go" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="scard-body">
+            <h3 class="scard-title">GracePath</h3>
+            <p class="scard-desc">Offline-first Christian companion for Bible reading, daily devotionals, Rosary, and study.</p>
+          </div>
+          <div class="scard-foot">
+            <span class="scard-live" aria-hidden="true"></span>
+            <span class="scard-host">gracepath.plant-currency-6c1.workers.dev</span>
+            <span class="scard-open">Open</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <div class="state" id="empty" hidden>
+      <h3>No matching sites</h3>
+      <p>Nothing in your 14 owned sites matches that query and filter. Try a shorter keyword or reset the collection filter.</p>
+      <button type="button" class="btn-reset" id="reset">Reset filters</button>
+    </div>
   </div>
 
   <footer class="foot">
-    <div class="foot-in">
-      <p class="foot-note">Compiled by hand and revised when a door moves. Links lead to third&#8209;party sites; the hub hosts no media and promises no link.</p>
-      <nav class="foot-nav" aria-label="Footer">
-        <a href="#directory">Directory</a>
-        <a href="https://beckyfinds.prahabrowser.workers.dev/">Beckyfinds</a>
-        <a href="#page-title">Top &uarr;</a>
-      </nav>
-    </div>
+    <p>Praha Media Hub &middot; owned sites only</p>
+    <p>All 14 entries open your deployed Cloudflare Workers.</p>
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="#directory">Sites</a>
+      <a href="https://beckyfinds.prahabrowser.workers.dev/">Beckyfinds</a>
+      <a href="#top">Top &uarr;</a>
+    </nav>
   </footer>
-
 </main>
 
 <script>
-(function () {
-  var shelves = [].slice.call(document.querySelectorAll('.shelf'));
-  var groups = shelves.map(function (shelf) {
-    var rows = [].slice.call(shelf.querySelectorAll('.ri')).map(function (item) {
-      var link = item.querySelector('.row');
-      return { item: item, hay: (link.dataset.search + ' ' + link.textContent).replace(/\s+/g, ' ').toLowerCase() };
-    });
+(() => {
+  'use strict';
+
+  const shelves = Array.from(document.querySelectorAll('#list .block'));
+  const groups = shelves.map((shelf) => {
+    const cards = Array.from(shelf.querySelectorAll('.scard')).map((card) => ({
+      card,
+      hay: `${card.dataset.search || ''} ${card.textContent}`.replace(/\s+/g, ' ').toLowerCase()
+    }));
     return {
-      shelf: shelf, rows: rows, key: shelf.dataset.shelf,
-      meta: shelf.querySelector('.shelf-meta'), total: rows.length
+      shelf,
+      cards,
+      key: shelf.dataset.shelf,
+      meta: shelf.querySelector('.muted'),
+      total: cards.length
     };
   });
-  var total = groups.reduce(function (n, g) { return n + g.rows.length; }, 0);
 
-  var chips = [].slice.call(document.querySelectorAll('.chip'));
-  var input = document.getElementById('q');
-  var clearBtn = document.getElementById('clearQ');
-  var count = document.getElementById('count');
-  var empty = document.getElementById('empty');
-  var reset = document.getElementById('reset');
-  var current = 'all';
+  const total = groups.reduce((sum, g) => sum + g.total, 0);
+  const chips = Array.from(document.querySelectorAll('#rail .type'));
+  const form = document.getElementById('searchForm');
+  const input = document.getElementById('q');
+  const clearBtn = document.getElementById('clearQ');
+  const barReset = document.getElementById('barReset');
+  const count = document.getElementById('count');
+  const empty = document.getElementById('empty');
+  const reset = document.getElementById('reset');
+  const brandTop = document.getElementById('brandTop');
 
-  document.getElementById('statEntries').textContent = total;
-  document.getElementById('statShelves').textContent = groups.length;
-  document.querySelector('[data-shelves]').textContent = groups.length;
-  input.placeholder = 'Search ' + total + ' entries\u2026';
+  let current = 'all';
 
-  function entries(n) { return n === 1 ? '1 entry' : n + ' entries'; }
+  document.getElementById('navCount').textContent = total;
+  document.getElementById('heroSiteTotal').textContent = total;
+  document.getElementById('statSites').textContent = total;
+  document.getElementById('statGroups').textContent = groups.length;
+  input.placeholder = `Search ${total} owned sites\u2026`;
+
+  const plural = (n) => (n === 1 ? '1 site' : `${n} sites`);
 
   function render() {
-    var words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    var shown = 0;
-    groups.forEach(function (group) {
-      var hits = 0;
-      group.rows.forEach(function (row) {
-        var match = (current === 'all' || group.key === current) &&
-                    words.every(function (w) { return row.hay.indexOf(w) !== -1; });
-        row.item.hidden = !match;
+    const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    let shown = 0;
+
+    for (const group of groups) {
+      let hits = 0;
+      for (const entry of group.cards) {
+        const match =
+          (current === 'all' || group.key === current) &&
+          words.every((w) => entry.hay.indexOf(w) !== -1);
+        entry.card.hidden = !match;
         if (match) hits++;
-      });
+      }
       group.shelf.hidden = hits === 0;
-      group.meta.textContent = hits === group.total
-        ? entries(group.total)
-        : hits + ' of ' + group.total;
+      group.meta.textContent = hits === group.total ? plural(group.total) : `${hits} of ${group.total}`;
       shown += hits;
-    });
-    count.textContent = entries(shown);
+    }
+
+    count.textContent = shown === total ? plural(total) : `${shown} of ${total} sites`;
     empty.hidden = shown > 0;
     clearBtn.hidden = input.value === '';
+    barReset.hidden = current === 'all' && words.length === 0;
   }
 
   function select(target) {
-    current = chips.some(function (c) { return c.dataset.target === target; }) ? target : 'all';
-    chips.forEach(function (chip) {
-      var on = chip.dataset.target === current;
-      chip.classList.toggle('is-on', on);
+    current = chips.some((c) => c.dataset.target === target) ? target : 'all';
+    for (const chip of chips) {
+      const on = chip.dataset.target === current;
+      chip.classList.toggle('on', on);
       chip.setAttribute('aria-pressed', String(on));
-    });
+    }
     render();
   }
 
-  chips.forEach(function (chip) {
-    chip.addEventListener('click', function () {
+  function resetAll(focusInput) {
+    input.value = '';
+    select('all');
+    if (history.replaceState && location.hash) history.replaceState(null, '', '#top');
+    if (focusInput) input.focus();
+  }
+
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
       select(chip.dataset.target);
-      history.replaceState(null, '', '#' + chip.dataset.target);
+      if (history.replaceState) history.replaceState(null, '', `#${chip.dataset.target}`);
     });
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    render();
+    document.getElementById('directory').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
   input.addEventListener('input', render);
 
-  clearBtn.addEventListener('click', function () {
+  clearBtn.addEventListener('click', () => {
     input.value = '';
     input.focus();
     render();
   });
 
-  reset.addEventListener('click', function () {
+  reset.addEventListener('click', () => resetAll(true));
+  barReset.addEventListener('click', () => resetAll(false));
+  brandTop.addEventListener('click', () => {
     input.value = '';
     select('all');
-    input.focus();
   });
 
-  document.addEventListener('keydown', function (e) {
-    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
       input.focus();
       input.select();
     } else if (e.key === 'Escape' && document.activeElement === input) {
-      if (input.value) { input.value = ''; render(); }
-      else input.blur();
+      if (input.value) {
+        input.value = '';
+        render();
+      } else {
+        input.blur();
+      }
     }
   });
 
-  function fromHash() { return location.hash.replace(/^#/, '').toLowerCase(); }
-  function isChip(target) { return chips.some(function (c) { return c.dataset.target === target; }); }
+  const fromHash = () => location.hash.replace(/^#/, '').toLowerCase();
+  const isChip = (target) => chips.some((c) => c.dataset.target === target);
 
-  // Only a shelf still in the rail changes the filter; #directory, #page-title and
-  // links out of the page leave whatever the reader has chosen alone.
-  window.addEventListener('hashchange', function () {
+  window.addEventListener('hashchange', () => {
     if (isChip(fromHash())) select(fromHash());
   });
 

@@ -1,3 +1,4 @@
+import { instagramCaption } from '../instagram-caption.mjs';
 import feeds from './feeds.json' with { type: 'json' };
 import { summarizePost } from './public/post-summary.mjs';
 
@@ -364,6 +365,7 @@ async function postSummary(url, ai, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/instagram-caption') return instagramCaption(request, env.AI);
     if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
     if (url.pathname === '/api/post-image') return postImage(url.searchParams.get('url'));
     if (url.pathname === '/api/post-summary') return postSummary(url, env?.AI, ctx);

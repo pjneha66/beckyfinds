@@ -1,3 +1,4 @@
+import { instagramCaption } from '../instagram-caption.mjs';
 import JSON5 from 'json5'
 import { parseHTML } from 'linkedom'
 
@@ -292,6 +293,7 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { 'C
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
+    if (url.pathname === '/api/instagram-caption') return instagramCaption(request, env.AI, true);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     if (url.pathname === '/api/poster' && ['GET', 'HEAD'].includes(request.method)) return servePoster(request, url, ctx)
     if (request.method !== 'GET') return json({ error: 'Method unavailable' }, 405)

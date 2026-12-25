@@ -99,7 +99,7 @@ function inpaintPatch(rgba: Uint8ClampedArray, mask: Uint8Array, width: number, 
   return out;
 }
 
-function tiledUpscale(rgba: Uint8ClampedArray, width: number, height: number, scale: 2 | 4): {
+function tiledUpscale(id: number, rgba: Uint8ClampedArray, width: number, height: number, scale: 2 | 4): {
   out: Uint8ClampedArray;
   outW: number;
   outH: number;
@@ -136,7 +136,7 @@ function tiledUpscale(rgba: Uint8ClampedArray, width: number, height: number, sc
         }
       }
     }
-    self.postMessage({ type: 'progress', pct: Math.round((yEnd / outH) * 85), label: `Upscaling tiles (${scale}×)…` });
+    self.postMessage({ id, type: 'progress', pct: Math.round((yEnd / outH) * 85), label: `Upscaling tiles (${scale}×)…` });
   }
 
   // Unsharp detail pass
@@ -224,7 +224,7 @@ self.onmessage = async (event: MessageEvent) => {
         height: number;
         scale: 2 | 4;
       };
-      const { out, outW, outH } = tiledUpscale(rgba, width, height, scale);
+      const { out, outW, outH } = tiledUpscale(id, rgba, width, height, scale);
       self.postMessage({ id, type: 'done', rgba: out, width: outW, height: outH }, [out.buffer]);
       return;
     }

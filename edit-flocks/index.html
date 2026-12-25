@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0d0e14" />
+    <meta name="theme-color" content="#f5f5fa" />
     <meta
       name="description"
       content="Edit Flocks — 100% on-device photo studio. Crop, compress to exact KB, 300 DPI passport sheets, screenshot beautifier, and offline browser AI."
@@ -40,12 +40,12 @@
 
     <main class="studio">
       <nav class="tool-tabs" aria-label="Editing tools">
-        <button type="button" class="tab-btn is-active" data-tool="compress">Crop &amp; Compress</button>
-        <button type="button" class="tab-btn" data-tool="passport">Passport 300 DPI</button>
-        <button type="button" class="tab-btn" data-tool="beautify">Beautifier</button>
-        <button type="button" class="tab-btn" data-tool="bg-remove">BG Remove (AI)</button>
-        <button type="button" class="tab-btn" data-tool="magic-eraser">Magic Eraser (AI)</button>
-        <button type="button" class="tab-btn" data-tool="upscale">AI Upscale</button>
+        <button type="button" class="tab-btn is-active" data-tool="compress" aria-label="Crop &amp; Compress" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v15h15M3 6h15v15M10 10h4v4"/></svg>Crop & resize</button>
+        <button type="button" class="tab-btn" data-tool="passport" aria-label="Passport 300 DPI" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM7 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 16q3-5 6 0M15 9h3m-3 4h3"/></svg>Passport</button>
+        <button type="button" class="tab-btn" data-tool="beautify" aria-label="Beautifier" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3l2 7 7 2-7 2-2 7-2-7-6-2 6-2zM19 2v6m-3-3h6"/></svg>Beautifier</button>
+        <button type="button" class="tab-btn" data-tool="bg-remove" aria-label="BG Remove (AI)" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/></svg>Remove BG</button>
+        <button type="button" class="tab-btn" data-tool="magic-eraser" aria-label="Magic Eraser (AI)" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 14L14 3l7 7-10 10H9zM8 9l7 7m-4 4h10"/></svg>Eraser</button>
+        <button type="button" class="tab-btn" data-tool="upscale" aria-label="AI Upscale" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6M5 5l5 5m9-5-5 5m0 4 5 5m-9-5-5 5"/></svg>Upscale</button>
       </nav>
 
       <div class="workspace-grid">
@@ -60,13 +60,24 @@
               class="sr-only"
             />
             <div id="empty-state" class="empty-state">
-              <div class="empty-icon" aria-hidden="true">+</div>
-              <h1>Private On-Device Photo Studio</h1>
-              <p>
-                Drop photos, paste with <kbd>Ctrl/Cmd+V</kbd>, or pick from your device. Supports JPG, PNG, WebP, and iPhone HEIC. Zero uploads.
-              </p>
+              <svg class="empty-icon" viewBox="0 0 190 124" aria-hidden="true">
+                <g transform="rotate(-12 88 64)">
+                  <rect x="22" y="13" width="124" height="92" rx="10" fill="white"/>
+                  <rect x="28" y="19" width="112" height="80" rx="6" fill="#afa4ff"/>
+                </g>
+                <g transform="rotate(8 106 70)">
+                  <rect x="47" y="20" width="122" height="92" rx="10" fill="white"/>
+                  <rect x="53" y="26" width="110" height="80" rx="5" fill="#ffe4c0"/>
+                  <circle cx="128" cy="50" r="15" fill="#ff835e"/>
+                  <path d="M53 86L85 51l53 55H58q-5 0-5-5" fill="#8474eb"/>
+                  <path d="M76 106l59-42 28 18v19q0 5-5 5" fill="#433098"/>
+                </g>
+                <path d="M169 1l4 12 12 4-12 4-4 12-4-12-12-4 12-4zM20 77l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#6348df"/>
+              </svg>
+              <h1>Choose a photo to edit</h1>
+              <p>Drop or paste an image here. Your photos stay on this device.</p>
               <div class="empty-actions">
-                <button type="button" id="pick-files-btn" class="btn btn-primary">Choose Photo(s)</button>
+                <button type="button" id="pick-files-btn" class="btn btn-primary">＋ Choose photos</button>
                 <button type="button" id="load-sample-btn" class="btn btn-secondary">Load Sample Photo</button>
               </div>
             </div>
@@ -80,10 +91,10 @@
                 </div>
                 <div class="stage-view-controls">
                   <button type="button" id="quick-compare-btn" class="btn btn-ghost btn-xs" aria-pressed="false">
-                    Hold / Toggle Original
+                    Original
                   </button>
                   <button type="button" id="change-photo-btn" class="btn btn-ghost btn-xs">
-                    Add / Replace
+                    ＋ Add photo
                   </button>
                 </div>
               </div>
@@ -375,7 +386,7 @@
                 Download
               </button>
               <button type="button" id="apply-batch-btn" class="btn btn-secondary" disabled>
-                Process Batch (.zip)
+                Batch ZIP
               </button>
             </div>
           </div>

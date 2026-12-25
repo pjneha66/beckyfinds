@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="referrer" content="no-referrer">
+<title>Comics Flocks Browser</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#171515;color:#171515;font:14px system-ui,-apple-system,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+header{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#ffdc39;border-bottom:2px solid #171515;flex-shrink:0}
+button{background:#fffdf6;border:2px solid #171515;padding:6px 9px;font:inherit;font-weight:700;cursor:pointer;line-height:1.1;flex-shrink:0}
+button:active{background:#f5c800}
+form{display:flex;flex:1;min-width:0;gap:4px}
+input{flex:1;min-width:0;border:2px solid #171515;background:#fffdf6;padding:6px 8px;font:13px system-ui;color:#171515}
+#kb-bar{display:none;gap:6px;padding:6px 8px;background:#fff4d9;border-bottom:2px solid #171515;flex-shrink:0}
+#kb-bar.open{display:flex}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;background:#111}
+canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:10px;right:10px;bottom:10px;margin:auto;max-width:420px;padding:8px 12px;background:rgba(255,244,217,.94);border:2px solid #171515;font-weight:700;text-align:center;pointer-events:none}
+#status[hidden]{display:none}
+</style>
+<header>
+  <button id="back" type="button" aria-label="Back">&lt;</button>
+  <button id="fwd" type="button" aria-label="Forward">&gt;</button>
+  <button id="reload" type="button" aria-label="Reload">Reload</button>
+  <form id="nav"><input id="url" type="url" aria-label="Address" placeholder="https://batcave.biz/ or readcomicsonline.ru/"></form>
+  <button id="kb-toggle" type="button">Type</button>
+</header>
+<div id="kb-bar">
+  <form id="kb-form"><input id="kb-input" type="text" autocomplete="off" placeholder="Type into page search or input..."><button type="submit">Send</button></form>
+  <button id="kb-enter" type="button">Enter</button>
+  <button id="kb-bksp" type="button">Del</button>
+</div>
+<div id="stage">
+  <canvas id="screen"></canvas>
+  <div id="status">Connecting to browser...</div>
+</div>
+<script>
+const token = new URLSearchParams(location.search).get('token') || '';
+const stage = document.getElementById('stage');
+const canvas = document.getElementById('screen');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+const urlInput = document.getElementById('url');
+const kbBar = document.getElementById('kb-bar');
+const kbInput = document.getElementById('kb-input');
+let ws;
+let pingTimer;
+let resizeTimer;
+let reconnectTimer;
+let closedByClient = false;
+let viewW = 390;
+let viewH = 700;
+let dpr = 1;
+let pendingFrame = null;
+let drawing = false;
+
+function setStatus(text) {
+  statusEl.textContent = text;
+  statusEl.hidden = !text;
+}
+
+function send(msg) {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+}
+
+function syncSize() {
+  const rect = stage.getBoundingClientRect();
+  viewW = Math.max(320, Math.round(rect.width));
+  viewH = Math.max(320, Math.round(rect.height));
+  dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  canvas.width = Math.round(viewW * dpr);
+  canvas.height = Math.round(viewH * dpr);
+  send({ type: 'resize', width: viewW, height: viewH, dpr });
+}
+
+function drawNext() {
+  if (drawing || !pendingFrame) return;
+  const data = pendingFrame;
+  pendingFrame = null;
+  drawing = true;
+  const img = new Image();
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    drawing = false;
+    setStatus('');
+    if (pendingFrame) drawNext();
+  };
+  img.onerror = () => {
+    drawing = false;
+    if (pendingFrame) drawNext();
+  };
+  img.src = 'data:image/jpeg;base64,' + data;
+}
+
+function connect() {
+  if (!token) {
+    setStatus('Missing session token.');
+    return;
+  }
+  const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+  ws = new WebSocket(proto + location.host + '/ws?token=' + encodeURIComponent(token));
+  ws.onopen = () => {
+    setStatus('Loading site...');
+    syncSize();
+    clearInterval(pingTimer);
+    pingTimer = setInterval(() => send({ type: 'ping' }), 25000);
+  };
+  ws.onmessage = event => {
+    let msg;
+    try { msg = JSON.parse(event.data); } catch { return; }
+    if (msg.type === 'frame' && msg.data) {
+      pendingFrame = msg.data;
+      drawNext();
+    } else if (msg.type === 'meta') {
+      if (document.activeElement !== urlInput && msg.url) urlInput.value = msg.url;
+      if (msg.title) document.title = msg.title + ' · Comics Flocks';
+    } else if (msg.type === 'error') {
+      setStatus(msg.message || 'Browser error.');
+    }
+  };
+  ws.onclose = () => {
+    clearInterval(pingTimer);
+    if (!closedByClient) {
+      setStatus('Connection closed. Reconnecting...');
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(connect, 1500);
+    }
+  };
+}
+
+function toPageCoords(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: Math.max(0, Math.min(viewW - 1, Math.round(((clientX - rect.left) / Math.max(1, rect.width)) * viewW))),
+    y: Math.max(0, Math.min(viewH - 1, Math.round(((clientY - rect.top) / Math.max(1, rect.height)) * viewH))),
+  };
+}
+
+let touchState = null;
+let wheelQueue = { dx: 0, dy: 0, x: 0, y: 0, scheduled: false };
+function flushWheel() {
+  wheelQueue.scheduled = false;
+  if (!wheelQueue.dx && !wheelQueue.dy) return;
+  send({ type: 'wheel', dx: Math.round(wheelQueue.dx), dy: Math.round(wheelQueue.dy), x: wheelQueue.x, y: wheelQueue.y });
+  wheelQueue.dx = 0;
+  wheelQueue.dy = 0;
+}
+
+stage.addEventListener('touchstart', e => {
+  if (e.touches.length !== 1) { touchState = null; return; }
+  const t = e.touches[0];
+  touchState = { startX: t.clientX, startY: t.clientY, lastX: t.clientX, lastY: t.clientY, moved: false, started: Date.now() };
+}, { passive: true });
+
+stage.addEventListener('touchmove', e => {
+  if (!touchState || e.touches.length !== 1) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  if (!touchState.moved && Math.hypot(t.clientX - touchState.startX, t.clientY - touchState.startY) > 6) {
+    touchState.moved = true;
+  }
+  if (touchState.moved) {
+    const pt = toPageCoords(t.clientX, t.clientY);
+    wheelQueue.dx += (touchState.lastX - t.clientX) * 1.4;
+    wheelQueue.dy += (touchState.lastY - t.clientY) * 1.6;
+    wheelQueue.x = pt.x;
+    wheelQueue.y = pt.y;
+    if (!wheelQueue.scheduled) {
+      wheelQueue.scheduled = true;
+      requestAnimationFrame(flushWheel);
+    }
+  }
+  touchState.lastX = t.clientX;
+  touchState.lastY = t.clientY;
+}, { passive: false });
+
+stage.addEventListener('touchend', e => {
+  if (!touchState) return;
+  const state = touchState;
+  touchState = null;
+  if (!state.moved && e.changedTouches.length === 1 && Date.now() - state.started < 650) {
+    const t = e.changedTouches[0];
+    const pt = toPageCoords(t.clientX, t.clientY);
+    send({ type: 'tap', x: pt.x, y: pt.y });
+  }
+}, { passive: true });
+
+stage.addEventListener('pointerup', e => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  const pt = toPageCoords(e.clientX, e.clientY);
+  send({ type: 'tap', x: pt.x, y: pt.y });
+});
+
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const pt = toPageCoords(e.clientX, e.clientY);
+  send({ type: 'wheel', dx: Math.round(e.deltaX), dy: Math.round(e.deltaY), x: pt.x, y: pt.y });
+}, { passive: false });
+
+document.getElementById('back').onclick = () => send({ type: 'nav', action: 'back' });
+document.getElementById('fwd').onclick = () => send({ type: 'nav', action: 'forward' });
+document.getElementById('reload').onclick = () => send({ type: 'nav', action: 'reload' });
+document.getElementById('nav').onsubmit = e => {
+  e.preventDefault();
+  send({ type: 'nav', action: 'goto', url: urlInput.value.trim() });
+  urlInput.blur();
+};
+document.getElementById('kb-toggle').onclick = () => {
+  const open = kbBar.classList.toggle('open');
+  syncSize();
+  if (open) kbInput.focus();
+};
+document.getElementById('kb-form').onsubmit = e => {
+  e.preventDefault();
+  if (kbInput.value) {
+    send({ type: 'text', text: kbInput.value });
+    kbInput.value = '';
+  }
+};
+document.getElementById('kb-enter').onclick = () => send({ type: 'key', key: 'Enter' });
+document.getElementById('kb-bksp').onclick = () => send({ type: 'key', key: 'Backspace' });
+
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(syncSize, 150);
+});
+window.addEventListener('pagehide', () => {
+  closedByClient = true;
+  clearInterval(pingTimer);
+  ws?.close();
+});
+connect();
+</script>
+</html>

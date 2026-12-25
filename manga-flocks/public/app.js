@@ -1,4 +1,4 @@
-import { openReader } from './reader.js?v=4';
+import { openReader } from './reader.js?v=5';
 import { bundledCovers } from './cover-index.js?v=1';
 
 const byId = id => document.getElementById(id);
@@ -39,7 +39,8 @@ async function api(path, query) {
   return data;
 }
 function cover(item) {
-  const frame = node('span', item.title, 'cover');
+  const frame = node('span', '', 'cover');
+  frame.append(node('span', item.title, 'cover-fallback'));
   if (item.cover) {
     const image = node('img');
     image.alt = '';
@@ -60,6 +61,20 @@ function cover(item) {
   }
   return frame;
 }
+function showPicks(items) {
+  const next = byId('picks');
+  const deck = byId('spotlight');
+  let index = 0;
+  next.hidden = items.length <= 3;
+  next.onclick = () => {
+    const picks = Array.from({ length: Math.min(3, items.length) }, (_, i) =>
+      tile(items[(index + i) % items.length]));
+    deck.replaceChildren(...picks);
+    index = (index + 3) % items.length;
+  };
+  next.onclick();
+}
+
 function tile(item, resume) {
   const card = button('', () => resume ? readChapter(item, resume.chapter, resume.page) : openTitle(item), 'card');
   card.append(cover(item), node('span', item.title, 'card-title'),
@@ -104,10 +119,7 @@ async function loadCatalog(append = false) {
     const result = await api('./api/catalog', { source: activeSource, q: query, feed, lang: language.value, offset: start });
     if (current !== requestId) return;
     paintCatalog(result.items, append);
-    const spotlight = byId('spotlight');
-    if (activeSource === 'weeb' && !append && !query && feed === 'popular' && !spotlight.children.length && result.items[0]) {
-      spotlight.append(tile(result.items[0]));
-    }
+    if (!append && !query && result.items.length) showPicks(result.items);
     offset = start + 24;
     more.hidden = !result.more;
     message.textContent = result.notice || (result.items.length ? '' : 'No titles found.');

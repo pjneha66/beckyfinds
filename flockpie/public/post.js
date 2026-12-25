@@ -1,3 +1,4 @@
+import { instagram, postSize } from './instagram.js?v=7';
 import { artworkPath } from './artwork.js';
 
 const colors = ['#d3fc52', '#43decc', '#b39bff', '#ff8265'];
@@ -11,6 +12,7 @@ const download = document.getElementById('post-download');
 const update = document.getElementById('post-update');
 const ctx = canvas.getContext('2d');
 let revision = 0;
+let exportTimer;
 let active;
 let image;
 const upload = document.getElementById('post-image');
@@ -61,36 +63,26 @@ function paint() {
   const { item } = active;
   const counts = item.audienceCounts;
   ctx.fillStyle = '#0b1011';
-  ctx.fillRect(0, 0, 1080, 1080);
-  const portrait = image && image.naturalHeight > image.naturalWidth;
-  const gradient = ctx.createLinearGradient(0, 0, 1080, 540);
+  ctx.fillRect(0, 0, 1080, canvas.height);
+  const offset = canvas.height - 1080 - (canvas.height === 1920 ? 210 : 0);
+  const photoHeight = 540 + offset;
+  const portrait = !offset && image && image.naturalHeight > image.naturalWidth;
+  const gradient = ctx.createLinearGradient(0, 0, 1080, photoHeight);
   gradient.addColorStop(0, '#304640');
   gradient.addColorStop(1, '#12181c');
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 1080, 540);
+  ctx.fillRect(0, 0, 1080, photoHeight);
   const x = portrait ? 406 : 48;
   ctx.font = 'bold 70px Arial, sans-serif';
   const heading = lines(item.title, 1032 - x, 4);
-  const y = portrait || !image ? 307 - (heading.length - 1) * 37 : 472 - (heading.length - 1) * 74;
-  if (image) {
-    const w = portrait ? 360 : 1080;
-    const scale = Math.max(w / image.naturalWidth, 540 / image.naturalHeight);
-    const width = image.naturalWidth * scale;
-    const height = image.naturalHeight * scale;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, w, 540);
-    ctx.clip();
-    ctx.drawImage(image, (w - width) / 2, (540 - height) / 2, width, height);
-    ctx.restore();
-    if (!portrait) {
-      const shade = ctx.createLinearGradient(0, y - 230, 0, 540);
-      shade.addColorStop(0, 'transparent');
-      shade.addColorStop(.5, '#030707ab');
-      shade.addColorStop(1, '#030707fa');
-      ctx.fillStyle = shade;
-      ctx.fillRect(0, 0, 1080, 540);
-    }
+  const y = portrait || !image ? 307 + offset / 2 - (heading.length - 1) * 37 : 472 + offset - (heading.length - 1) * 74;
+  if (drawPhoto(ctx, image, 0, 0, portrait ? 360 : 1080, photoHeight) && !portrait) {
+    const shade = ctx.createLinearGradient(0, y - 230, 0, photoHeight);
+    shade.addColorStop(0, 'transparent');
+    shade.addColorStop(.5, '#030707ab');
+    shade.addColorStop(1, '#030707fa');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 1080, photoHeight);
   }
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff';
@@ -98,6 +90,8 @@ function paint() {
   ctx.font = 'bold 27px Arial, sans-serif';
   ctx.fillStyle = '#d3fc52';
   ctx.fillText([item.type === 'series' ? 'SERIES' : 'FILM', item.year].filter(Boolean).join('  /  '), x, y - 70);
+  ctx.save();
+  ctx.translate(0, offset);
   ctx.fillRect(48, 585, 64, 7);
   ctx.fillStyle = '#edf4f0';
   ctx.font = '36px Arial, sans-serif';
@@ -146,7 +140,18 @@ function paint() {
   ctx.fillStyle = '#d3fc52';
   ctx.font = 'bold 30px Arial,sans-serif';
   ctx.fillText('Movies Flock', 1030, 1043);
-  ctx.textAlign = 'left';
+  ctx.restore();
+}
+
+const editor = document.getElementById('post-editor');
+const drawPhoto = postSize(editor, canvas, updatePreview);
+const suggest = instagram(editor, download);
+function updateCaption(fresh = false) {
+  const { title, type, year } = active.item;
+  const series = type === 'series';
+  suggest([year ? title + ' (' + year + ')' : title, caption.value,
+    'How would you rate it? Perfection, Go for it, Timepass or Skip?'],
+    [title, series ? 'Series Review' : 'Movie Review', 'Audience Poll', 'FlockPie'], fresh);
 }
 
 function redraw() {
@@ -155,7 +160,8 @@ function redraw() {
   paint();
   download.hidden = true;
   if (active.loadingArtwork) return;
-  canvas.toBlob(blob => {
+  clearTimeout(exportTimer);
+  exportTimer = setTimeout(() => canvas.toBlob(blob => {
     if (!blob || current !== revision || !dialog.open) return;
     if (caption.value !== active.caption) {
       status.textContent = 'Update the preview to use your edits.';
@@ -166,9 +172,10 @@ function redraw() {
     const slug = active.item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 75);
     download.download = 'movies-flock' + (slug ? '-' + slug : '') + '.png';
     download.href = downloadUrl;
+    suggest.image(blob, download.download);
     download.hidden = false;
-    status.textContent = image ? '1080 × 1080 PNG' : '1080 × 1080 PNG · Artwork unavailable';
-  }, 'image/png');
+    status.textContent = image ? '1080 × ' + canvas.height + ' PNG' : '1080 × ' + canvas.height + ' PNG · Artwork unavailable';
+  }, 'image/png'), 120);
 }
 
 async function postImage(item) {
@@ -201,6 +208,7 @@ export function openPost(item, details) {
   image = null;
   upload.value = '';
   caption.value = state.caption;
+  updateCaption(true);
   caption.disabled = update.disabled = false;
   canvas.hidden = false;
   status.textContent = 'Loading artwork…';
@@ -222,6 +230,7 @@ export function openPost(item, details) {
       if (!state.caption && !caption.value && richer.description) {
         caption.value = state.caption = richer.description.slice(0, 400);
       }
+      updateCaption();
       redraw();
     }).catch(() => {});
   }
@@ -229,16 +238,19 @@ export function openPost(item, details) {
 }
 
 caption.addEventListener('input', () => {
+  updateCaption();
   revision++;
   download.hidden = true;
   status.textContent = 'Update the preview to use your edits.';
 });
-update.addEventListener('click', () => {
+update.addEventListener('click', updatePreview);
+function updatePreview() {
   if (!active) return;
   active.caption = caption.value;
   redraw();
-});
+}
 dialog.addEventListener('close', () => {
+  suggest.image(null);
   active = null;
   revision++;
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);

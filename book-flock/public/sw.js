@@ -1,10 +1,12 @@
-const CACHE_NAME = 'book-flock-v1';
+const CACHE_NAME = 'book-flock-v3';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=7',
-  './app.js?v=9',
-  './catalog.js',
+  './styles.css?v=9',
+  './paper.svg',
+  './scene.svg',
+  './app.js?v=10',
+  './catalog.js?v=4',
   './reader.mjs',
   './releases.json',
   './manifest.webmanifest',

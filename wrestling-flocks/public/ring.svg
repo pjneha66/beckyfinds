@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <radialGradient id="lights" cy="0%" r="98%">
+      <stop stop-color="#515454"/><stop offset="1" stop-color="#121316"/>
+    </radialGradient>
+    <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#000" opacity=".35"/></pattern>
+    <path id="rope" d="M40 108L320 61 600 108 320 170Z" stroke="#e1fa3c" stroke-width="4" fill="none"/>
+  </defs>
+  <rect width="640" height="360" fill="url(#lights)"/>
+  <path fill="#fff" opacity=".06" d="M0 0H65L470 360H198ZM640 0H575L170 360H442Z"/>
+  <rect width="640" height="360" fill="url(#dots)"/>
+  <path d="M40 210L320 155 600 210V265L320 355 40 265Z" fill="#0c0d10"/>
+  <path d="M40 210L320 155 600 210 320 296Z" fill="#686c73"/>
+  <use href="#rope"/><use href="#rope" y="35"/><use href="#rope" y="70"/>
+  <path d="M40 210V90M600 210V90M320 296V148" stroke="#090a0b" stroke-width="17"/>
+</svg>

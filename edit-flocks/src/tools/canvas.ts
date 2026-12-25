@@ -23,7 +23,6 @@ export interface LoadedImage {
   width: number;
   height: number;
   bitmap: ImageBitmap;
-  previewUrl: string;
 }
 
 export async function loadImageFromFile(file: File): Promise<LoadedImage> {
@@ -35,14 +34,12 @@ export async function loadImageFromFile(file: File): Promise<LoadedImage> {
     sourceBlob = Array.isArray(converted) ? converted[0] : converted;
   }
   const bitmap = await createImageBitmap(sourceBlob);
-  const previewUrl = URL.createObjectURL(sourceBlob);
   return {
     name: file.name.replace(/\.(heic|heif)$/i, '.png'),
     originalBytes: file.size,
     width: bitmap.width,
     height: bitmap.height,
     bitmap,
-    previewUrl,
   };
 }
 
@@ -154,6 +151,10 @@ export async function processCropResizeCompress(
   // Binary search quality for JPEG/WebP
   let low = 0.08;
   let high = 0.95;
+  const highest = await canvasToBlob(outCanvas, opts.format, high);
+  if (highest.size <= targetBytes) {
+    return { blob: highest, canvas: outCanvas, width: outW, height: outH };
+  }
   let bestBlob = await canvasToBlob(outCanvas, opts.format, low);
   for (let i = 0; i < 8; i++) {
     const mid = (low + high) / 2;

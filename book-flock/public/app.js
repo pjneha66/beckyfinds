@@ -67,6 +67,20 @@ async function api(path) {
   return result;
 }
 
+function showPicks(items) {
+  const next = byId('picks');
+  const deck = byId('feature');
+  let index = 0;
+  next.hidden = items.length <= 3;
+  next.onclick = () => {
+    const picks = Array.from({ length: Math.min(3, items.length) }, (_, i) =>
+      tile(items[(index + i) % items.length], true));
+    deck.replaceChildren(...picks);
+    index = (index + 3) % items.length;
+  };
+  next.onclick();
+}
+
 function tile(book, eager = false) {
   const button = node('button', '', 'book');
   button.type = 'button';
@@ -328,7 +342,7 @@ modal.addEventListener('close', () => {
 });
 renderContinue();
 
-byId('feature').append(tile(classics[0], true));
+showPicks(classics);
 byId('classics').append(...classics.map((book, idx) => tile(book, idx < 4)));
 byId('directory').append(...sources.map(([name, description]) => {
   const row = node('li');

@@ -12,3 +12,4 @@ graphify-out/
 *.tsbuildinfo
 *.lock
 *.min.js
+comics-flocks/public/libarchive/

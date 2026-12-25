@@ -24,7 +24,8 @@ const state = {
   files: [] as File[],
   activeIndex: 0,
   loaded: null as LoadedImage | null,
-  editedCanvas: null as HTMLCanvasElement | null,
+  revision: 0,
+  fileRequest: 0,
   editedBlob: null as Blob | null,
   rotateDeg: 0,
   flipX: false,
@@ -90,7 +91,7 @@ function drawCanvasToDisplay(src: HTMLCanvasElement | ImageBitmap, dest: HTMLCan
 
 function updateSlider(pct: number) {
   state.sliderPct = Math.max(0, Math.min(100, pct));
-  const p = state.compareOriginalOnly ? 100 : state.sliderPct;
+  const p = state.compareOriginalOnly ? 100 : state.tool === 'magic-eraser' ? 0 : state.sliderPct;
   afterLayer.style.clipPath = `inset(0 0 0 ${p}%)`;
   sliderHandle.style.left = `${p}%`;
   sliderHandle.setAttribute('aria-valuenow', String(Math.round(p)));
@@ -98,8 +99,9 @@ function updateSlider(pct: number) {
 
 function updateBatchUI() {
   batchCountBadge.textContent = String(state.files.length);
-  applyBatchBtn.disabled = state.files.length === 0;
-  batchExportZipBtn.disabled = state.files.length === 0;
+  const supportsBatch = ['compress', 'passport', 'beautify'].includes(state.tool);
+  applyBatchBtn.disabled = batchExportZipBtn.disabled = !supportsBatch || !state.files.length;
+  applyBatchBtn.title = supportsBatch ? '' : 'Batch ZIP supports Crop, Passport and Beautifier';
   batchList.innerHTML = '';
   state.files.forEach((f, idx) => {
     const li = document.createElement('li');
@@ -122,10 +124,21 @@ function updateBatchUI() {
 async function activateFile(index: number) {
   const file = state.files[index];
   if (!file) return;
-  state.activeIndex = index;
+  const request = ++state.fileRequest;
   try {
-    state.loaded = await loadImageFromFile(file);
+    const loaded = await loadImageFromFile(file);
+    if (request !== state.fileRequest) {
+      loaded.bitmap.close();
+      return;
+    }
+    state.loaded?.bitmap.close();
+    state.loaded = loaded;
+    state.activeIndex = index;
   } catch (err) {
+    if (request !== state.fileRequest) return;
+    state.files.splice(index, 1);
+    if (state.activeIndex > index) state.activeIndex--;
+    updateBatchUI();
     showToast(`Failed to load ${file.name}: ${(err as Error).message}`);
     return;
   }
@@ -140,6 +153,7 @@ async function activateFile(index: number) {
   drawCanvasToDisplay(state.loaded.bitmap, beforeCanvas);
   maskCanvas.width = state.loaded.width;
   maskCanvas.height = state.loaded.height;
+  maskCanvas.style.width = `min(100%, ${100 * state.loaded.width / state.loaded.height}cqh)`;
   state.strokes = [];
   redrawMask();
 
@@ -200,14 +214,30 @@ function getBeautifierOptions() {
   };
 }
 
+function beginEdit() {
+  state.editedBlob = null;
+  downloadBtn.disabled = true;
+  hideStageProgress();
+  return ++state.revision;
+}
+
 async function renderCurrentTool() {
+  if (!state.loaded) return;
+  const revision = beginEdit();
+  try {
+    await renderPreview(revision);
+  } catch (err) {
+    if (revision === state.revision) showToast((err as Error).message);
+  }
+}
+
+async function renderPreview(revision: number) {
   if (!state.loaded) return;
   const toolAtStart = state.tool;
 
   if (toolAtStart === 'compress') {
     const res = await processCropResizeCompress(state.loaded, getCompressOptions());
-    if (state.tool !== 'compress') return;
-    state.editedCanvas = res.canvas;
+    if (revision !== state.revision) return;
     state.editedBlob = res.blob;
     drawCanvasToDisplay(res.canvas, afterCanvas);
     exportDims.textContent = `${res.width} × ${res.height}`;
@@ -224,9 +254,8 @@ async function renderCurrentTool() {
     const previewCanvas = sheetType === 'single' ? tileWithGuide : renderPassportSheet(tileClean, sheetType, cutLines);
     const exportCanvas = sheetType === 'single' ? tileClean : renderPassportSheet(tileClean, sheetType, cutLines);
     const blob = await canvasToBlob(exportCanvas, 'image/jpeg', 0.94);
-    if (state.tool !== 'passport') return;
+    if (revision !== state.revision) return;
 
-    state.editedCanvas = exportCanvas;
     state.editedBlob = blob;
     drawCanvasToDisplay(previewCanvas, afterCanvas);
     exportDims.textContent = `${exportCanvas.width} × ${exportCanvas.height} (300 DPI)`;
@@ -235,14 +264,13 @@ async function renderCurrentTool() {
   } else if (state.tool === 'beautify') {
     const canvas = renderBeautifier(state.loaded, getBeautifierOptions());
     const blob = await canvasToBlob(canvas, 'image/png', 0.95);
-    if (state.tool !== 'beautify') return;
-    state.editedCanvas = canvas;
+    if (revision !== state.revision) return;
     state.editedBlob = blob;
     drawCanvasToDisplay(canvas, afterCanvas);
     exportDims.textContent = `${canvas.width} × ${canvas.height}`;
     exportKb.textContent = `${(blob.size / 1024).toFixed(1)} KB`;
     downloadBtn.disabled = false;
-  } else if (!state.editedCanvas) {
+  } else {
     drawCanvasToDisplay(state.loaded.bitmap, afterCanvas);
     exportDims.textContent = `${state.loaded.width} × ${state.loaded.height}`;
     exportKb.textContent = 'Run AI tool';
@@ -251,9 +279,16 @@ async function renderCurrentTool() {
 }
 
 function setTool(tool: ToolId) {
+  if (state.tool === tool) return;
   state.tool = tool;
+  updateSlider(state.sliderPct);
+  document.querySelectorAll('#slider-handle, .compare-label').forEach(el =>
+    el.classList.toggle('hidden', tool === 'magic-eraser')
+  );
+  updateBatchUI();
   document.querySelectorAll<HTMLButtonElement>('.tab-btn').forEach((b) => {
     b.classList.toggle('is-active', b.dataset.tool === tool);
+    b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
   });
   document.querySelectorAll<HTMLElement>('.tool-pane').forEach((p) => {
     p.classList.toggle('hidden', p.dataset.pane !== tool);
@@ -265,6 +300,12 @@ function setTool(tool: ToolId) {
 function getAiWorker(): Worker {
   if (!state.aiWorker) {
     state.aiWorker = new Worker(new URL('./workers/ai.worker.ts', import.meta.url), { type: 'module' });
+    state.aiWorker.onerror = () => {
+      for (const entry of state.aiPending.values()) entry.reject(new Error('Could not start the AI worker. Please retry.'));
+      state.aiPending.clear();
+      state.aiWorker?.terminate();
+      state.aiWorker = null;
+    };
     state.aiWorker.onmessage = (e: MessageEvent) => {
       const msg = e.data;
       const entry = state.aiPending.get(msg.id);
@@ -319,14 +360,16 @@ function hideStageProgress() {
 
 async function handleBgRemove() {
   if (!state.loaded) return;
+  const revision = beginEdit();
   const imgData = getLoadedImageData();
   try {
     showStageProgress(5, 'Loading local AI...');
     const res = await runAiTask(
       'bg-remove',
       { rgba: imgData.data, width: imgData.width, height: imgData.height },
-      showStageProgress
+      (pct, label) => { if (state.revision === revision) showStageProgress(pct, label); }
     );
+    if (state.revision !== revision) return;
     const outCanvas = document.createElement('canvas');
     outCanvas.width = res.width;
     outCanvas.height = res.height;
@@ -358,7 +401,7 @@ async function handleBgRemove() {
     ctx.drawImage(fgCanvas, 0, 0);
 
     const blob = await canvasToBlob(outCanvas, mode === 'transparent' ? 'image/png' : 'image/jpeg', 0.94);
-    state.editedCanvas = outCanvas;
+    if (state.revision !== revision) return;
     state.editedBlob = blob;
     drawCanvasToDisplay(outCanvas, afterCanvas);
     exportDims.textContent = `${outCanvas.width} × ${outCanvas.height}`;
@@ -366,13 +409,15 @@ async function handleBgRemove() {
     downloadBtn.disabled = false;
     await refreshCacheStatus();
   } catch (err) {
-    showToast((err as Error).message);
+    if (state.revision === revision) showToast((err as Error).message);
   } finally {
-    hideStageProgress();
+    if (state.revision === revision) hideStageProgress();
   }
 }
 
 function redrawMask() {
+  maskCanvas.style.opacity = '1';
+  if (state.tool === 'magic-eraser') beginEdit();
   const ctx = maskCanvas.getContext('2d')!;
   ctx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
   ctx.fillStyle = 'rgba(239, 68, 68, 0.55)';
@@ -391,6 +436,7 @@ async function handleMagicEraser() {
     showToast('Paint over the object you want to erase first.');
     return;
   }
+  const revision = beginEdit();
   const imgData = getLoadedImageData();
   const mctx = maskCanvas.getContext('2d')!;
   const mData = mctx.getImageData(0, 0, maskCanvas.width, maskCanvas.height).data;
@@ -404,8 +450,9 @@ async function handleMagicEraser() {
     const res = await runAiTask(
       'magic-eraser',
       { rgba: imgData.data, mask, width: imgData.width, height: imgData.height },
-      showStageProgress
+      (pct, label) => { if (state.revision === revision) showStageProgress(pct, label); }
     );
+    if (state.revision !== revision) return;
     const outCanvas = document.createElement('canvas');
     outCanvas.width = res.width;
     outCanvas.height = res.height;
@@ -414,21 +461,23 @@ async function handleMagicEraser() {
     ctx.putImageData(outImg, 0, 0);
 
     const blob = await canvasToBlob(outCanvas, 'image/png', 0.95);
-    state.editedCanvas = outCanvas;
+    if (state.revision !== revision) return;
+    maskCanvas.style.opacity = '0';
     state.editedBlob = blob;
     drawCanvasToDisplay(outCanvas, afterCanvas);
     exportDims.textContent = `${outCanvas.width} × ${outCanvas.height}`;
     exportKb.textContent = `${(blob.size / 1024).toFixed(1)} KB`;
     downloadBtn.disabled = false;
   } catch (err) {
-    showToast((err as Error).message);
+    if (state.revision === revision) showToast((err as Error).message);
   } finally {
-    hideStageProgress();
+    if (state.revision === revision) hideStageProgress();
   }
 }
 
 async function handleUpscale() {
   if (!state.loaded) return;
+  const revision = beginEdit();
   const imgData = getLoadedImageData();
   const scale = Number($<HTMLSelectElement>('upscale-factor').value) === 4 ? 4 : 2;
   try {
@@ -436,24 +485,25 @@ async function handleUpscale() {
     const res = await runAiTask(
       'upscale',
       { rgba: imgData.data, width: imgData.width, height: imgData.height, scale },
-      showStageProgress
+      (pct, label) => { if (state.revision === revision) showStageProgress(pct, label); }
     );
+    if (state.revision !== revision) return;
     const outCanvas = document.createElement('canvas');
     outCanvas.width = res.width;
     outCanvas.height = res.height;
     const ctx = outCanvas.getContext('2d')!;
     ctx.putImageData(new ImageData(new Uint8ClampedArray(res.rgba), res.width, res.height), 0, 0);
     const blob = await canvasToBlob(outCanvas, 'image/png', 0.95);
-    state.editedCanvas = outCanvas;
+    if (state.revision !== revision) return;
     state.editedBlob = blob;
     drawCanvasToDisplay(outCanvas, afterCanvas);
     exportDims.textContent = `${outCanvas.width} × ${outCanvas.height}`;
     exportKb.textContent = `${(blob.size / 1024).toFixed(1)} KB`;
     downloadBtn.disabled = false;
   } catch (err) {
-    showToast((err as Error).message);
+    if (state.revision === revision) showToast((err as Error).message);
   } finally {
-    hideStageProgress();
+    if (state.revision === revision) hideStageProgress();
   }
 }
 
@@ -478,6 +528,8 @@ async function refreshCacheStatus() {
 
 async function processBatchZip() {
   if (!state.files.length) return;
+  const tool = state.tool;
+  if (!['compress', 'passport', 'beautify'].includes(tool)) return;
   const { zipSync } = await import('fflate');
   const entries: Record<string, Uint8Array> = {};
 
@@ -487,11 +539,11 @@ async function processBatchZip() {
     let blob: Blob;
     let ext = 'jpg';
 
-    if (state.tool === 'beautify') {
+    if (tool === 'beautify') {
       const c = renderBeautifier(loaded, getBeautifierOptions());
       blob = await canvasToBlob(c, 'image/png', 0.95);
       ext = 'png';
-    } else if (state.tool === 'passport') {
+    } else if (tool === 'passport') {
       const tile = renderPassportTile(loaded.bitmap, getPassportOptions(), false);
       const sheetType = $<HTMLSelectElement>('passport-sheet').value as 'single' | '4x6' | 'a4';
       const cutLines = $<HTMLInputElement>('passport-cutlines').checked;
@@ -505,6 +557,7 @@ async function processBatchZip() {
       ext = opts.format === 'image/png' ? 'png' : opts.format === 'image/webp' ? 'webp' : 'jpg';
     }
 
+    loaded.bitmap.close();
     const base = f.name.replace(/\.[^.]+$/, '');
     entries[`${base}-${i + 1}.${ext}`] = new Uint8Array(await blob.arrayBuffer());
   }
@@ -592,6 +645,11 @@ function wireEvents() {
     const pct = ((clientX - rect.left) / rect.width) * 100;
     updateSlider(pct);
   };
+  sliderHandle.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    updateSlider(state.sliderPct + (e.key === 'ArrowLeft' ? -5 : 5));
+  });
   sliderHandle.addEventListener('pointerdown', (e) => {
     dragging = true;
     sliderHandle.setPointerCapture(e.pointerId);
@@ -706,7 +764,7 @@ function wireEvents() {
     activeStroke.push(toCanvasPoint(e));
     redrawMask();
   });
-  maskCanvas.addEventListener('pointerup', () => {
+  maskCanvas.addEventListener('lostpointercapture', () => {
     painting = false;
   });
   $('brush-size').addEventListener('input', () => {
@@ -733,8 +791,9 @@ function wireEvents() {
     URL.revokeObjectURL(url);
   });
 
-  applyBatchBtn.addEventListener('click', () => void processBatchZip());
-  batchExportZipBtn.addEventListener('click', () => void processBatchZip());
+  const exportBatch = () => processBatchZip().catch(err => showToast(`Batch export failed: ${err.message}`));
+  applyBatchBtn.addEventListener('click', exportBatch);
+  batchExportZipBtn.addEventListener('click', exportBatch);
 
   // Drawers
   $('open-offline-ai').addEventListener('click', () => {

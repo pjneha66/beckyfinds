@@ -4,8 +4,8 @@
   "description": "Search Open Library, Project Gutenberg, and Internet Archive and read public-domain classics offline.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#16151d",
-  "theme_color": "#16151d",
+  "background_color": "#f6eedc",
+  "theme_color": "#f6eedc",
   "icons": [
     {
       "src": "./icon-192.png",

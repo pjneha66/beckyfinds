@@ -1,3 +1,4 @@
+import { instagram, postSize } from './instagram.js?v=7';
 import { summarizePost } from './post-summary.mjs?v=7';
 
 (() => {
@@ -10,9 +11,19 @@ import { summarizePost } from './post-summary.mjs?v=7';
   const keywordInput = document.querySelector('#post-keyword');
   const regenerate = document.querySelector('#post-regenerate');
   const update = document.querySelector('#post-update');
+  const drawPhoto = postSize(editor, canvas, renderPost);
+  const suggest = instagram(editor, download);
+  function updateCaption() {
+    if (!activeStory) return;
+    const story = activeStory;
+    suggest([story.title, summary.value, story.source && 'Via ' + story.source],
+      [keywordInput.value, story.category, 'Movie News', 'Movies Flock']);
+  }
+  keywordInput.addEventListener('input', updateCaption);
   let activeStory;
   let activeImage;
   let revision = 0;
+  let exportTimer;
   const ctx = canvas.getContext('2d');
   let generation = 0;
   let downloadUrl;
@@ -43,20 +54,12 @@ import { summarizePost } from './post-summary.mjs?v=7';
 
   function draw(story, image, summaryText) {
     const size = 1080;
-    const photoHeight = 520;
+    const inset = canvas.height === 1920 ? 210 : 0;
+    const offset = canvas.height - size - inset;
+    const photoHeight = 520 + offset;
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, size, size);
-    if (image) {
-      const scale = Math.max(size / image.naturalWidth, photoHeight / image.naturalHeight);
-      const width = image.naturalWidth * scale;
-      const height = image.naturalHeight * scale;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, size, photoHeight);
-      ctx.clip();
-      ctx.drawImage(image, (size - width) / 2, (photoHeight - height) / 2, width, height);
-      ctx.restore();
-    } else {
+    ctx.fillRect(0, 0, size, canvas.height);
+    if (!drawPhoto(ctx, image, 0, 0, size, photoHeight)) {
       const backdrop = ctx.createLinearGradient(0, 0, size, photoHeight);
       backdrop.addColorStop(0, '#4266fe');
       backdrop.addColorStop(1, '#101a51');
@@ -65,7 +68,7 @@ import { summarizePost } from './post-summary.mjs?v=7';
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 124px Arial, sans-serif';
       ctx.textBaseline = 'middle';
-      ctx.fillText('News Flocks', 48, 260);
+      ctx.fillText('News Flocks', 48, photoHeight / 2);
     }
 
     ctx.textBaseline = 'middle';
@@ -73,6 +76,8 @@ import { summarizePost } from './post-summary.mjs?v=7';
     const category = story.category.toUpperCase();
     ctx.fillStyle = '#3048cd';
     ctx.fillRect(0, photoHeight, size, 8);
+    ctx.save();
+    ctx.translate(0, offset);
     ctx.fillRect(48, 484, Math.min(ctx.measureText(category).width, 880) + 52, 76);
     ctx.fillStyle = '#fff';
     ctx.fillText(category, 74, 524, 880);
@@ -89,14 +94,14 @@ import { summarizePost } from './post-summary.mjs?v=7';
       .forEach((line, i) => ctx.fillText(line, 48, summaryStart + i * 41));
 
     ctx.fillStyle = '#edf1ff';
-    ctx.fillRect(0, 1000, size, 80);
+    ctx.fillRect(0, 1000, size, 80 + inset);
     ctx.fillStyle = '#364261';
     ctx.font = 'bold 26px Arial, sans-serif';
     ctx.fillText('Source: ' + story.source, 48, 1042, 690);
     ctx.fillStyle = '#3048cd';
     ctx.textAlign = 'right';
     ctx.fillText('MOVIES FLOCK', 1032, 1042);
-    ctx.textAlign = 'left';
+    ctx.restore();
   }
 
   async function loadImage(url) {
@@ -136,13 +141,15 @@ import { summarizePost } from './post-summary.mjs?v=7';
   }
 
   function renderPost() {
+    updateCaption();
     const current = generation;
     const version = ++revision;
     download.hidden = true;
     update.disabled = true;
     draw(activeStory, activeImage, summary.value);
     canvas.hidden = false;
-    canvas.toBlob(blob => {
+    clearTimeout(exportTimer);
+    exportTimer = setTimeout(() => canvas.toBlob(blob => {
       if (!dialog.open || current !== generation || version !== revision) return;
       if (!blob) {
         status.textContent = 'Could not create the PNG. Try updating the preview.';
@@ -154,12 +161,14 @@ import { summarizePost } from './post-summary.mjs?v=7';
       const slug = activeStory.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 65);
       download.download = 'movies-flock' + (slug ? '-' + slug : '') + '.png';
       download.href = downloadUrl;
+      suggest.image(blob, download.download);
       download.hidden = false;
-      status.textContent = activeImage ? '1080 × 1080 PNG' : '1080 × 1080 PNG · story image unavailable';
-    }, 'image/png');
+      status.textContent = activeImage ? '1080 × ' + canvas.height + ' PNG' : '1080 × ' + canvas.height + ' PNG · story image unavailable';
+    }, 'image/png'), 120);
   }
 
   summary.addEventListener('input', () => {
+    updateCaption();
     revision++;
     download.hidden = true;
     update.disabled = false;
@@ -194,6 +203,7 @@ import { summarizePost } from './post-summary.mjs?v=7';
     }
   });
   dialog.addEventListener('close', () => {
+    suggest.image(null);
     generation++;
     if (downloadUrl) URL.revokeObjectURL(downloadUrl);
     downloadUrl = undefined;
@@ -201,6 +211,7 @@ import { summarizePost } from './post-summary.mjs?v=7';
   });
 
   document.addEventListener('movies-flock-post', async ({ detail: story }) => {
+    suggest([], [], true);
     const current = ++generation;
     download.hidden = true;
     canvas.hidden = true;

@@ -1,3 +1,4 @@
+import { instagramCaption } from '../instagram-caption.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { catalogId, featuredShelves, searchTitles, titleDetails } from './moctale.mjs';
 import { artwork } from './artwork.mjs';
@@ -64,6 +65,7 @@ export class TitleTaste extends DurableObject {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/instagram-caption') return instagramCaption(request, env.AI);
     const taste = url.pathname.match(/^\/api\/taste\/([^/]+)$/);
     if (taste) {
       let id;

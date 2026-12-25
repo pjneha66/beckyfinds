@@ -1,3 +1,4 @@
+import { instagram, postSize } from './instagram.js?v=7';
 export function postData(film) {
   const daily = film.tables?.find(table => table.headers?.[0]?.text === 'Day' && table.headers?.[1]?.text === 'Date')
   const metric = daily?.headers[2]?.text || ''
@@ -90,11 +91,15 @@ function fit(context, text, x, y, width, size, weight = 700) {
   context.fillText(text, x, y, width)
 }
 
-function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
+function paint(canvas, film, day, data, worldwide, worldwideNote, poster, drawPhoto) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.fillStyle = '#141417'
-  ctx.fillRect(0, 0, 1080, 1080)
+  ctx.fillRect(0, 0, 1080, canvas.height)
+  const inset = canvas.height === 1920 ? 210 : 0
+  const extra = canvas.height - 1080 - 2 * inset
+  ctx.save()
+  ctx.translate(0, inset)
   ctx.fillStyle = '#ffab64'
   ctx.fillRect(0, 0, 1080, 108)
   ctx.fillStyle = '#201810'
@@ -103,17 +108,19 @@ function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
   fit(ctx, 'Movies Flock', 1024, 67, 400, 34)
   ctx.textAlign = 'left'
 
-  if (poster?.complete && poster.naturalWidth) {
-    const height = 360
-    const width = 240
-    const scale = Math.max(width / poster.naturalWidth, height / poster.naturalHeight)
-    const sourceWidth = width / scale
-    const sourceHeight = height / scale
-    ctx.drawImage(poster, (poster.naturalWidth - sourceWidth) / 2, (poster.naturalHeight - sourceHeight) / 2,
-      sourceWidth, sourceHeight, 776, 152, width, height)
+  const height = extra ? 444 + extra : 360
+  const width = extra ? 1080 : 240
+  if (drawPhoto(ctx, poster, extra ? 0 : 776, extra ? 108 : 152, width, height) && extra) {
+    const shade = ctx.createLinearGradient(0, 108, 0, 552 + extra)
+    shade.addColorStop(0, 'transparent')
+    shade.addColorStop(.55, '#141417a8')
+    shade.addColorStop(1, '#141417')
+    ctx.fillStyle = shade
+    ctx.fillRect(0, 108, width, height)
   }
 
-  const titleWidth = poster?.naturalWidth ? 620 : 950
+  ctx.translate(0, extra)
+  const titleWidth = !extra && poster?.naturalWidth ? 620 : 950
   const words = film.split(/\s+/)
   const lines = []
   let line = ''
@@ -130,7 +137,7 @@ function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
   if (line) lines.push(line)
 
   ctx.fillStyle = '#fff'
-  lines.forEach((text, index) => fit(ctx, text, 64, 316 + (index - (lines.length - 1) / 2) * 78, titleWidth, 76, 800))
+  lines.forEach((text, index) => fit(ctx, text, 64, 316 - (poster?.naturalWidth ? 0 : extra / 2) + (index - (lines.length - 1) / 2) * 78, titleWidth, 76, 800))
   ctx.fillStyle = '#ffab64'
   fit(ctx, day.label + ' · ' + day.date, 64, 490, titleWidth, 38)
 
@@ -164,6 +171,7 @@ function paint(canvas, film, day, data, worldwide, worldwideNote, poster) {
     }
     ctx.textAlign = 'left'
   })
+  ctx.restore()
 }
 
 export function createPost(film, element, preset) {
@@ -171,7 +179,8 @@ export function createPost(film, element, preset) {
   if (!data) return null
   const panel = element('details', null, 'post-maker surface')
   const toggle = element('summary', 'Create post')
-  toggle.append(element('small', '1080 × 1080 PNG'))
+  const dimensions = element('small', '1080 × 1080 PNG')
+  toggle.append(dimensions)
   const body = element('div', null, 'post-controls')
   const select = element('select')
   data.days.forEach((day, index) => {
@@ -188,9 +197,9 @@ export function createPost(film, element, preset) {
   override.placeholder = 'e.g. ₹125.50Cr'
   const overrideLabel = element('label', 'Worldwide gross through that day (optional)')
   overrideLabel.append(override)
-  const canvas = element('canvas', 'Square Movies Flock post preview')
+  const canvas = element('canvas', 'Movies Flock post preview')
   canvas.width = canvas.height = 1080
-  canvas.setAttribute('aria-label', 'Square Movies Flock post preview')
+  canvas.setAttribute('aria-label', 'Movies Flock post preview')
   const button = element('button', 'Download PNG')
   const status = element('p', '', 'muted')
   status.setAttribute('role', 'status')
@@ -222,14 +231,48 @@ export function createPost(film, element, preset) {
     }
   })
 
+  const fields = element('div', null, 'post-fields')
+  fields.append(dayLabel, overrideLabel, uploadLabel, status)
+  const drawPhoto = postSize(fields, canvas, render)
+  const suggest = instagram(fields, button)
+  let previewVersion = 0
+  let exportTimer
+  let png
+  let filename
+  let captionDay
   function render() {
+    dimensions.textContent = '1080 × ' + canvas.height + ' PNG'
     const index = Number(select.value)
     const day = index === preset?.selectedIndex ? preset.day : data.days[index]
     const amount = override.value.trim()
     const reported = reports.get(select.value)
     const worldwide = amount || reported || data.worldwide
     const note = amount ? 'Entered figure' : reported ? 'Reported through selected day' : worldwide ? 'Latest reported total' : ''
-    paint(canvas, film.title, day, data, worldwide, note, poster)
+    const market = data.country || 'Domestic'
+    const gross = day.gross && day.net === 'Pending'
+    suggest([film.title + ' • ' + day.label + ' box office (' + day.date + ')',
+      [market + ' ' + (gross ? 'gross' : data.domesticMetric) + ': ' + (gross ? day.gross : day.net),
+       'Total ' + data.domesticMetric + ': ' + day.total,
+       worldwide && 'Worldwide gross: ' + worldwide + ' (' + note.toLowerCase() + ')'].filter(Boolean).join('\n')],
+      [film.title, 'Box Office', day.label, data.country, 'Movies Flock'], captionDay !== index)
+    captionDay = index
+    paint(canvas, film.title, day, data, worldwide, note, poster, drawPhoto)
+    const version = ++previewVersion
+    button.disabled = true
+    if (!panel.open) return
+    clearTimeout(exportTimer)
+    exportTimer = setTimeout(() => canvas.toBlob(blob => {
+      if (version !== previewVersion) return
+      if (!blob) {
+        status.textContent = 'The image could not be exported.'
+        return
+      }
+      const title = film.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'film'
+      filename = title + '-' + day.label.toLowerCase().replace(/\s+/g, '-') + '-movies-flock.png'
+      png = blob
+      suggest.image(blob, filename)
+      button.disabled = false
+    }, 'image/png'), 120)
   }
 
   async function loadDayReport() {
@@ -237,7 +280,7 @@ export function createPost(film, element, preset) {
     if (reports.has(selected)) return
     const day = data.days[Number(selected)]
     const number = day.label.match(/\d+/)?.[0]
-    if (!number) return
+    if (!number || !URL.canParse(film.source)) return
     const filmPath = new URL(film.source).pathname.replace(/\/$/, '')
     if (!filmPath.startsWith('/movie/')) return
     const get = path => fetch('/api/box-office?path=' + encodeURIComponent(path)).then(response => {
@@ -261,6 +304,7 @@ export function createPost(film, element, preset) {
   if (poster) poster.addEventListener('load', render)
   panel.addEventListener('toggle', () => {
     if (!panel.open) return
+    render()
     if (poster && !poster.getAttribute('src')) poster.src = film.poster
     loadDayReport()
   })
@@ -274,25 +318,15 @@ export function createPost(film, element, preset) {
     render()
   })
   button.addEventListener('click', () => {
-    canvas.toBlob(blob => {
-      if (!blob) {
-        status.textContent = 'The image could not be exported.'
-        return
-      }
-      const url = URL.createObjectURL(blob)
-      const link = element('a')
-      link.href = url
-      const title = film.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'film'
-      const day = data.days[Number(select.value)].label.toLowerCase().replace(/\s+/g, '-')
-      link.download = title + '-' + day + '-movies-flock.png'
-      body.append(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-    }, 'image/png')
+    const url = URL.createObjectURL(png)
+    const link = element('a')
+    link.href = url
+    link.download = filename
+    body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   })
-  const fields = element('div', null, 'post-fields')
-  fields.append(dayLabel, overrideLabel, uploadLabel, status)
   body.append(canvas, fields, button)
   panel.append(toggle, body)
   render()

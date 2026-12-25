@@ -15,7 +15,7 @@ function remember(key, value) {
   try { localStorage.setItem(key, value); } catch {}
 }
 
-let mode = saved('manga-flocks-mode', 'paged') === 'scroll' ? 'scroll' : 'paged';
+let mode = saved('manga-flocks-mode', 'paged');
 let quality = saved('manga-flocks-quality', 'saver') === 'regular' ? 'regular' : 'saver';
 
 async function mangaImage(url, signal) {
@@ -166,12 +166,22 @@ function refreshPages(current, previous) {
   return current.refresh;
 }
 
+function spreadSize(index) {
+  return mode === 'book' && index > 0 ? 2 : 1;
+}
+
+function turn(direction) {
+  if (!session?.pages) return;
+  const index = session.index;
+  move(direction > 0 ? index + spreadSize(index) : index - 1);
+}
+
 function showPosition(index) {
   if (!session || session.index === index) return;
   session.index = index;
   byId('reader-page').value = String(index);
   byId('prev-page').disabled = index === 0;
-  byId('next-page').disabled = index >= session.pages.regular.length - 1;
+  byId('next-page').disabled = index + spreadSize(index) >= session.pages.regular.length;
   session.update(index);
 }
 
@@ -180,12 +190,17 @@ function render(anchor, store = true) {
   if (!current?.pages) return;
   disconnect();
   const total = current.pages.regular.length;
-  const index = Math.min(total - 1, Math.max(0, anchor));
+  let index = Math.min(total - 1, Math.max(0, anchor));
+  if (mode === 'book' && index > 0 && index % 2 === 0) index--;
   stage.className = mode;
-  byId('reader-mode').textContent = mode === 'paged' ? 'Pages' : 'Scroll';
-  byId('reader-mode').setAttribute('aria-pressed', String(mode === 'scroll'));
+  byId('reader-mode').value = mode;
   const jump = byId('reader-page');
-  const options = Array.from({ length: total }, (_, i) => new Option(String(i + 1) + ' / ' + total, String(i)));
+  const options = [];
+  for (let i = 0; i < total; i += spreadSize(i)) {
+    const end = Math.min(total, i + spreadSize(i));
+    const label = end === i + 1 ? String(end) : (i + 1) + '–' + end;
+    options.push(new Option(label + ' / ' + total, String(i)));
+  }
   jump.replaceChildren(...options);
   jump.value = String(index);
   if (store) { current.index = -1; showPosition(index); }
@@ -201,11 +216,12 @@ function render(anchor, store = true) {
     return figure;
   }
 
-  if (mode === 'paged') {
-    const element = sheet(index);
-    stage.replaceChildren(element);
+  if (mode !== 'scroll') {
+    const leaves = [sheet(index)];
+    if (spreadSize(index) === 2 && index + 1 < total) leaves.push(sheet(index + 1));
+    stage.replaceChildren(...leaves);
     stage.scrollTop = 0;
-    loadSheet(element, index, current);
+    leaves.forEach((leaf, offset) => loadSheet(leaf, index + offset, current));
     return;
   }
 
@@ -233,7 +249,7 @@ function render(anchor, store = true) {
 
 function move(index) {
   if (!session?.pages || index < 0 || index >= session.pages.regular.length) return;
-  if (mode === 'paged') render(index);
+  if (mode !== 'scroll') render(index);
   else {
     const sheet = stage.children[index];
     if (sheet) stage.scrollTop = sheet.offsetTop - stage.children[0].offsetTop;
@@ -266,9 +282,9 @@ export async function openReader(item, chapter, start, update) {
   }
 }
 
-byId('reader-mode').addEventListener('click', () => {
+byId('reader-mode').addEventListener('change', event => {
   if (!session?.pages) return;
-  mode = mode === 'paged' ? 'scroll' : 'paged';
+  mode = event.target.value;
   remember('manga-flocks-mode', mode);
   render(session.index);
 });
@@ -277,14 +293,21 @@ byId('reader-quality').addEventListener('change', event => {
   remember('manga-flocks-quality', quality);
   if (session?.pages) render(session.index);
 });
-byId('prev-page').addEventListener('click', () => move((session?.index ?? 0) - 1));
-byId('next-page').addEventListener('click', () => move((session?.index ?? 0) + 1));
+byId('prev-page').addEventListener('click', () => turn(-1));
+byId('next-page').addEventListener('click', () => turn(1));
 byId('reader-page').addEventListener('change', event => move(Number(event.currentTarget.value)));
 dialog.addEventListener('keydown', event => {
-  if (event.target.tagName === 'SELECT' || mode !== 'paged' || !session?.pages) return;
+  if (event.target.tagName === 'SELECT' || mode === 'scroll' || !session?.pages) return;
   if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
     event.preventDefault();
-    move(session.index + (event.key === 'ArrowLeft' ? -1 : 1));
+    turn((event.key === 'ArrowLeft' ? -1 : 1) * (mode === 'book' ? -1 : 1));
   }
 });
 dialog.addEventListener('close', cleanup);
+
+stage.addEventListener('click', event => {
+  if (mode === 'scroll' || event.target.closest('button')) return;
+  const bounds = stage.getBoundingClientRect();
+  const fraction = (event.clientX - bounds.left) / bounds.width;
+  if (fraction < .3 || fraction > .7) turn((fraction < .3 ? -1 : 1) * (mode === 'book' ? -1 : 1));
+});

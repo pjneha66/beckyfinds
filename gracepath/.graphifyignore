@@ -1,0 +1,2 @@
+# Map the app's source, not the bundled scripture text or binary branding assets.
+public/

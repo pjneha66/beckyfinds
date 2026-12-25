@@ -15,3 +15,5 @@ tmp/
 graphify-out/
 .pnpm-store/
 .deploy/
+.live-host-secret
+.live-host-profile/

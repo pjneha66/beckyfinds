@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#16151d">
+  <meta name="theme-color" content="#f6eedc">
   <meta name="description" content="Search for books, browse new public-domain editions, and read classics in Book Flock.">
   <title>Book Flock — Find your next read</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=7">
-  <script type="module" src="./app.js?v=9"></script>
+  <link rel="stylesheet" href="./styles.css?v=9">
+  <script type="module" src="./app.js?v=10"></script>
 </head>
 <body>
   <header class="header">
     <div class="shell bar">
-      <a href="./" class="brand"><span class="mark" aria-hidden="true"></span>Book Flock</a>
+      <a href="./" class="brand"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 28Q12 23 2 24V6L6 7M18 28Q24 23 34 24V6L30 7M18 26V7Q13 2 6 2V20Q14 21 18 26Q22 21 30 20V2Q23 2 18 7"/></svg>Book Flock</a>
       <nav aria-label="Main navigation">
         <a href="#library">Library</a>
         <a href="#new">New editions</a>
@@ -27,15 +27,17 @@
     <section class="hero" aria-labelledby="title">
       <div class="hero-copy">
         <h1 id="title">Find your <em>next read.</em></h1>
-        <p>Search books and authors, read public-domain editions here, or find an edition to borrow.</p>
+        <button id="picks" hidden type="button" aria-controls="feature">
+          Next picks <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h17l-5-5M21 16H4l5 5"/></svg>
+        </button>
         <form id="search-form" role="search">
           <label for="query" class="sr-only">Search by title or author</label>
-          <input id="query" type="search" minlength="2" maxlength="120" placeholder="Title or author" required>
-          <button class="primary" type="submit">Search books</button>
+          <input id="query" type="search" minlength="2" maxlength="120" placeholder="Title or author…" required>
+          <button class="primary" type="submit">Search</button>
         </form>
         <label><input id="readable-only" type="checkbox"> Read here only</label>
       </div>
-      <div id="feature" class="hero-book"></div>
+      <div id="feature" aria-live="polite" aria-label="Featured titles" role="group" class="hero-book"></div>
     </section>
     <section id="search-results" aria-labelledby="results-title" hidden>
       <div class="section-heading"><h2 id="results-title">Search results</h2></div>
