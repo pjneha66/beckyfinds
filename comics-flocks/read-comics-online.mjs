@@ -1,5 +1,6 @@
-import index from './read-comics-online-index.json';
-import { plainText } from './western.mjs';
+import index from './read-comics-online-index.json' with { type: 'json' };
+import { plainText } from './public/sources.mjs';
+export { readComicsPages } from './public/sources.mjs';
 
 const source = 'https://readcomicsonline.ru';
 const origin = 'https://cdn.readcomicsonline.ru';
@@ -37,21 +38,26 @@ export function parseSitemap(xml) {
   return { entries: [...entries.values()], latest, byId: entries };
 }
 
+async function sitemap(name) {
+  const response = await fetch(source + '/sitemap-' + name + '.xml', {
+    redirect: 'manual',
+    signal: AbortSignal.timeout(6500),
+    headers: { Accept: 'application/xml, text/xml' },
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 600, '400-599': 0 } },
+  });
+  if (!response.ok || !response.headers.get('content-type')?.includes('xml')) {
+    await response.body?.cancel();
+    throw new Error('Sitemap HTTP ' + response.status);
+  }
+  const xml = await response.text();
+  if (xml.length > 8_000_000) throw new Error('Sitemap exceeds the size limit.');
+  return xml;
+}
+
 async function activeIndex() {
   if (Date.now() < expires) return live || saved;
   try {
-    const response = await fetch(source + '/sitemap-comics.xml', {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(6500),
-      headers: { Accept: 'application/xml, text/xml' },
-      cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 600, '400-599': 0 } },
-    });
-    if (!response.ok || !response.headers.get('content-type')?.includes('xml')) {
-      await response.body?.cancel();
-      throw new Error('Sitemap HTTP ' + response.status);
-    }
-    const xml = await response.text();
-    if (xml.length > 8_000_000) throw new Error('Sitemap exceeds the size limit.');
+    const xml = await sitemap('comics');
     const parsed = parseSitemap(xml);
     if (!parsed.entries.length) throw new Error('Sitemap contained no usable titles.');
     live = parsed;
@@ -70,63 +76,40 @@ export async function readComicsCatalog(query, feed, page) {
   const filtered = words.length ? directory.filter(entry => words.every(word => entry.searchable.includes(word))) : directory;
   return {
     items: filtered.slice((page - 1) * pageSize, page * pageSize).map(({ id, title, cover }) => ({
-      id, key: 'readcomics:' + id, title, cover, source: 'readcomics', provider: 'Read Comics Online',
+      id, url: source + '/comic/' + id, key: 'readcomics:' + id, title, cover, source: 'readcomics', provider: 'Read Comics Online',
     })),
     more: page * pageSize < filtered.length,
-    notice: (fallback ? 'Showing the saved Read Comics Online index.' : 'Catalog relayed from Read Comics Online.') +
-      ' Issue pages are unavailable through the relay.',
+    notice: fallback ? 'Showing the saved Read Comics Online index.' : '',
   };
 }
 
-export async function readComicsDetail(id, fetchRelayedHtml, fallbackChapters = []) {
+export async function readComicsDetail(id, fetchPage, getMap = sitemap) {
+  if (!/^[a-z0-9-]{1,180}$/i.test(id || '')) return null;
   const entry = live?.byId.get(id) || savedEntries.find(item => item.id === id);
-  if (!entry) return null;
-  if (fetchRelayedHtml) {
-    try {
-      const html = await fetchRelayedHtml(source + '/comic/' + encodeURIComponent(id), source + '/');
-      const chapters = [];
-      const seen = new Set();
-      for (const [, href, label] of html.matchAll(/<a\b[^>]*href="([^"]*\/comic\/[a-z0-9-]+\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
-        const u = new URL(href, source);
-        const chId = u.pathname.replace(/^\/comic\//, '');
-        const chTitle = plainText(label);
-        if (!chTitle || /^(?:Read First|Read Latest)$/i.test(chTitle) || seen.has(chId)) continue;
-        seen.add(chId);
-        chapters.push({ id: chId, title: chTitle, url: u.href, source: 'readcomics' });
+  const html = await fetchPage(source + '/comic/' + id).catch(() => '');
+  const chapters = new Map();
+  for (const [, href, label] of html.matchAll(/<a\b[^>]*href=["']([^"']*\/comic\/[a-z0-9-]+\/[a-z0-9._-]+\/?)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const link = new URL(href, source);
+    if (link.origin !== source || !link.pathname.startsWith('/comic/' + id + '/')) continue;
+    const key = link.pathname.slice(7).replace(/\/$/, '');
+    const title = plainText(label) || key.split('/')[1];
+    chapters.set(key, { id: key, title, url: link.href, source: 'readcomics' });
+  }
+  if (!chapters.size) {
+    const maps = await Promise.all([1, 2].map(n => getMap('chapters-' + n).catch(() => '')));
+    const prefix = '<loc>' + source + '/comic/' + id + '/';
+    for (const xml of maps.reverse()) {
+      for (const part of xml.split(prefix).slice(1).reverse()) {
+        const issue = part.match(/^([a-z0-9_-][a-z0-9._-]*)\/?<\/loc>/i)?.[1];
+        if (!issue || issue === '..') continue;
+        const key = id + '/' + issue;
+        chapters.set(key, { id: key, title: 'Issue #' + issue, url: source + '/comic/' + key, source: 'readcomics' });
       }
-      if (chapters.length) {
-        return { listingOnly: false, chapters, summary: entry.date ? 'Index updated ' + entry.date : '', notice: '' };
-      }
-    } catch {
-      // Cloudflare challenge on issue page; fall back below
     }
   }
-  if (fallbackChapters.length) {
-    return {
-      listingOnly: false,
-      chapters: fallbackChapters,
-      summary: (entry.date ? 'Index updated ' + entry.date + ' · ' : '') +
-        'Read Comics Online challenged the direct request; showing readable Internet Archive issues (or configure RELAY_URL).',
-      notice: 'Read Comics Online challenged the direct request; showing readable fallback issues.',
-    };
-  }
-  return { listingOnly: true, chapters: [], summary: entry.date ? 'Index updated ' + entry.date : '',
-    notice: 'Read Comics Online blocks the issue page request without RELAY_URL.' };
-}
-
-export async function readComicsPages(id, fetchRelayedHtml, proxyImage) {
-  if (!fetchRelayedHtml || !/^[a-z0-9-]+\/[a-z0-9._-]+$/i.test(id || '')) return null;
-  const html = await fetchRelayedHtml(source + '/comic/' + id, source + '/');
-  const urls = [];
-  const seen = new Set();
-  for (const [, raw] of html.matchAll(/<img\b[^>]*?(?:data-src|src)=['"]([^'"]+)['"][^>]*>/gi)) {
-    const clean = raw.trim();
-    if (/cdn\.readcomicsonline\.ru\/uploads\/manga\//i.test(clean) && !/\/cover\//i.test(clean) && !seen.has(clean)) {
-      seen.add(clean);
-      urls.push(proxyImage(clean));
-    }
-  }
-  return urls.length ? { regular: urls, saver: [] } : null;
+  return { listingOnly: !chapters.size, chapters: [...chapters.values()],
+    summary: entry?.date ? 'Index updated ' + entry.date : '',
+    notice: chapters.size ? '' : 'Read Comics Online could not provide chapters for this title.' };
 }
 
 export async function readComicsCover(path) {

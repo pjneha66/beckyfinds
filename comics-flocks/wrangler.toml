@@ -5,3 +5,15 @@ compatibility_date = "2026-12-01"
 [assets]
 directory = "./public"
 run_worker_first = ["/api/*"]
+
+[[services]]
+binding = "READER_RELAY"
+service = "comics-flocks-reader-relay"
+
+[browser]
+binding = "BROWSER"
+
+[[ratelimits]]
+name = "LIVE_STARTS"
+namespace_id = "843617"
+simple = { limit = 2, period = 60 }

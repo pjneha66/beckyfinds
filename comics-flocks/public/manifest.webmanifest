@@ -4,8 +4,8 @@
   "description": "Browse comics, manga, Golden Age issues, Pepper&Carrot, and local CBZ files offline.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#14111d",
-  "theme_color": "#14111d",
+  "background_color": "#fff4d9",
+  "theme_color": "#fff4d9",
   "icons": [
     {
       "src": "./icon-192.png",

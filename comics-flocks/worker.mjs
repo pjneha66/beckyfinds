@@ -1,9 +1,10 @@
+import { mobileLive } from "./mobile-live.mjs";
 import { hostedComicPage } from './comick-sources.mjs';
-import episodeIndex from './pepper-carrot-episodes.json';
+import episodeIndex from './pepper-carrot-episodes.json' with { type: 'json' };
 import { archiveCatalog, archiveDetail, archivePage, archivePages } from './archive-comics.mjs';
 import { readComicsCatalog, readComicsCover, readComicsDetail, readComicsPages } from './read-comics-online.mjs';
-import catalogFallback from './catalog-fallback.json';
-import { dedupeGetComics, westernCatalog, westernDetail, westernUrl } from './western.mjs';
+import catalogFallback from './catalog-fallback.json' with { type: 'json' };
+import { batPages, issueRange, dedupeGetComics, westernCatalog, westernDetail, westernUrl } from './western.mjs';
 
 const sanka = ['https://www.sankavollerei.web.id/', 'https://www.sankavollerei.com/'];
 const prahaRelay = 'https://praha-stream-relay.vercel.app/api/relay';
@@ -35,13 +36,13 @@ function json(data, status = 200, maxAge = 0) {
   } });
 }
 
-async function upstream(url, options = {}) {
-  const response = await fetch(url, {
+async function upstream(url, options = {}, send = fetch) {
+  const response = await send(url, {
     redirect: 'manual', signal: AbortSignal.timeout(8500), ...options,
   });
   if (!response.ok) {
     await response.body?.cancel();
-    throw new Error('Upstream ' + response.status);
+    throw Object.assign(new Error('Upstream ' + response.status), { status: response.status });
   }
   return response;
 }
@@ -294,6 +295,31 @@ function pepperCarrot(pathname, params) {
   return json({ error: 'Pepper&Carrot item not found.' }, 404);
 }
 
+// Only the Worker configuration can select a relay. Never forward reader cookies or headers.
+function relayRequest(endpoint, target, accept) {
+  const options = { headers: { Accept: accept } };
+  if (typeof endpoint !== 'string') return upstream(target.href, options, endpoint.fetch.bind(endpoint));
+  const relay = new URL(endpoint);
+  if (relay.protocol !== 'https:' || relay.username || relay.password) throw new Error('Invalid relay configuration.');
+  relay.searchParams.set('url', target.href);
+  return upstream(relay, options);
+}
+
+async function sourceHtml(url, endpoint) {
+  const target = new URL(url);
+  if (!endpoint || !['https://batcave.biz', 'https://readcomicsonline.ru'].includes(target.origin)) return westernHtml(url);
+  const response = await relayRequest(endpoint, target, 'text/html');
+  if (response.headers.has('cf-mitigated') || !response.headers.get('content-type')?.includes('text/html')) {
+    await response.body?.cancel();
+    throw new Error('Relay did not return source HTML.');
+  }
+  const html = await response.text();
+  if (/<title[^>]*>\s*Just a moment|id=["']challenge-form["']/i.test(html)) {
+    throw Object.assign(new Error('Source verification required.'), { status: 403 });
+  }
+  return html;
+}
+
 async function westernHtml(url) {
   const response = await upstream(url, {
     headers: { Accept: 'text/html' },
@@ -302,7 +328,7 @@ async function westernHtml(url) {
   return response.text();
 }
 
-async function serveImage(raw) {
+async function serveImage(raw, endpoint) {
   const url = imageUrl(raw);
   const relay = imageRelay(url);
   if (!relay || url.pathname.length > 1000 || url.search.length > 600 ||
@@ -318,7 +344,13 @@ async function serveImage(raw) {
       !/^\/(?:bacakomik\.my|komikindo\.ch)\/wp-content\//i.test(url.pathname)) {
     return json({ error: 'Unsupported image address.' }, 400);
   }
-  const response = await upstream(url, { headers: { Accept: 'image/*', Referer: imageHosts.get(url.hostname) } });
+  const relayImage = endpoint && (
+    (url.origin === 'https://batcave.biz' && url.pathname.startsWith('/uploads/')) ||
+    (url.origin === 'https://cdn.readcomicsonline.ru' && url.pathname.startsWith('/uploads/manga/'))
+  );
+  const response = relayImage
+    ? await relayRequest(endpoint, url, 'image/*')
+    : await upstream(url, { headers: { Accept: 'image/*', Referer: imageHosts.get(url.hostname) } });
   const contentType = response.headers.get('Content-Type')?.split(';')[0].trim();
   if (!imageType.test(contentType)) {
     await response.body?.cancel();
@@ -329,97 +361,37 @@ async function serveImage(raw) {
   } });
 }
 
-const BROWSER_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-
-async function fetchWithRelay(targetUrl, env, referer, ctx) {
-  const urlStr = typeof targetUrl === 'string' ? targetUrl : targetUrl.href;
-  const origin = new URL(urlStr).origin + '/';
-  const edgeCache = typeof caches !== 'undefined' ? caches.default : null;
-  const cacheKey = new Request(urlStr);
-  if (edgeCache) {
-    try {
-      const cached = await edgeCache.match(cacheKey);
-      if (cached) return await cached.text();
-    } catch {
-      // Ignore cache lookup errors
-    }
-  }
-  try {
-    const res = await fetch(urlStr, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(8500),
-      headers: {
-        'User-Agent': BROWSER_UA,
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9',
-        'Referer': referer || origin,
-        'Sec-Fetch-Dest': 'document',
-        'Sec-Fetch-Mode': 'navigate',
-        'Sec-Fetch-Site': 'same-origin',
-      },
-    });
-    const cfMitigated = res.headers.get('cf-mitigated');
-    if (res.ok && !cfMitigated) return await res.text();
-    await res.body?.cancel();
-  } catch {
-    // Fall through to RELAY_URL if configured
-  }
-  const relayBase = env?.RELAY_URL?.trim();
-  if (!relayBase) throw new Error('Upstream challenged by Cloudflare (configure RELAY_URL).');
-  let html;
-  if (relayBase.endsWith('/v1')) {
-    const relayRes = await fetch(relayBase, {
-      method: 'POST',
-      signal: AbortSignal.timeout(25000),
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cmd: 'request.get', url: urlStr, maxTimeout: 20000 }),
-    });
-    const payload = await relayRes.json();
-    if (!relayRes.ok || !payload?.solution?.response) throw new Error('Relay failed.');
-    html = payload.solution.response;
-  } else {
-    const separator = relayBase.includes('?') ? '&' : '?';
-    const relayUrl = `${relayBase}${separator}url=${encodeURIComponent(urlStr)}`;
-    const relayRes = await fetch(relayUrl, { signal: AbortSignal.timeout(25000) });
-    if (!relayRes.ok) throw new Error('Relay HTTP ' + relayRes.status);
-    html = await relayRes.text();
-  }
-  if (edgeCache && html && !/Just a moment\.\.\./i.test(html)) {
-    const cachedRes = new Response(html, {
-      status: 200,
-      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=21600' },
-    });
-    const putPromise = edgeCache.put(cacheKey, cachedRes).catch(() => {});
-    if (ctx?.waitUntil) ctx.waitUntil(putPromise);
-    else await putPromise;
-  }
-  return html;
-}
-
-async function archiveFallbackChapters(query = '') {
-  try {
-    const res = await archiveCatalog(query, 'popular', 1);
-    const items = res.items?.length ? res.items : (await archiveCatalog('', 'popular', 1)).items || [];
-    return items.slice(0, 8).map(item => ({ id: item.id, title: 'Read: ' + item.title, source: 'archive' }));
-  } catch {
-    return [];
-  }
-}
-
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env = {}) {
+    if (new URL(request.url).pathname === "/api/live") return mobileLive(request, env);
     if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
     const { pathname, searchParams } = new URL(request.url);
+    const endpoint = env.RELAY_URL?.trim() || env.READER_RELAY;
+    const fetchSource = url => sourceHtml(url, endpoint);
     try {
-      if (pathname === '/api/image') return await serveImage(searchParams.get('url'));
+      if (pathname === '/api/image') return await serveImage(searchParams.get('url'), endpoint);
       if (pathname === '/api/readcomics/cover') {
         return await readComicsCover(searchParams.get('path')) || json({ error: 'Read Comics Online cover unavailable.' }, 404);
       }
       if (pathname === '/api/archive/image') {
         return await archivePage(searchParams.get('id'), searchParams.get('page'), searchParams.get('cover') === '1') || json({ error: 'Invalid archive page.' }, 400);
       }
-      const source = searchParams.get('source') || 'bacakomik';
+      if (pathname === '/api/issue') {
+        return await issueRange(westernUrl(searchParams.get('id'), 'getcomics'), request.headers.get('range'), westernHtml, fetch, Number(searchParams.get('part') ?? 1));
+      }
+      const source = searchParams.get('source') || 'getcomics';
       if (!Object.hasOwn(labels, source)) return json({ error: 'Unknown source.' }, 400);
+      if (pathname === '/api/pages' && (source === 'batcave' || source === 'readcomics')) {
+        const load = source === 'batcave' ? batPages : readComicsPages;
+        let result;
+        try {
+          result = await load(searchParams.get('id'), fetchSource);
+        } catch (error) {
+          if (error.status === 403) return json({ error: labels[source] + ' denied access to this issue (403).' }, 403);
+          return json({ error: labels[source] + ' did not respond with an issue.' }, 502);
+        }
+        return result ? json(result, 200, 120) : json({ error: labels[source] + ' could not provide this issue.' }, 404);
+      }
       if (source === 'readcomics') {
         if (pathname === '/api/catalog') {
           const query = searchParams.get('q')?.trim() || '';
@@ -429,15 +401,8 @@ export default {
         }
         if (pathname === '/api/title') {
           const id = searchParams.get('id');
-          const relayFn = env?.RELAY_URL ? (u, ref) => fetchWithRelay(u, env, ref, ctx) : null;
-          const fallback = await archiveFallbackChapters();
-          const detail = await readComicsDetail(id, relayFn, fallback);
+          const detail = await readComicsDetail(id, fetchSource);
           return detail ? json(detail, 200, 300) : json({ error: 'No reader pages are available from Read Comics Online.' }, 404);
-        }
-        if (pathname === '/api/pages') {
-          const relayFn = env?.RELAY_URL ? (u, ref) => fetchWithRelay(u, env, ref, ctx) : null;
-          const pg = await readComicsPages(searchParams.get('id'), relayFn, (u) => '/api/image?' + new URLSearchParams({ url: u }));
-          return pg ? json(pg) : json({ error: 'Pages unavailable without RELAY_URL.' }, 404);
         }
         return json({ error: 'Not found.' }, 404);
       }
@@ -455,13 +420,13 @@ export default {
         return result ? json(result, 200, 120) : json({ error: 'No public reader pages were found for this issue.' }, 404);
       }
       if (source === 'getcomics' || source === 'batcave') {
-        const fetchWestern = (u) => source === 'batcave' ? fetchWithRelay(u, env, 'https://batcave.biz/', ctx) : westernHtml(u);
         if (pathname === '/api/catalog') {
           const query = searchParams.get('q')?.trim() || '';
           if (query.length > 100) return json({ error: 'Use up to 100 characters.' }, 400);
           const page = Math.max(1, Math.min(200, Math.floor(Number(searchParams.get('page')) || 1)));
           try {
-            return json(await westernCatalog(source, query, page, fetchWestern), 200, 60);
+            const catalog = await westernCatalog(source, query, page, fetchSource);
+            return json(catalog, 200, catalog.sourceUrl ? 0 : 60);
           } catch (error) {
             if (source !== 'getcomics' || page !== 1) throw error;
             const items = dedupeGetComics(catalogFallback.getcomics?.latest || []).filter(item => item.title.toLowerCase().includes(query.toLowerCase()));
@@ -472,8 +437,7 @@ export default {
         if (pathname === '/api/title') {
           const url = westernUrl(searchParams.get('url'), source);
           if (!url) return json({ error: 'Invalid source listing.' }, 400);
-          const fallback = source === 'batcave' ? await archiveFallbackChapters() : [];
-          return json(await westernDetail(source, url, fetchWestern, fallback), 200, 120);
+          return json(await westernDetail(source, url, fetchSource), 200, 120);
         }
         return json({ error: 'Open the source listing for this issue.' }, 404);
       }

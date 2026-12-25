@@ -1,73 +1,20 @@
-const getComics = 'https://getcomics.org';
-const batCave = 'https://batcave.biz';
+import { getComics, batCave, plainText, westernUrl, card, coverUrl, batCards, batDetail } from './public/sources.mjs';
+export { batPages, westernUrl } from './public/sources.mjs';
 const weeklyCovers = {
   '/other-comics/2026-11-25-weekly-pack/': '/share/uploads/2026/11/2026.11.25-Weekly-Pack.jpg',
   '/other-comics/2026-11-18-weekly-pack/': '/share/uploads/2026/11/2026.11.18-Weekly-Pack.jpg',
 };
-const batCaveKnownTitles = [
-  ['The Brave and the Bold (1955–1983)', '/27660-the-brave-and-the-bold-1955-1983.html', '/api/archive/image?id=Captain_Marvel_Adventures_066&cover=1'],
-  ['Superman (1987–2006)', '/26650-superman-1987-2006.html', '/api/archive/image?id=fawcett_Whiz_Comics_010_1940-11&cover=1'],
-  ['Superman Treasury 2025: Hero for All', '/33641-superman-treasury-2025-hero-for-all-2025.html', '/api/archive/image?id=fawcett_Whiz_Comics_027_1942-02&cover=1'],
-  ['The Toxic Avenger Comics (2025)', '/33648-the-toxic-avenger-comics-2025.html', '/api/archive/image?id=Captain_Marvel_Adventures_066&cover=1'],
-  ['Avengers Academy: Marvel’s Voices Infinity Comic (2024)', '/32864-avengers-academy-marvels-voices-infinity-comic-2024.html', '/api/archive/image?id=fawcett_Whiz_Comics_010_1940-11&cover=1'],
-  ['Flash/Speed Buggy Special', '/flash/speed-buggy-special.html', '/api/archive/image?id=fawcett_Whiz_Comics_027_1942-02&cover=1'],
-];
-
-export function plainText(value = '') {
-  const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-  return value.replace(/<[^>]+>/g, ' ').replace(/&(amp|lt|gt|quot|apos|nbsp|#x[a-f0-9]+|#\d+);/gi, (match, code) => {
-    if (!code.startsWith('#')) return named[code.toLowerCase()] ?? match;
-    const number = code[1]?.toLowerCase() === 'x' ? Number.parseInt(code.slice(2), 16) : Number(code.slice(1));
-    return number > 0 && number <= 0x10ffff ? String.fromCodePoint(number) : match;
-  }).replace(/\s+/g, ' ').trim();
-}
-
-export function westernUrl(raw, source) {
-  const origin = source === 'getcomics' ? getComics : batCave;
-  if (!raw) return null;
-  try {
-    const url = new URL(raw, origin);
-    if (url.origin !== origin || url.username || url.password) return null;
-    const valid = source === 'getcomics' ? /^\/[a-z0-9-]+\/[a-z0-9-]+\/$/i
-      : /^\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.html$/i;
-    if (!valid.test(url.pathname)) return null;
-    return new URL(url.pathname, origin);
-  } catch { return null; }
-}
-
-function coverUrl(raw, source) {
-  if (!raw) return '';
-  try {
-    const origin = source === 'getcomics' ? getComics : batCave;
-    const image = new URL(plainText(raw), origin);
-    if (image.username || image.password || image.port) return '';
-    if (source === 'getcomics' && /^i[012]\.wp\.com$/.test(image.hostname) &&
-        /^\/getcomics\.org\/share\/uploads\//.test(image.pathname)) {
-      return getComics + image.pathname.replace(/^\/getcomics\.org/, '');
-    }
-    return image.origin === origin && /\.(?:jpe?g|png|webp|gif)$/i.test(image.pathname) ? image.href : '';
-  } catch { return ''; }
-}
-
-function card(source, title, url, cover = '') {
-  return {
-    source, id: url.pathname, key: source + ':' + url.pathname, title,
-    provider: source === 'getcomics' ? 'GetComics' : 'BatCave',
-    url: url.href, cover,
-    coverRelay: cover ? '/api/image?' + new URLSearchParams({ url: cover }) : '',
-  };
-}
-
 export function dedupeGetComics(items) {
   const unique = new Map();
   for (const item of items) {
     const url = new URL(item.url);
+    if (url.pathname.startsWith('/news/')) continue;
     const coverPath = Object.hasOwn(weeklyCovers, url.pathname) ? weeklyCovers[url.pathname] : '';
     const candidate = item.cover || !coverPath ? item : card('getcomics', item.title, url, getComics + coverPath);
     const existing = unique.get(item.url);
     if (!existing || (!existing.cover && candidate.cover)) unique.set(item.url, candidate);
   }
-  return [...unique.values()];
+  return [...unique.values()].sort((a,b) => Number(/weekly pack/i.test(a.title)) - Number(/weekly pack/i.test(b.title)));
 }
 
 function getComicsCards(html) {
@@ -80,20 +27,6 @@ function getComicsCards(html) {
   });
 }
 
-function batCards(html) {
-  const items = new Map();
-  for (const [, href, body] of html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
-    const url = westernUrl(href, 'batcave');
-    if (!url || !/^\/\d+-/.test(url.pathname)) continue;
-    const image = body.match(/<img\b[^>]*src="([^"]+)"/i)?.[1];
-    const title = plainText(body.match(/<img\b[^>]*alt="([^"]+)"/i)?.[1] || body);
-    if (!title || title.length > 140 || /^(?:read|more|read more|details)$/i.test(title)) continue;
-    const cover = coverUrl(image, 'batcave');
-    if (!items.has(url.href) || cover) items.set(url.href, card('batcave', title, url, cover));
-  }
-  return [...items.values()].slice(0, 28);
-}
-
 export async function westernCatalog(source, query, page, fetchPage) {
   if (source === 'getcomics') {
     const url = new URL(page > 1 ? '/page/' + page + '/' : '/', getComics);
@@ -104,53 +37,73 @@ export async function westernCatalog(source, query, page, fetchPage) {
     return { items, more, notice: !query && items.length ? 'Showing the latest GetComics listings.' : '' };
   }
   if (page > 1) return { items: [], more: false };
+  const url = new URL(query ? '/index.php' : '/', batCave);
+  if (query) url.search = new URLSearchParams({ do: 'search', subaction: 'search', story: query });
+  let denied = false;
   try {
-    const url = new URL(query ? '/index.php' : '/', batCave);
-    if (query) url.search = new URLSearchParams({ do: 'search', subaction: 'search', story: query });
     const items = batCards(await fetchPage(url));
-    if (items.length) return { items, more: false };
-    if (query) return { items: [], more: false };
-  } catch (error) { console.warn('BatCave catalog:', error.message); }
-  const items = batCaveKnownTitles.filter(([title]) => !query || title.toLowerCase().includes(query.toLowerCase()))
-    .map(([title, path, cover]) => {
-      const entry = card(source, title, new URL(path, batCave), '');
-      if (cover) entry.cover = cover;
-      return entry;
-    });
-  return { items, more: false, notice: 'BatCave is behind Cloudflare protection. Showing saved listings with fallback reader issues.' };
+    if (items.length || query) return { items, more: false };
+  } catch (error) { denied = error.status === 403; }
+  return { items: [], more: false, sourceUrl: url.href, denied,
+    notice: denied ? 'BatCave denied catalog access (403). You can still try a direct issue link in search.' : 'BatCave did not return its catalog.' };
 }
 
-export async function westernDetail(source, url, fetchPage, fallbackChapters = []) {
-  if (source === 'batcave') {
-    try {
-      const html = await fetchPage(url);
-      const chapters = [];
-      for (const [, href, body] of html.matchAll(/<a\b[^>]*href="([^"]*\/reader\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
-        const chUrl = new URL(href, batCave);
-        if (chUrl.origin !== batCave) continue;
-        const chTitle = plainText(body);
-        if (chTitle) chapters.push({ id: chUrl.pathname, title: chTitle, url: chUrl.href, source: 'batcave' });
-      }
-      if (chapters.length) {
-        return { summary: 'BatCave issue chapters', chapters, listingOnly: false, notice: '' };
-      }
-    } catch {
-      // Fall back to readable Archive issues when Cloudflare blocks direct BatCave requests
-    }
-    if (fallbackChapters.length) {
-      return {
-        summary: 'BatCave is behind Cloudflare Turnstile; readable Internet Archive Golden Age issues are loaded below (or configure RELAY_URL).',
-        chapters: fallbackChapters,
-        listingOnly: false,
-        notice: 'BatCave challenged the direct request; showing readable Golden Age issues.',
-      };
-    }
-    return { summary: 'BatCave listing', chapters: [], listingOnly: true,
-      notice: 'BatCave’s issue pages are currently unavailable without RELAY_URL.' };
-  }
+export async function westernDetail(source, url, fetchPage) {
+  if (source === 'batcave') return batDetail(url, fetchPage);
   const html = await fetchPage(url);
   const title = plainText(html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)?.[1]);
   const published = html.match(/<meta\s+property="article:published_time"\s+content="(\d{4}-\d{2}-\d{2})/i)?.[1];
-  return { summary: [title, published ? 'Posted ' + published : 'GetComics listing'].filter(Boolean).join(' · '),
-    chapters: [], listingOnly: true, notice: 'This issue has no direct reader pages. You can open a CBZ file from your device.' };
+  const online = html.match(/href=["'](https:\/\/readcomicsonline\.ru\/comic\/[a-z0-9-]+\/[a-z0-9._-]+\/?)["']/i)?.[1];
+  const available = !!issueDownload(html);
+  return { summary: published ? 'Posted ' + published : title, online,
+    chapters: available ? [{ id: url.pathname, source, title: 'Read issue', url: url.href, online }] : [],
+    listingOnly: !available, notice: available ? '' : online ? 'Use Read online for this issue.' : 'Open the source listing for available files, or choose a CBZ or CBR from your device.' };
+}
+
+function issueDownload(html, part = 1) {
+  let order = 0;
+  for (const [, href, label] of html.matchAll(/<a\b[^>]*href=["'](https:\/\/getcomics\.org\/dls\/[a-z0-9+/:=%_-]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const button = /^(?:download now\s*[-–:]?\s*)?(?:\(?part\s*#?(\d+)\)?)?$/i.exec(plainText(label));
+    if (!button?.[0]) continue;
+    order++;
+    if (Number(button[1] || order) === part) return href;
+  }
+}
+
+const issueLinks = new Map();
+
+export async function issueRange(listing, range, fetchPage, fetchFile = fetch, part = 1) {
+  if (!Number.isInteger(part) || part < 1 || part > 999) return new Response(null, { status: 416 });
+  const match = /^bytes=(\d{1,10})-(\d{1,10})$/.exec(range);
+  if (!listing || !match || +match[2] < +match[1] || +match[2] - +match[1] >= 32 * 1024 * 1024) {
+    return new Response(null, { status: 416 });
+  }
+  const key = listing.href + '#' + part;
+  const cached = issueLinks.get(key);
+  let target = cached?.target;
+  if (!target || cached.expires <= Date.now()) {
+    const download = issueDownload(await fetchPage(listing), part);
+    if (!download) return new Response(null, { status: 404 });
+    const redirect = await fetchFile(download, { redirect: 'manual', signal: AbortSignal.timeout(8500) });
+    await redirect.body?.cancel();
+    if (redirect.status === 429 || redirect.status >= 500) return new Response(null, { status: 503 });
+    const location = redirect.headers.get('location');
+    target = location && new URL(location, download);
+    if (!target || !/^https:\/\/fs\d+\.comicfiles\.ru$/.test(target.origin) || target.username || target.password ||
+        !/(?:\.cb[rz]|\.rar|\.r\d{2})$/i.test(target.pathname)) return new Response(null, { status: 415 });
+    if (issueLinks.size >= 128) issueLinks.delete(issueLinks.keys().next().value);
+    issueLinks.set(key, { target, expires: Date.now() + 300000 });
+  }
+  const response = await fetchFile(target, { redirect: 'manual', headers: { Range: range, 'Accept-Encoding': 'identity' }, signal: AbortSignal.timeout(30000) });
+  const span = response.headers.get('content-range') || '';
+  const total = Number(span.split('/')[1]);
+  if (response.status !== 206 || !Number.isSafeInteger(total) || total <= +match[1] ||
+      span !== 'bytes ' + match[1] + '-' + Math.min(+match[2], total - 1) + '/' + total) {
+    issueLinks.delete(key);
+    await response.body?.cancel();
+    return new Response(null, { status: 502 });
+  }
+  return new Response(response.body, { status: 206, headers: {
+    'Content-Type': 'application/octet-stream', 'Content-Range': span, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store',
+  } });
 }

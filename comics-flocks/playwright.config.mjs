@@ -9,7 +9,7 @@ export default defineConfig({
     headless: true,
   },
   webServer: {
-    command: 'npx --yes wrangler dev --port 8799',
+    command: 'npx --yes wrangler dev -c wrangler.toml -c wrangler.relay.toml --port 8799',
     url: 'http://127.0.0.1:8799/',
     reuseExistingServer: true,
     timeout: 45_000,
