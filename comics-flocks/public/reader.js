@@ -97,6 +97,7 @@ function disconnect() {
 }
 
 function cleanup() {
+  resetFlip();
   disconnect();
   session?.controller.abort();
   session?.archive?.close?.();
@@ -264,6 +265,7 @@ async function discoverPages(current) {
 }
 
 function render(anchor, store = true) {
+  resetFlip();
   const current = session;
   if (!current?.pages) return;
   disconnect();
@@ -424,14 +426,14 @@ byId('reader-quality').addEventListener('change', event => {
   remember('comics-flocks-quality', quality);
   if (session?.pages) render(session.index);
 });
-byId('prev-page').addEventListener('click', () => turn(-1));
-byId('next-page').addEventListener('click', () => turn(1));
+byId('prev-page').addEventListener('click', () => flip(-1));
+byId('next-page').addEventListener('click', () => flip(1));
 byId('reader-page').addEventListener('change', event => move(Number(event.currentTarget.value)));
 dialog.addEventListener('keydown', event => {
   if (event.target.tagName === 'SELECT' || mode === 'scroll' || !session?.pages) return;
   if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
     event.preventDefault();
-    turn(event.key === 'ArrowLeft' ? -1 : 1);
+    flip(event.key === 'ArrowLeft' ? -1 : 1);
   }
 });
 dialog.addEventListener('close', () => {
@@ -440,27 +442,90 @@ dialog.addEventListener('close', () => {
   cleanup();
 });
 
-let touchStartX = 0;
-let touchStartY = 0;
 let lastTapAt = 0;
+const surface = stage;
+function canFlip(dir) {
+  return mode !== 'scroll' && session?.pages && !stage.querySelector('.zoomed') &&
+    !byId(dir > 0 ? 'next-page' : 'prev-page').disabled;
+}
 
-stage.addEventListener('touchstart', (e) => {
-  if (e.touches.length === 1) {
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
+let drag, motion, skipClick = false;
+function resetFlip() {
+  motion?.cancel();
+  motion = drag = null;
+}
+
+function fold(dir, opening = false) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const right = (dir > 0) !== opening;
+  const leaf = mode === 'book' && stage.childElementCount === 2 ? stage.children[right ? 1 : 0] : stage.firstElementChild;
+  const sign = right ? -1 : 1;
+  const frames = [0, .5, 1].map(t => ({
+    transformOrigin: right ? 'left center' : 'right center',
+    transform: `perspective(${leaf.clientWidth * 2}px) rotateY(${sign * 90 * t}deg) skewY(${sign * Math.sin(t * Math.PI) * 2}deg)`,
+    boxShadow: `inset ${sign * 55 * t}px 0 65px #39200855, 0 8px ${32 * t}px rgba(0,0,0,${t * .35})`,
+    filter: `brightness(${1 - t * .24})`
+  }));
+  motion = leaf.animate(opening ? frames.reverse() : frames, {
+    duration: 240, easing: opening ? 'ease-out' : 'ease-in', fill: 'both'
+  });
+  return motion;
+}
+
+function flip(dir) {
+  if (mode === 'scroll' || stage.querySelector('.zoomed')) return turn(dir);
+  if (!canFlip(dir)) return resetFlip();
+  const outgoing = drag?.dir === dir ? motion : (resetFlip(), fold(dir));
+  drag = null;
+  function land() {
+    if (outgoing && motion !== outgoing) return;
+    resetFlip();
+    turn(dir);
+    const incoming = fold(dir, true);
+    if (incoming) incoming.onfinish = () => {
+      if (motion === incoming) resetFlip();
+    };
   }
-}, { passive: true });
+  if (!outgoing) return land();
+  outgoing.onfinish = land;
+  outgoing.play();
+}
 
-stage.addEventListener('touchend', (e) => {
-  if (mode === 'scroll' || !session?.pages || e.changedTouches.length !== 1) return;
-  const dx = e.changedTouches[0].clientX - touchStartX;
-  const dy = e.changedTouches[0].clientY - touchStartY;
-  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-    turn(dx < 0 ? 1 : -1);
+surface.addEventListener('pointerdown', e => {
+  skipClick = false;
+  if (!e.isPrimary) return resetFlip();
+  if (e.button || e.target.closest('button') || !surface.firstElementChild) return;
+  if (mode === 'scroll' || stage.querySelector('.zoomed')) return;
+  if (e.pointerType === 'mouse') e.preventDefault();
+  resetFlip();
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+surface.addEventListener('pointermove', e => {
+  if (drag?.id !== e.pointerId) return;
+  const dx = drag.x - e.clientX;
+  if (!drag.dir) {
+    if (Math.abs(dx) < 9) return;
+    if (Math.abs(dx) < Math.abs(e.clientY - drag.y) * 1.4 || !canFlip(Math.sign(dx))) return resetFlip();
+    drag.dir = Math.sign(dx);
+    surface.setPointerCapture(e.pointerId);
+    skipClick = true;
+    fold(drag.dir)?.pause();
   }
-}, { passive: true });
-
+  if (motion) motion.currentTime = Math.max(0, Math.min(215, dx * drag.dir / surface.clientWidth * 380));
+});
+surface.addEventListener('pointercancel', resetFlip);
+surface.addEventListener('pointerup', e => {
+  if (drag?.id !== e.pointerId) return;
+  if (drag.dir && (drag.x - e.clientX) * drag.dir > 42) return flip(drag.dir);
+  drag = null;
+  if (motion) {
+    const returning = motion;
+    motion.onfinish = () => { if (motion === returning) resetFlip(); };
+    motion.reverse();
+  }
+});
 stage.addEventListener('click', (e) => {
+  if (skipClick) return;
   if (mode === 'scroll' || !session?.pages || e.target.closest('button')) return;
   const now = Date.now();
   const img = e.target.closest('img');
@@ -473,9 +538,9 @@ stage.addEventListener('click', (e) => {
   const rect = stage.getBoundingClientRect();
   const ratio = (e.clientX - rect.left) / Math.max(1, rect.width);
   if (ratio < 0.28) {
-    turn(-1);
+    flip(-1);
   } else if (ratio > 0.72) {
-    turn(1);
+    flip(1);
   } else {
     dialog.classList.toggle('chrome-hidden');
   }

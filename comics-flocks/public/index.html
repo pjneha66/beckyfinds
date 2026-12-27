@@ -10,8 +10,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="preload" as="font" href="./Bangers.ttf" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=4">
-  <script type="module" src="./app.js?v=28"></script>
+  <link rel="stylesheet" href="./styles.css?v=6">
+  <script type="module" src="./app.js?v=29"></script>
 </head>
 <body>
   <header class="masthead"><div class="shell bar">
@@ -21,15 +21,12 @@
   <main class="shell">
     <section class="hero">
       <div class="hero-copy">
-        <h1>Comics <em>Flocks</em></h1>
+        <p class="kicker">Featured comics</p>
+        <h1>Comics<br>Flocks<span>.</span></h1>
         <button id="picks" hidden type="button" aria-controls="spotlight">
           Next picks <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h17l-5-5M21 16H4l5 5"/></svg>
         </button>
-        <form id="search-form">
-          <label class="sr-only" for="query">Search comics</label>
-          <input id="query" type="search" maxlength="100" placeholder="Search comics…">
-          <button type="submit" class="primary">Search</button>
-        </form>
+
       </div>
       <div class="spotlight" id="spotlight" aria-live="polite" aria-label="Featured titles" role="group"></div>
     </section>
@@ -40,12 +37,17 @@
     <section id="catalog" class="section" aria-labelledby="catalog-heading">
       <div class="section-head">
         <h2 id="catalog-heading">Discover</h2>
+        <form id="search-form">
+          <label class="sr-only" for="query">Search comics</label>
+          <input id="query" type="search" maxlength="100" placeholder="Search comics…">
+          <button type="submit" class="primary">Search</button>
+        </form>
+      </div>
+      <div class="toolbar">
         <div class="tabs" role="group" aria-label="Catalog order">
           <button id="latest" type="button" aria-pressed="true">Latest</button>
           <button id="popular" type="button" aria-pressed="false">Popular</button>
         </div>
-      </div>
-      <div class="toolbar">
         <label>Source <select id="source">
           <option value="getcomics" selected>GetComics</option>
           <option value="readcomics">Read Comics Online</option><option value="batcave">BatCave</option>

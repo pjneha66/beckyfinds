@@ -1,13 +1,13 @@
-const CACHE_NAME = 'comics-flocks-v22';
+const CACHE_NAME = 'comics-flocks-v24';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=4',
+  './styles.css?v=6',
   './paper.svg',
   './scene.svg',
   './Bangers.ttf',
-  './app.js?v=28',
-  './reader.js?v=17',
+  './app.js?v=29',
+  './reader.js?v=18',
   './sources.mjs',
   './cbz.js?v=7',
   './libarchive/libarchive.js',

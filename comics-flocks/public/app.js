@@ -1,5 +1,5 @@
 import { browserHtml, batCards, batDetail } from './sources.mjs';
-import { openReader, localReaderButton, launchLive } from './reader.js?v=17';
+import { openReader, localReaderButton, launchLive } from './reader.js?v=18';
 import { openComic } from './cbz.js?v=7';
 
 const byId = id => document.getElementById(id);
