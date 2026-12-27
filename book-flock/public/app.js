@@ -134,6 +134,7 @@ function settings(open) {
 }
 
 function showPage(index) {
+  resetFlip();
   page = index;
   const reader = byId('reader');
   const current = readerPages[page];
@@ -275,35 +276,100 @@ editionLookup.addEventListener('click', async () => {
   }
 });
 
-byId('previous').addEventListener('click', () => showPage(page - 1));
-byId('next').addEventListener('click', () => showPage(page + 1));
+byId('previous').addEventListener('click', () => flip(-1));
+byId('next').addEventListener('click', () => flip(1));
 
-// Touch swipe + left/right tap-zone navigation (respecting text selection)
-let readerTouchX = 0;
-let readerTouchY = 0;
-const readerEl = byId('reader');
-readerEl.addEventListener('touchstart', (e) => {
-  if (e.touches.length === 1) {
-    readerTouchX = e.touches[0].clientX;
-    readerTouchY = e.touches[0].clientY;
+const surface = byId('reader');
+function canFlip(dir) {
+  return page + dir >= 0 && page + dir < readerPages.length;
+}
+
+let drag, motion, skipClick = false;
+function resetFlip() {
+  motion?.cancel();
+  motion = drag = null;
+}
+
+function fold(dir, opening = false) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const right = (dir > 0) !== opening;
+  const leaf = surface;
+  const sign = right ? -1 : 1;
+  const frames = [0, .5, 1].map(t => ({
+    transformOrigin: right ? 'left center' : 'right center',
+    transform: `perspective(${leaf.clientWidth * 2}px) rotateY(${sign * 90 * t}deg) skewY(${sign * Math.sin(t * Math.PI) * 2}deg)`,
+    boxShadow: `inset ${sign * 55 * t}px 0 65px #39200855, 0 8px ${32 * t}px rgba(0,0,0,${t * .35})`,
+    filter: `brightness(${1 - t * .24})`
+  }));
+  motion = leaf.animate(opening ? frames.reverse() : frames, {
+    duration: 240, easing: opening ? 'ease-out' : 'ease-in', fill: 'both'
+  });
+  return motion;
+}
+
+function flip(dir) {
+  if (!canFlip(dir)) return resetFlip();
+  const outgoing = drag?.dir === dir ? motion : (resetFlip(), fold(dir));
+  drag = null;
+  function land() {
+    if (outgoing && motion !== outgoing) return;
+    resetFlip();
+    showPage(page + dir);
+    const incoming = fold(dir, true);
+    if (incoming) incoming.onfinish = () => {
+      if (motion === incoming) resetFlip();
+    };
   }
-}, { passive: true });
-readerEl.addEventListener('touchend', (e) => {
-  if (!readerPages.length || e.changedTouches.length !== 1) return;
-  const dx = e.changedTouches[0].clientX - readerTouchX;
-  const dy = e.changedTouches[0].clientY - readerTouchY;
-  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-    if (dx < 0 && page + 1 < readerPages.length) showPage(page + 1);
-    else if (dx > 0 && page > 0) showPage(page - 1);
+  if (!outgoing) return land();
+  outgoing.onfinish = land;
+  outgoing.play();
+}
+
+surface.addEventListener('pointerdown', e => {
+  skipClick = false;
+  if (!e.isPrimary) return resetFlip();
+  if (e.button || e.target.closest('button') || !surface.firstElementChild) return;
+  if (e.pointerType === 'mouse') {
+    const rect = surface.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    if (x > .22 && x < .78) return;
+    e.preventDefault();
   }
-}, { passive: true });
-readerEl.addEventListener('click', (e) => {
+  resetFlip();
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+surface.addEventListener('pointermove', e => {
+  if (drag?.id !== e.pointerId) return;
+  const dx = drag.x - e.clientX;
+  if (!drag.dir) {
+    if (Math.abs(dx) < 9) return;
+    if (Math.abs(dx) < Math.abs(e.clientY - drag.y) * 1.4 || !canFlip(Math.sign(dx)) || window.getSelection()?.toString().trim()) return resetFlip();
+    drag.dir = Math.sign(dx);
+    surface.setPointerCapture(e.pointerId);
+    skipClick = true;
+    fold(drag.dir)?.pause();
+  }
+  if (motion) motion.currentTime = Math.max(0, Math.min(215, dx * drag.dir / surface.clientWidth * 380));
+});
+surface.addEventListener('pointercancel', resetFlip);
+surface.addEventListener('pointerup', e => {
+  if (drag?.id !== e.pointerId) return;
+  if (drag.dir && (drag.x - e.clientX) * drag.dir > 42) return flip(drag.dir);
+  drag = null;
+  if (motion) {
+    const returning = motion;
+    motion.onfinish = () => { if (motion === returning) resetFlip(); };
+    motion.reverse();
+  }
+});
+surface.addEventListener('click', (e) => {
+  if (skipClick) return;
   if (!readerPages.length) return;
   if (window.getSelection()?.toString().trim()) return;
-  const rect = readerEl.getBoundingClientRect();
+  const rect = surface.getBoundingClientRect();
   const ratio = (e.clientX - rect.left) / Math.max(1, rect.width);
-  if (ratio < 0.22 && page > 0) showPage(page - 1);
-  else if (ratio > 0.78 && page + 1 < pages.length) showPage(page + 1);
+  if (ratio < 0.22 && page > 0) flip(-1);
+  else if (ratio > 0.78 && page + 1 < readerPages.length) flip(1);
 });
 byId('reader-settings').addEventListener('click', () => settings(byId('reader-panel').hidden));
 byId('chapters').addEventListener('change', event => {
@@ -336,6 +402,7 @@ byId('reader-theme').addEventListener('click', event => {
   try { localStorage.setItem('book-flock-night', String(night)); } catch {}
 });
 modal.addEventListener('close', () => {
+  resetFlip();
   reading++;
   byId('reader').replaceChildren();
   renderContinue();
