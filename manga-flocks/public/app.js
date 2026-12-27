@@ -1,4 +1,4 @@
-import { openReader } from './reader.js?v=5';
+import { openReader } from './reader.js?v=6';
 import { bundledCovers } from './cover-index.js?v=1';
 
 const byId = id => document.getElementById(id);

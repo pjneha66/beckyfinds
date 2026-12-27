@@ -88,6 +88,7 @@ function disconnect() {
 }
 
 function cleanup() {
+  resetFlip();
   disconnect();
   session?.controller.abort();
   for (const pending of cache.values()) pending.then(url => { if (url.startsWith('blob:')) URL.revokeObjectURL(url); }).catch(() => {});
@@ -186,6 +187,7 @@ function showPosition(index) {
 }
 
 function render(anchor, store = true) {
+  resetFlip();
   const current = session;
   if (!current?.pages) return;
   disconnect();
@@ -293,21 +295,106 @@ byId('reader-quality').addEventListener('change', event => {
   remember('manga-flocks-quality', quality);
   if (session?.pages) render(session.index);
 });
-byId('prev-page').addEventListener('click', () => turn(-1));
-byId('next-page').addEventListener('click', () => turn(1));
+// Book spreads use manga order, with the first leaf on the right.
+function readingDirection() {
+  return mode === 'book' ? -1 : 1;
+}
+
+function canFlip(dir) {
+  return mode !== 'scroll' && session?.pages &&
+    !byId(dir > 0 ? 'next-page' : 'prev-page').disabled;
+}
+
+let drag, motion, skipClick = false;
+function resetFlip() {
+  motion?.cancel();
+  motion = drag = null;
+}
+
+function fold(dir, opening = false) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const right = (dir * readingDirection() > 0) !== opening;
+  const leaf = mode === 'book' && stage.childElementCount === 2 ? stage.children[right ? 0 : 1] : stage.firstElementChild;
+  const sign = right ? -1 : 1;
+  const frames = [0, .5, 1].map(t => ({
+    transformOrigin: right ? 'left center' : 'right center',
+    transform: `perspective(${leaf.clientWidth * 2}px) rotateY(${sign * 90 * t}deg) skewY(${sign * Math.sin(t * Math.PI) * 2}deg)`,
+    boxShadow: `inset ${sign * 55 * t}px 0 65px #39200855, 0 8px ${32 * t}px rgba(0,0,0,${t * .35})`,
+    filter: `brightness(${1 - t * .24})`
+  }));
+  motion = leaf.animate(opening ? frames.reverse() : frames, {
+    duration: 240, easing: opening ? 'ease-out' : 'ease-in', fill: 'both'
+  });
+  return motion;
+}
+
+function flip(dir) {
+  if (mode === 'scroll') return turn(dir);
+  if (!canFlip(dir)) return resetFlip();
+  const outgoing = drag?.dir === dir ? motion : (resetFlip(), fold(dir));
+  drag = null;
+  function land() {
+    if (outgoing && motion !== outgoing) return;
+    resetFlip();
+    turn(dir);
+    const incoming = fold(dir, true);
+    if (incoming) incoming.onfinish = () => {
+      if (motion === incoming) resetFlip();
+    };
+  }
+  if (!outgoing) return land();
+  outgoing.onfinish = land;
+  outgoing.play();
+}
+
+stage.addEventListener('pointerdown', e => {
+  skipClick = false;
+  if (!e.isPrimary) return resetFlip();
+  if (e.button || e.target.closest('button') || !stage.firstElementChild) return;
+  if (mode === 'scroll') return;
+  if (e.pointerType === 'mouse') e.preventDefault();
+  resetFlip();
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+stage.addEventListener('pointermove', e => {
+  if (drag?.id !== e.pointerId) return;
+  const dx = (drag.x - e.clientX) * readingDirection();
+  if (!drag.dir) {
+    if (Math.abs(dx) < 9) return;
+    if (Math.abs(dx) < Math.abs(e.clientY - drag.y) * 1.4 || !canFlip(Math.sign(dx))) return resetFlip();
+    drag.dir = Math.sign(dx);
+    stage.setPointerCapture(e.pointerId);
+    skipClick = true;
+    fold(drag.dir)?.pause();
+  }
+  if (motion) motion.currentTime = Math.max(0, Math.min(215, dx * drag.dir / stage.clientWidth * 380));
+});
+stage.addEventListener('pointercancel', resetFlip);
+stage.addEventListener('pointerup', e => {
+  if (drag?.id !== e.pointerId) return;
+  if (drag.dir && (drag.x - e.clientX) * readingDirection() * drag.dir > 42) return flip(drag.dir);
+  drag = null;
+  if (motion) {
+    const returning = motion;
+    motion.onfinish = () => { if (motion === returning) resetFlip(); };
+    motion.reverse();
+  }
+});
+byId('prev-page').addEventListener('click', () => flip(-1));
+byId('next-page').addEventListener('click', () => flip(1));
 byId('reader-page').addEventListener('change', event => move(Number(event.currentTarget.value)));
 dialog.addEventListener('keydown', event => {
   if (event.target.tagName === 'SELECT' || mode === 'scroll' || !session?.pages) return;
   if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
     event.preventDefault();
-    turn((event.key === 'ArrowLeft' ? -1 : 1) * (mode === 'book' ? -1 : 1));
+    flip((event.key === 'ArrowLeft' ? -1 : 1) * readingDirection());
   }
 });
 dialog.addEventListener('close', cleanup);
 
 stage.addEventListener('click', event => {
-  if (mode === 'scroll' || event.target.closest('button')) return;
+  if (skipClick || mode === 'scroll' || event.target.closest('button')) return;
   const bounds = stage.getBoundingClientRect();
   const fraction = (event.clientX - bounds.left) / bounds.width;
-  if (fraction < .3 || fraction > .7) turn((fraction < .3 ? -1 : 1) * (mode === 'book' ? -1 : 1));
+  if (fraction < .3 || fraction > .7) flip((fraction < .3 ? -1 : 1) * readingDirection());
 });
