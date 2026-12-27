@@ -115,6 +115,39 @@ function article(story) {
   return card;
 }
 
+const spotlight = document.querySelector('#spotlight');
+const picks = document.querySelector('#picks');
+function featureStories() {
+  const images = [...storyList.querySelectorAll('.story > img')];
+  let start = 0;
+  picks.hidden = images.length <= 3;
+  function rotate() {
+    const panels = Array.from({ length: Math.min(3, images.length) }, (_, i) => {
+      const image = images[(start + i) % images.length];
+      const headline = image.closest('article').querySelector('h3');
+      const panel = document.createElement('button');
+      panel.type = 'button';
+      panel.className = 'card';
+      panel.title = headline.textContent;
+      panel.setAttribute('aria-label', headline.textContent);
+      panel.addEventListener('click', () => headline.focus());
+      const cover = image.cloneNode();
+      cover.className = 'cover';
+      cover.loading = 'eager';
+      cover.addEventListener('error', () => {
+        cover.remove();
+        panel.textContent = 'NF';
+      });
+      panel.append(cover);
+      return panel;
+    });
+    spotlight.replaceChildren(...panels);
+    start += 3;
+  }
+  picks.onclick = rotate;
+  rotate();
+}
+
 function render() {
   const selected = [...pages.values()].filter(page => !category || page.category === category);
   const publishers = selected.flatMap(page => page.sources ?? []).sort((a, b) => a.localeCompare(b));
@@ -163,6 +196,7 @@ function render() {
   ].filter(Boolean).join(' · ');
   retry.hidden = loading || (!errors && !unavailable.size);
   storyList.replaceChildren(...matches.slice(0, visible).map(article));
+  featureStories();
   more.hidden = matches.length <= visible;
 }
 
