@@ -1,5 +1,5 @@
 import { browserHtml, batPages, readComicsPages } from './sources.mjs';
-import { openComic, openIssue } from './cbz.js?v=7';
+import { openComic, openIssue } from './cbz.js?v=25';
 export function launchLive(url) {
   sessionStorage.setItem('launchLive', url);
   location.assign('/live?url=' + encodeURIComponent(url));
@@ -371,7 +371,7 @@ export async function openReader(item, chapter, start, update, archive) {
   try {
     if (!archive && chapter.source === 'getcomics') {
       status.textContent = 'Opening issue…';
-      current.archive = archive = await openIssue(chapter.id, current.controller.signal);
+      current.archive = archive = await openIssue(chapter.id, current.controller.signal, chapter);
       if (session !== current) return archive.close?.();
     }
     current.scanning = !!archive?.advance;
@@ -391,7 +391,8 @@ export async function openReader(item, chapter, start, update, archive) {
     if (session !== current) return;
     current.controller.abort();
     status.textContent = error.message;
-    if (['readcomics', 'batcave'].includes(chapter.source)) {
+    if (chapter.issue || ['readcomics', 'batcave'].includes(chapter.source)) {
+      if (chapter.issue) status.textContent = 'Could not verify or load ' + item.title + '. ' + (error.reason || 'Try again or choose the issue file.');
       status.append(' ', localReaderButton());
       const retry = document.createElement('button');
       retry.textContent = 'Retry issue';
@@ -404,7 +405,7 @@ export async function openReader(item, chapter, start, update, archive) {
         status.append(' ', live);
       }
     }
-    if (chapter.source === 'getcomics' || (chapter.url && ['readcomics', 'batcave'].includes(chapter.source))) {
+    if ((!chapter.issue && chapter.source === 'getcomics') || (chapter.url && ['readcomics', 'batcave'].includes(chapter.source))) {
       const link = document.createElement('a');
       link.href = chapter.online || chapter.url;
       link.textContent = chapter.online ? 'Read online ↗' : 'Read on ' + provider;

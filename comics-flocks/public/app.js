@@ -1,6 +1,7 @@
+import { secretWars, issueCover, issueEdition, getComicsListing } from './secret-wars.js?v=20';
 import { browserHtml, batCards, batDetail } from './sources.mjs';
-import { openReader, localReaderButton, launchLive } from './reader.js?v=18';
-import { openComic } from './cbz.js?v=7';
+import { openReader, localReaderButton, launchLive } from './reader.js?v=36';
+import { openComic } from './cbz.js?v=25';
 
 const byId = id => document.getElementById(id);
 const source = byId('source');
@@ -339,3 +340,30 @@ if ('serviceWorker' in navigator) {
 
 shelves();
 load();
+
+function showSecretWars() {
+  const gallery = byId('wars-gallery');
+  if (location.hash !== '#secret-wars' || gallery.childElementCount) return;
+  let position = 0;
+  for (const [part, titles] of Object.entries(secretWars)) {
+    const grid = el('div', '', 'grid');
+    for (const title of titles) {
+      const { slug, isSingle } = getComicsListing(title);
+      const id = '/marvel/' + slug + '/';
+      const item = { title, cover: issueCover(title), key: 'wars:' + title, source: 'getcomics', provider: 'GetComics' };
+      const chapter = { id, source: item.source, title: 'Issue',
+        issue: title, ...issueEdition(title), collection: !isSingle };
+      const card = button('', () => read(item, chapter), 'card');
+      card.append(
+        cover(item),
+        el('span', String(++position).padStart(3, '0') + ' · ' + title, 'card-title'),
+        el('span', 'Read issue', 'card-source')
+      );
+      grid.append(card);
+    }
+    gallery.append(el('h2', part), grid);
+  }
+}
+
+window.addEventListener('hashchange', showSecretWars);
+showSecretWars();

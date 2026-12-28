@@ -60,9 +60,25 @@ export async function westernDetail(source, url, fetchPage) {
     listingOnly: !available, notice: available ? '' : online ? 'Use Read online for this issue.' : 'Open the source listing for available files, or choose a CBZ or CBR from your device.' };
 }
 
-function issueDownload(html, part = 1) {
+function issueDownload(html, part = 1, path) {
+  const mainServer = ['/marvel/the-thing-vol-1-2-extras/', '/marvel/secret-wars-ii-story-arc-1985-1997/',
+    '/marvel/captain-america-001-025-free-download/'].includes(path);
   let order = 0;
   for (const [, href, label] of html.matchAll(/<a\b[^>]*href=["'](https:\/\/getcomics\.org\/dls\/[a-z0-9+/:=%_-]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    if (path === '/marvel/iron-man-ultimate-collection/' && plainText(label).startsWith('Iron Man Vol. 1 Part 4 (')) return href;
+    if (path === '/marvel/thor-vol-1-126-502/' || path === '/marvel/cataclysm-ultimate-comics-the-ultimates-1-3/') {
+      if (plainText(label) === 'Mirror Download') return href;
+      continue;
+    }
+    if (path === '/marvel/korvac-saga-3-4/') {
+      if (plainText(label) === 'Korvac Saga #' + (part + 2)) return href;
+      continue;
+    }
+    if (path === '/marvel/uncanny-x-men-vol-1-1-544-extras/' && plainText(label).startsWith('Uncanny X-Men 151-200 -')) return href;
+    if (mainServer) {
+      if (/^Main Server$/i.test(plainText(label)) && ++order === part) return href;
+      continue;
+    }
     const button = /^(?:download now\s*[-–:]?\s*)?(?:\(?part\s*#?(\d+)\)?)?$/i.exec(plainText(label));
     if (!button?.[0]) continue;
     order++;
@@ -82,15 +98,23 @@ export async function issueRange(listing, range, fetchPage, fetchFile = fetch, p
   const cached = issueLinks.get(key);
   let target = cached?.target;
   if (!target || cached.expires <= Date.now()) {
-    const download = issueDownload(await fetchPage(listing), part);
+    let html;
+    try { html = await fetchPage(listing); }
+    catch (error) {
+      if ([403, 404, 429].includes(error.status)) return new Response(null, { status: error.status });
+      throw error;
+    }
+    const download = issueDownload(html, part, listing.pathname);
     if (!download) return new Response(null, { status: 404 });
     const redirect = await fetchFile(download, { redirect: 'manual', signal: AbortSignal.timeout(8500) });
     await redirect.body?.cancel();
-    if (redirect.status === 429 || redirect.status >= 500) return new Response(null, { status: 503 });
+    if (redirect.status === 429) return new Response(null, { status: 429 });
+    if (redirect.status >= 500) return new Response(null, { status: 503 });
     const location = redirect.headers.get('location');
     target = location && new URL(location, download);
-    if (!target || !/^https:\/\/fs\d+\.comicfiles\.ru$/.test(target.origin) || target.username || target.password ||
-        !/(?:\.cb[rz]|\.rar|\.r\d{2})$/i.test(target.pathname)) return new Response(null, { status: 415 });
+    if (!target || !/^https:\/\/(?:(?:fs\d+|one|two|three|four|five|six|seven|eight|nine|ten|elv|twlv|weekly1)\.comicfiles\.ru|(?:light|shadow)\.getcomics\.info)$/.test(target.origin) || target.username || target.password ||
+        !(listing.pathname === '/marvel/iron-man-ultimate-collection/' && target.pathname.endsWith('.zip.004')) &&
+        !/(?:\.cb[rz]|\.rar|\.r\d{2}|\.zip)$/i.test(target.pathname)) return new Response(null, { status: 415 });
     if (issueLinks.size >= 128) issueLinks.delete(issueLinks.keys().next().value);
     issueLinks.set(key, { target, expires: Date.now() + 300000 });
   }
@@ -101,9 +125,11 @@ export async function issueRange(listing, range, fetchPage, fetchFile = fetch, p
       span !== 'bytes ' + match[1] + '-' + Math.min(+match[2], total - 1) + '/' + total) {
     issueLinks.delete(key);
     await response.body?.cancel();
+    if (response.status === 429) return new Response(null, { status: 429 });
     return new Response(null, { status: 502 });
   }
   return new Response(response.body, { status: 206, headers: {
+    'X-Comic-Name': target.pathname.split('/').pop(),
     'Content-Type': 'application/octet-stream', 'Content-Range': span, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store',
   } });
 }

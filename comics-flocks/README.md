@@ -25,6 +25,10 @@ Select BatCave or Read Comics Online and paste a full issue URL into search to r
 
 ## Android in-app reader
 
+[Download Comic Flock 2.1.1 for Android](https://github.com/pjneha66/beckyfinds/releases/download/comics-flocks-v2.1.1/Comic-Flock-Doom-2.1.1.apk). Hold a comic page for 350 ms to zoom 2.5×, drag to follow a panel, and release to restore the page. See the [Flutter source and build instructions](doom_reader/README.md).
+
+### Legacy Android app (1.0.0)
+
 Download `ComicsFlocks.apk` from the `comics-flocks-v1.0.0` GitHub Release (or run `bash android/build.sh` with Android SDK platform 36, build tools 36.0.0, a JDK and your local Android debug keystore, then `adb install -r android/ComicsFlocks.apk` on Android 8 or later).
 
 Choose Read Comics Online or BatCave and tap **Open Read Comics Online in app**, **Read in app**, or **Read BatCave in app** (direct BatCave `/reader/…` and Read Comics Online `/comic/…` links in search also open in app). The source handles verification and page navigation in a separate in-app WebView with third-party cookies and zoom enabled while keeping Comics Flocks open underneath. Tap **‹ Flocks** to return to the shelf and all other sources. Page progress from these views stays outside the Comics Flocks progress tracker. The normal website retains its web reader and on-device fallback links for both sources on `/live`.

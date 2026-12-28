@@ -28,9 +28,14 @@ class RangeExtractor extends Extractor {
     request.responseType = 'arraybuffer';
     const length = file.part === this.target.part && file.pos < this.target.end
       ? Math.min(262144, this.target.end - file.pos) : 262144;
-    request.setRequestHeader('Range', 'bytes=' + file.pos + '-' + (file.pos + length - 1));
+    const start = this.base + file.pos;
+    const count = this.base ? Math.min(length, file.size - file.pos) : length;
+    if (count <= 0) throw new Error('Invalid CBR range');
+    request.setRequestHeader('Range', 'bytes=' + start + '-' + (start + count - 1));
     request.send();
-    const size = Number(request.getResponseHeader('Content-Range')?.split('/')[1]);
+    const total = Number(request.getResponseHeader('Content-Range')?.split('/')[1]);
+    if (this.base && total !== this.outerSize) throw new Error('Collection size changed');
+    const size = this.base ? file.size : total;
     if (request.status !== 206 || !Number.isSafeInteger(size) || (file.size && size !== file.size) ||
         request.response.byteLength !== Math.min(length, size - file.pos) || !request.response.byteLength) {
       throw new Error('Cannot read CBR volume ' + file.part);
@@ -104,6 +109,8 @@ self.onmessage = async ({ data }) => {
   if (data.url) {
     reader = module.extractor = new RangeExtractor(module);
     reader.url = data.url;
+    reader.base = data.base || 0;
+    reader.outerSize = data.outerSize;
     reader.first = { size: data.size, start: 0, bytes: data.head };
     reader.limit = data.limit;
     reader._filePath = data.old ? 'issue.rar' : 'issue.part1.rar';
