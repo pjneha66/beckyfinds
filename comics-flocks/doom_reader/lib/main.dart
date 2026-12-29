@@ -212,7 +212,7 @@ class _LibraryState extends State<Library> {
 
   Future<void> back() async {
     if (await web.runJavaScriptReturningResult(
-          "(()=>{const d=document.querySelector('dialog[open]');if(!d)return false;d.close();return true})()",
+          "window.flockReaderBack?.() || (()=>{const d=document.querySelector('dialog[open]');if(!d)return false;d.close();return true})()",
         ) ==
         true) {
       return;
