@@ -43,6 +43,10 @@ internal object BookFile {
                         continue
                     }
                     require(conn.responseCode==200)
+                    if(original.host=="open.umn.edu" && host.endsWith(".libretexts.org") &&
+                        conn.contentType?.startsWith("text/html")==true) {
+                        return JSONObject().put("chapterUrl",url.toString())
+                    }
                     conn.inputStream.use { input ->
                         file.outputStream().use { out ->
                             val buffer=ByteArray(32768)

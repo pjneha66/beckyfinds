@@ -11,7 +11,7 @@ import java.net.URI
 internal class BookLibrary(private val activity: Activity) {
     private val script = activity.assets.open("library.js").bufferedReader().use { it.readText() }
     private val main = Handler(Looper.getMainLooper())
-    private val allowed = setOf("oceanofpdf.com","en.wikisource.org","en.m.wikisource.org","fadedpage.com",
+    private val allowed = setOf("openlibrary.org","oceanofpdf.com","en.wikisource.org","en.m.wikisource.org","fadedpage.com",
         "classics.mit.edu","globalgreyebooks.com","gutenberg.net.au","open.umn.edu","standardebooks.org","gutenberg.org")
     private fun origin(raw: String): String? = runCatching {
         val uri = URI(raw)
@@ -23,7 +23,7 @@ internal class BookLibrary(private val activity: Activity) {
         val params = JSONObject(raw)
         val url = params.getString("url")
         val site = origin(url)
-        if (activity.packageName!="dev.prahabrowser.bookflock" || site !in allowed) {
+        if (activity.packageName!="dev.prahabrowser.bookflock" || (site !in allowed && site?.endsWith(".libretexts.org")!=true)) {
             result.success("{}")
             return
         }

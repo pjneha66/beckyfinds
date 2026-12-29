@@ -403,6 +403,7 @@ String? sourceName(Uri url) {
     return null;
   }
   if (books) {
+    if (url.host.endsWith('.libretexts.org')) return 'Open Textbook Library';
     return switch (url.host) {
       'oceanofpdf.com' || 'www.oceanofpdf.com' => 'OceanofPDF',
       'en.wikisource.org' || 'en.m.wikisource.org' => 'Wikisource',

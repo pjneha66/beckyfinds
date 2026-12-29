@@ -98,9 +98,56 @@
         return {...base,book,id:'pg:'+book};
       }
       const book = 'direct:'+item.url;
-      return {...base,book,id:book,kind:item.kind};
+      return {...base,book,id:book,url:item.url,kind:item.kind};
     });
     return response({items:current});
+  }
+  // Open Library exposes the identifier of each edition's Internet Archive scan.
+  // Keep that identifier all the way to the OCR file, including on resume.
+  async function archiveList(query,name) {
+    const open=name==='Open Library';
+    const phrase='"'+query.replace(/["\\]/g,' ')+'"';
+    const editions=new Map();
+    let filter='(title:'+phrase+' OR creator:'+phrase+')';
+    if(open) {
+      const params=new URLSearchParams({
+        q:phrase+' AND ebook_access:public',
+        fields:'key,title,author_name,editions,editions.key,editions.title,editions.ia,editions.ebook_access',limit:40
+      });
+      const catalog=await extract('https://openlibrary.org/search.json?'+params,'list');
+      if(!catalog.items) throw Error();
+      for(const item of catalog.items) editions.set(item.identifier,item);
+      if(!editions.size) return show([],name);
+      filter='identifier:('+[...editions.keys()].map(id=>'"'+id+'"').join(' OR ')+')';
+    }
+    const params=new URLSearchParams({
+      q:'mediatype:texts AND format:"DjVuTXT" AND NOT access-restricted-item:true AND '+filter,
+      rows:40,output:'json'
+    });
+    for(const field of ['identifier','title','creator']) params.append('fl[]',field);
+    const result=await network('https://archive.org/advancedsearch.php?'+params);
+    const docs=(await result.json()).response.docs;
+    const rank=doc=>String(doc.title).toLowerCase()===query.toLowerCase()?0:1;
+    docs.sort((a,b)=>rank(a)-rank(b));
+    return show(docs.flatMap(doc=>{
+      const key=doc.identifier;
+      if(!/^[a-z0-9][a-z0-9_.-]{0,149}$/i.test(key)) return [];
+      const edition=editions.get(key);
+      if(open && !edition) return [];
+      const cover='https://archive.org/services/img/'+key;
+      return [{title:edition?.title||doc.title,author:edition?.author||[doc.creator].flat().join(', '),
+        url:open?'https://openlibrary.org/books/'+edition.key+'?scan='+key:'https://archive.org/details/'+key,cover}];
+    }),name);
+  }
+  async function readScan(key) {
+    if(!/^[a-z0-9][a-z0-9_.-]{0,149}$/i.test(key)) throw Error();
+    const meta=await (await network('https://archive.org/metadata/'+key)).json();
+    if(meta.metadata.identifier!==key || String(meta.metadata['access-restricted-item'])==='true') throw Error();
+    const file=meta.files.find(f=>f.format==='DjVuTXT' && !f.private && /_djvu\.txt$/i.test(f.name));
+    if(!file || Number(file.size)>8000000) throw Error();
+    const result=await network('https://archive.org/download/'+key+'/'+encodeURIComponent(file.name));
+    if(!result.ok || result.headers.get('Content-Type')?.includes('html')) throw Error();
+    return {text:(await result.text()).trim()};
   }
   function browse(items,name) {
     dialog.close();
@@ -125,10 +172,8 @@
       if (choice.value) {
         const name=choice.selectedOptions[0].text;
         if (name==='Open Library'||name==='Internet Archive') {
-          const result=await network(input,options);
-          if (!result.ok) return result;
-          const {items}=await result.json();
-          return response({items:items.filter(item=>item.source===name)});
+          try { return await archiveList(url.searchParams.get('q'),name); }
+          catch { return response({items:[],unavailable:[name]}); }
         }
         const data=await extract('https://'+choice.value+encodeURIComponent(url.searchParams.get('q')), 'list');
         if (!data.items) return response({items:[],unavailable:[name]});
@@ -138,20 +183,18 @@
     if (url.pathname.startsWith('/api/read/') && book.startsWith('direct:')) {
       const link=book.slice(7);
       const name=current.find(item=>item.book===book)?.source || id('book-meta').textContent;
-      const data=await extract(link+(new URL(link).hostname==='standardebooks.org'?'/text/single-page':''),'read');
-      if (data.text && data.text.length<=4000000) return response({text:data.text});
+      const url=new URL(link);
+      let data;
+      if (url.hostname==='archive.org'||url.hostname==='openlibrary.org') {
+        const key=url.hostname==='archive.org'?url.pathname.split('/').pop():url.searchParams.get('scan');
+        data=await readScan(key).catch(()=>({}));
+      } else {
+        data=await extract(link+(url.hostname==='standardebooks.org'?'/text/single-page':''),'read');
+        if(data.chapterUrl) data=await extract(data.chapterUrl,'read');
+      }
+      if (data.text?.length>150 && data.text.length<=4000000) return response({text:data.text});
       if (dialog.open && data.items?.length) browse(data.items,name);
       if (dialog.open && data.pdf) dialog.close();
-      const item=current.find(item=>item.book===book);
-      const author=data.author||item?.author;
-      if (dialog.open && name==='OceanofPDF' && item && author && author!==name) {
-        const edition=await network('./api/edition?'+new URLSearchParams({title:item.title,author}));
-        const match=edition.ok && (await edition.json()).item;
-        if(match && dialog.open) {
-          id('book-meta').textContent=match.author+' · '+match.source+' edition';
-          return network('./api/read/gutenberg?'+new URLSearchParams({book:match.book}));
-        }
-      }
       return response({error:unavailable});
     }
     return network(input,options);
@@ -187,6 +230,10 @@
     results.replaceChildren();
     id('search-results').scrollIntoView();
     const data=await extract(url,'list');
+    if(!data.items?.length) {
+      id('search-status').textContent='No readable works available here from '+name+'.';
+      return;
+    }
     browse(data.items||[],name);
   }
   for(const [name,home,search] of catalogs) {
@@ -214,10 +261,6 @@
     document.body.dataset.tab = tab;
     window.FlockUI.postMessage(dialog.open ? 'reader' : tab);
   }
-  new MutationObserver(() => {
-    const lookup=id('find-edition');
-    if(dialog.open && !lookup.hidden && !lookup.disabled && !lookup.dataset.related) lookup.click();
-  }).observe(dialog,{attributes:true,attributeFilter:['open']});
   new MutationObserver(sync).observe(dialog, {attributes:true,attributeFilter:['open']});
   window.addEventListener('hashchange', () => {sync();window.scrollTo(0,0)});
   sync();

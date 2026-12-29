@@ -23,6 +23,15 @@
   if(/just a moment|security verification|attention required/i.test(document.title)) return {wait:true};
   if(mode==='list') {
     switch(site) {
+      case 'openlibrary.org': {
+        const docs=JSON.parse(document.body.innerText).docs;
+        for(const work of docs) for(const edition of work.editions?.docs||[]) {
+          if(edition.ebook_access!=='public' || !/^\/books\/OL\d+M$/.test(edition.key)) continue;
+          for(const identifier of edition.ia||[]) if(/^[a-z0-9][a-z0-9_.-]{0,149}$/i.test(identifier))
+            items.push({identifier,key:edition.key.slice(7),title:edition.title||work.title,author:work.author_name?.join(', ')});
+        }
+        break;
+      }
       case 'oceanofpdf.com':
         for(const a of all('article h2 a, .entry-title a, h2 a[href*="download"], article a[rel=bookmark]')) {
           const root=a.closest('article')||a.parentElement.parentElement;
@@ -41,6 +50,7 @@
         break;
       case 'en.wikisource.org': case 'en.m.wikisource.org':
         for(const a of all('.mw-search-result-heading a')) if(!a.pathname.includes(':')) add(a);
+        if(!items.length && path.startsWith('/wiki/') && !path.includes(':')) add(location,first('h1')?.innerText||document.title);
         break;
       case 'fadedpage.com':
         for(const a of all('a[href*="showbook.php?pid="]')) if(label(a)) add(a);
@@ -48,7 +58,8 @@
       case 'classics.mit.edu':
         for(const a of links) {
           if(/\/Browse\/browse-[A-Z]/.test(a.pathname)) add(a,label(a),'list');
-          else if(path.includes('browse-') && /^\/[A-Z][^/]+\/[^/]+\.html$/.test(a.pathname) && !a.pathname.startsWith('/Browse/')) add(a);
+          else if(path.includes('browse-') && a.getAttribute('onmouseover')?.includes("status='Read ") &&
+              !/From the Perseus Project/i.test(a.nextElementSibling?.textContent||'')) add(a);
         }
         break;
       case 'globalgreyebooks.com':
@@ -65,6 +76,14 @@
         break;
     }
     return {items};
+  }
+  if(site.endsWith('.libretexts.org')) {
+    const root=first('.mt-content-container');
+    if(!root) return {};
+    for(const a of all('a[href]',root)) {
+      if(a.hostname===site && a.pathname.startsWith(path+'/') && !a.pathname.slice(path.length+1).includes('/')) add(a);
+    }
+    return items.length ? {items} : body(root);
   }
   switch(site) {
     case 'oceanofpdf.com': {
@@ -96,20 +115,30 @@
     }
     case 'standardebooks.org': return body(first('main')||document.body);
     case 'classics.mit.edu':
+      if(/only provided via/i.test(document.body.innerText)) return {};
       for(const a of links) if(/\.\d+\.html$/.test(a.pathname) && a.pathname!==path) add(a);
       if(items.length && !/\.\d+\.html$/.test(path)) return {items};
+      for(const e of all('table,blockquote')) {
+        if(e.querySelector('a[href*="/Buy/"],a[href$=".pl.txt"]') && e.innerText.length<1500) e.remove();
+      }
       return body(document.body);
     case 'gutenberg.net.au': return body(document.body);
     case 'en.wikisource.org': case 'en.m.wikisource.org': {
       const root=first('.mw-parser-output');
       if(!root) return {};
+      const versions=first('[href*="Category:Versions_pages"],[href*="Category:Mainspace_disambiguation_pages"],a[href*="Wikisource:STYLE#Disambiguation"]');
+      for(const e of all('.noprint, .ws-noexport, .mw-editsection, .pagenum',root)) e.remove();
       for(const a of all('a[href]',root)) if(a.pathname.startsWith(path+'/') && !a.classList.contains('new')) add(a);
-      if(first('a[href*="Category:Versions_pages"]')) {
-        for(const a of all('li a[href]',root)) if(!a.pathname.includes(':')) add(a);
+      if(versions || /may refer to:/i.test(root.innerText.slice(0,1200))) {
+        for(const row of all('li',root)) {
+          const a=row.querySelector('a[href]:not(.new)');
+          if(a && a.pathname!==path && a.pathname.startsWith('/wiki/') && !/^\/wiki\/(Author|Category|File|Help|Page|Special|Index|Wikisource|Portal):/.test(a.pathname))
+            add(a,clean(row.innerText).slice(0,140));
+        }
         return {items};
       }
       if(items.length>1) return {items};
-      for(const e of all('table, .noprint, .ws-noexport, .mw-editsection, .pagenum',root)) e.remove();
+      for(const e of all('table.header, table.navbox',root)) e.remove();
       return body(root);
     }
   }
