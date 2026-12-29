@@ -11,3 +11,9 @@ npx wrangler deploy
 ```
 
 The reader has full-screen text, chapter and volume selectors where available, adjustable text size, day and night modes, and a local Continue Reading shelf. The complete Sherlock Holmes collection links to the nine bundled Gutenberg volumes. Search results can be filtered by source; public-domain or openly licensed Internet Archive records can open a scan in the reader.
+
+## Book Flock for Android
+
+Build from `comics-flocks/doom_reader` with `flutter build apk --release --dart-define=BOOKS=true --build-name=1.0.0 --build-number=1`. The APK uses `dev.prahabrowser.bookflock` and the shared project's local debug signing key. Keep the same key and increase the build number for updates.
+
+The Android edition loads the Book Flock Worker and applies the Sherlock Holmes theme from `assets/books.js`. Discover uses Book Flock's own search and reader. Sources sends the search term only to the chosen catalog when you open it. Six sites accept a query and four are browse-only. Third-party sites use a separate in-app browser and their own reading controls. Library shows recent reads, classics and new editions. Internet access is required.

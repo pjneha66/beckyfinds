@@ -6,9 +6,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val manga = providers.gradleProperty("dart-defines").orNull?.split(",")?.any {
-    String(Base64.getDecoder().decode(it)) == "MANGA=true"
-} == true
+val flags = providers.gradleProperty("dart-defines").orNull?.split(",")?.map {
+    String(Base64.getDecoder().decode(it))
+}.orEmpty()
+val manga = "MANGA=true" in flags
+val books = "BOOKS=true" in flags
 
 android {
     namespace = "dev.prahabrowser.comicsflocks"
@@ -23,9 +25,9 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = if (manga) "dev.prahabrowser.mangaflocks" else "dev.prahabrowser.comicsflocks"
-        manifestPlaceholders["readerName"] = if (manga) "Manga Flocks" else "Comic Flock"
-        manifestPlaceholders["readerIcon"] = if (manga) "@drawable/straw_hat" else "@drawable/crest"
+        applicationId = if (books) "dev.prahabrowser.bookflock" else if (manga) "dev.prahabrowser.mangaflocks" else "dev.prahabrowser.comicsflocks"
+        manifestPlaceholders["readerName"] = if (books) "Book Flock" else if (manga) "Manga Flocks" else "Comic Flock"
+        manifestPlaceholders["readerIcon"] = if (books) "@drawable/baker_street" else if (manga) "@drawable/straw_hat" else "@drawable/crest"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

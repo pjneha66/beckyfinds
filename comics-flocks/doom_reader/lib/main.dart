@@ -3,15 +3,28 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+const books = bool.fromEnvironment('BOOKS');
 const manga = bool.fromEnvironment('MANGA');
-const brand = manga ? 'Manga Flocks' : 'Comic Flock';
-const ink = manga ? Color(0xff071725) : Color(0xff090b0b),
+const brand = books
+    ? 'Book Flock'
+    : manga
+    ? 'Manga Flocks'
+    : 'Comic Flock';
+const ink = books
+        ? Color(0xff0e3029)
+        : manga
+        ? Color(0xff071725)
+        : Color(0xff090b0b),
     jade = Color(0xffccb387),
     gold = Color(0xffdbc594);
-const host = manga
+const host = books
+    ? 'book-flock.prahabrowser.workers.dev'
+    : manga
     ? 'manga-flocks.prahabrowser.workers.dev'
     : 'comics-flocks.prahabrowser.workers.dev';
-const tabs = ['', manga ? 'catalog' : 'secret-wars', 'saved'];
+const tabs = books
+    ? ['', 'sources', 'shelf']
+    : ['', manga ? 'catalog' : 'secret-wars', 'saved'];
 void main() => runApp(
   MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -37,7 +50,9 @@ class _LibraryState extends State<Library> {
   late final WebViewController web;
   int tab = 0;
   bool reading = false, ready = false, failed = false;
-  final script = rootBundle.loadString('assets/edition.js');
+  final script = rootBundle.loadString(
+    books ? 'assets/books.js' : 'assets/edition.js',
+  );
   @override
   void initState() {
     super.initState();
@@ -249,13 +264,21 @@ class _LibraryState extends State<Library> {
               title: const Row(
                 children: [
                   Icon(
-                    manga ? Icons.sailing_rounded : Icons.auto_stories_rounded,
+                    books
+                        ? Icons.search
+                        : manga
+                        ? Icons.sailing_rounded
+                        : Icons.auto_stories_rounded,
                     color: gold,
                     size: 25,
                   ),
                   SizedBox(width: 10),
                   Text(
-                    manga ? 'MANGA FLOCKS' : 'COMIC FLOCK',
+                    books
+                        ? 'BOOK FLOCK'
+                        : manga
+                        ? 'MANGA FLOCKS'
+                        : 'COMIC FLOCK',
                     style: TextStyle(
                       fontFamily: "serif",
                       fontSize: 17,
@@ -308,8 +331,10 @@ class _LibraryState extends State<Library> {
           ? null
           : NavigationBar(
               height: 61,
-              backgroundColor: manga ? ink : const Color(0xff0d1010),
-              indicatorColor: manga
+              backgroundColor: books || manga ? ink : const Color(0xff0d1010),
+              indicatorColor: books
+                  ? const Color(0xff386454)
+                  : manga
                   ? const Color(0xffa52c29)
                   : const Color(0xff363128),
               selectedIndex: tab,
@@ -321,13 +346,21 @@ class _LibraryState extends State<Library> {
                 ),
                 NavigationDestination(
                   icon: Icon(
-                    manga ? Icons.travel_explore : Icons.shield_outlined,
+                    books
+                        ? Icons.public
+                        : manga
+                        ? Icons.travel_explore
+                        : Icons.shield_outlined,
                   ),
-                  label: manga ? 'Browse' : 'Secret Wars',
+                  label: books
+                      ? 'Sources'
+                      : manga
+                      ? 'Browse'
+                      : 'Secret Wars',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.bookmarks_outlined),
-                  label: 'My shelf',
+                  label: books ? 'Library' : 'My shelf',
                 ),
               ],
             ),
@@ -338,6 +371,21 @@ class _LibraryState extends State<Library> {
 String? sourceName(Uri url) {
   if (url.scheme != 'https' || url.userInfo.isNotEmpty || url.port != 443) {
     return null;
+  }
+  if (books) {
+    return switch (url.host) {
+      'en.wikisource.org' || 'en.m.wikisource.org' => 'Wikisource',
+      'www.fadedpage.com' || 'fadedpage.com' => 'Faded Page',
+      'classics.mit.edu' => 'MIT Classics',
+      'www.globalgreyebooks.com' => 'Global Grey',
+      'gutenberg.net.au' || 'www.gutenberg.net.au' => 'Gutenberg Australia',
+      'open.umn.edu' => 'Open Textbook Library',
+      'standardebooks.org' => 'Standard Ebooks',
+      'www.gutenberg.org' || 'gutenberg.org' => 'Project Gutenberg',
+      'openlibrary.org' => 'Open Library',
+      'archive.org' => 'Internet Archive',
+      _ => null,
+    };
   }
   return switch (url.host) {
     'batcave.biz' || 'www.batcave.biz' => 'BatCave',
@@ -371,7 +419,8 @@ class _SourceReaderState extends State<SourceReader> {
     await browser.enableZoom(true);
     final cookies = WebViewCookieManager().platform;
     final platform = browser.platform;
-    if (cookies is AndroidWebViewCookieManager &&
+    if (!books &&
+        cookies is AndroidWebViewCookieManager &&
         platform is AndroidWebViewController) {
       await cookies.setAcceptThirdPartyCookies(platform, true);
     }
