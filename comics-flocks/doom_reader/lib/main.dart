@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -73,6 +74,34 @@ class _LibraryState extends State<Library> {
         return uri == null ? <String>[] : [uri];
       });
     }
+    if (books) {
+      await web.addJavaScriptChannel(
+        'BookLibrary',
+        onMessageReceived: (message) async {
+          final data = jsonDecode(message.message);
+          if (data is! Map || data['id'] is! int || data['url'] is! String) {
+            return;
+          }
+          final uri = Uri.tryParse(data['url']);
+          if (uri == null || sourceName(uri) == null) return;
+          String response = '{}';
+          try {
+            response =
+                await const MethodChannel(
+                  'flock/files',
+                ).invokeMethod<String>('library', message.message) ??
+                '{}';
+          } on PlatformException {
+            // The reader reports a missing edition if extraction fails.
+          }
+          if (mounted) {
+            await web.runJavaScript(
+              'window.bookResult?.(${data['id']},${jsonEncode(response)})',
+            );
+          }
+        },
+      );
+    }
     await web.addJavaScriptChannel(
       'FlockUI',
       onMessageReceived: (msg) {
@@ -96,6 +125,7 @@ class _LibraryState extends State<Library> {
           if (!n.isMainFrame || (u?.scheme == 'https' && u?.host == host)) {
             return NavigationDecision.navigate;
           }
+          if (books) return NavigationDecision.prevent;
           if (u != null && sourceName(u) != null) {
             if (mounted && ModalRoute.of(context)?.isCurrent == true) {
               Navigator.push(

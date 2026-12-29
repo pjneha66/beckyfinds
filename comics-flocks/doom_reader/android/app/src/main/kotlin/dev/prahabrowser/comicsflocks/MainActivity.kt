@@ -7,6 +7,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private val library by lazy { BookLibrary(this) }
     private val vpn by lazy { ComicVpn(this) }
     private var pending: MethodChannel.Result? = null
     private fun orbotIntent() = packageManager.getLaunchIntentForPackage("org.torproject.android")
@@ -14,6 +15,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, "flock/files").setMethodCallHandler { call, result ->
             when (call.method) {
+                "library" -> library.request(call.arguments as String, result)
                 "torStatus" -> result.success(ComicTor.status)
                 "torToggle" -> ComicTor.toggle(applicationContext, result)
                 "orbotInstalled" -> result.success(orbotIntent() != null)
