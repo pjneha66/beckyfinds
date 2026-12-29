@@ -77,6 +77,15 @@ class _LibraryState extends State<Library> {
           if (!n.isMainFrame || (u?.scheme == 'https' && u?.host == host)) {
             return NavigationDecision.navigate;
           }
+          if (u != null && sourceName(u) != null) {
+            if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => SourceReader(u)),
+              );
+            }
+            return NavigationDecision.prevent;
+          }
           if (u?.scheme == 'https') {
             const MethodChannel(
               'flock/files',
@@ -104,7 +113,96 @@ class _LibraryState extends State<Library> {
       ready = false;
       failed = false;
     });
-    await web.loadRequest(Uri.https(host, '/').replace(fragment: tabs[tab]));
+    await web.loadRequest(
+      Uri.https(host, '/', {'androidReader': '1'}).replace(fragment: tabs[tab]),
+    );
+  }
+
+  Future<void> showVpn() async {
+    const channel = MethodChannel('flock/files');
+    final status = await channel.invokeMethod<String>('torStatus');
+    final installed =
+        await channel.invokeMethod<bool>('orbotInstalled') ?? false;
+    if (!mounted) return;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: const Color(0xff101714),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Built-in Tor · $status',
+                style: const TextStyle(
+                  fontSize: 22,
+                  color: gold,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Routes new Comic Flock web requests through Tor for this session. Other apps and external browsers are unaffected. Some sites block Tor. If connection fails, disconnect to resume normal browsing.',
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, 'tor'),
+                child: Text(
+                  status == 'Off' ? 'Connect to Tor' : 'Disconnect Tor',
+                ),
+              ),
+              if (status == 'Off') ...[
+                const SizedBox(height: 16),
+                const Text(
+                  'Optional external VPN • In Orbot, select only Comic Flock and start the VPN.',
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, 'orbot'),
+                  child: Text(
+                    installed ? 'Open Orbot' : 'Get Orbot from orbot.app',
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, 'vpn'),
+                  child: const Text('WireGuard settings'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'tor') {
+      final messenger = ScaffoldMessenger.of(context);
+      if (status == 'Off') {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Connecting to Tor… Tap the key again to cancel.'),
+          ),
+        );
+      }
+      final state = await channel.invokeMethod<String>('torToggle');
+      if (!mounted || state == 'Stopping') return;
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(content: Text('Tor · $state')));
+      if (state == 'Connected' || state == 'Off') await web.reload();
+    } else if (choice == 'vpn') {
+      await channel.invokeMethod<void>('vpn');
+    } else {
+      final opened = await channel.invokeMethod<bool>('orbot');
+      if (mounted && opened != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not open Orbot. Visit orbot.app in your browser.',
+            ),
+          ),
+        );
+      }
+    }
   }
 
   void select(int i) {
@@ -161,6 +259,11 @@ class _LibraryState extends State<Library> {
               ),
               actions: [
                 IconButton(
+                  tooltip: 'Comic Flock VPN',
+                  onPressed: showVpn,
+                  icon: const Icon(Icons.vpn_key_outlined, color: gold),
+                ),
+                IconButton(
                   tooltip: 'Reload',
                   onPressed: load,
                   icon: const Icon(
@@ -216,6 +319,165 @@ class _LibraryState extends State<Library> {
                 ),
               ],
             ),
+    ),
+  );
+}
+
+String? sourceName(Uri url) {
+  if (url.scheme != 'https' || url.userInfo.isNotEmpty || url.port != 443) {
+    return null;
+  }
+  return switch (url.host) {
+    'batcave.biz' || 'www.batcave.biz' => 'BatCave',
+    'readcomicsonline.ru' ||
+    'www.readcomicsonline.ru' ||
+    'cdn.readcomicsonline.ru' => 'Read Comics Online',
+    _ => null,
+  };
+}
+
+// Keep third-party pages separate from the shelf's JavaScript channel and file picker.
+class SourceReader extends StatefulWidget {
+  const SourceReader(this.url, {super.key});
+  final Uri url;
+  @override
+  State<SourceReader> createState() => _SourceReaderState();
+}
+
+class _SourceReaderState extends State<SourceReader> {
+  final browser = WebViewController();
+  int progress = 0;
+  String? error;
+  @override
+  void initState() {
+    super.initState();
+    open();
+  }
+
+  Future<void> open() async {
+    await browser.setJavaScriptMode(JavaScriptMode.unrestricted);
+    await browser.enableZoom(true);
+    final cookies = WebViewCookieManager().platform;
+    final platform = browser.platform;
+    if (cookies is AndroidWebViewCookieManager &&
+        platform is AndroidWebViewController) {
+      await cookies.setAcceptThirdPartyCookies(platform, true);
+    }
+    await browser.setNavigationDelegate(
+      NavigationDelegate(
+        onNavigationRequest: (n) {
+          if (!n.isMainFrame) return NavigationDecision.navigate;
+          final target = Uri.tryParse(n.url);
+          return target != null && sourceName(target) == sourceName(widget.url)
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent;
+        },
+        onPageStarted: (_) {
+          if (mounted) setState(() => error = null);
+        },
+        onPageFinished: (url) async {
+          final title = await browser.getTitle();
+          if (title?.toLowerCase().contains('403 forbidden') == true &&
+              await browser.currentUrl() == url &&
+              mounted) {
+            setState(
+              () => error = '${sourceName(widget.url)} denied access (403).',
+            );
+          }
+        },
+        onProgress: (value) {
+          if (mounted) setState(() => progress = value);
+        },
+        onWebResourceError: (e) {
+          if (mounted && e.isForMainFrame == true) {
+            setState(() => error = 'Could not load this page.');
+          }
+        },
+      ),
+    );
+    if (mounted) await browser.loadRequest(widget.url);
+  }
+
+  Future<void> external() async {
+    final current = Uri.tryParse(await browser.currentUrl() ?? '');
+    final url = current != null && sourceName(current) == sourceName(widget.url)
+        ? current
+        : widget.url;
+    await const MethodChannel(
+      'flock/files',
+    ).invokeMethod<void>('external', url.toString());
+  }
+
+  Future<void> back() async {
+    if (await browser.canGoBack()) {
+      await browser.goBack();
+    } else if (mounted) {
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) back();
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Return to shelf',
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.close),
+        ),
+        title: Text(
+          sourceName(widget.url)!,
+          style: const TextStyle(color: gold, fontSize: 17),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Reload',
+            onPressed: browser.reload,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (progress < 100 && error == null)
+              LinearProgressIndicator(value: progress / 100),
+            Expanded(
+              child: Stack(
+                children: [
+                  WebViewWidget(controller: browser),
+                  if (error != null)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        color: ink,
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(error!),
+                              TextButton(
+                                onPressed: browser.reload,
+                                child: const Text('Retry'),
+                              ),
+                              TextButton(
+                                onPressed: external,
+                                child: const Text('Open in browser'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }

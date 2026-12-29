@@ -1,6 +1,6 @@
 name: comicsflocks
 publish_to: none
-version: 2.1.1+5
+version: 2.3.0+9
 environment:
   sdk: '>=3.9.0 <4.0.0'
 dependencies:

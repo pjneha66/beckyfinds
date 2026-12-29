@@ -7,11 +7,21 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private val vpn by lazy { ComicVpn(this) }
     private var pending: MethodChannel.Result? = null
+    private fun orbotIntent() = packageManager.getLaunchIntentForPackage("org.torproject.android")
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, "flock/files").setMethodCallHandler { call, result ->
             when (call.method) {
+                "torStatus" -> result.success(ComicTor.status)
+                "torToggle" -> ComicTor.toggle(applicationContext, result)
+                "orbotInstalled" -> result.success(orbotIntent() != null)
+                "orbot" -> {
+                    val target = orbotIntent() ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://orbot.app/en/download/"))
+                    result.success(runCatching { startActivity(target) }.isSuccess)
+                }
+                "vpn" -> { vpn.show(); result.success(null) }
                 "pick" -> {
                     pending?.success(null)
                     pending = result
@@ -30,6 +40,10 @@ class MainActivity : FlutterActivity() {
         }
     }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == 803 || requestCode == 804) {
+            vpn.result(requestCode, resultCode, data)
+            return
+        }
         if (requestCode != 802) return super.onActivityResult(requestCode,resultCode,data)
         pending?.success(if(resultCode == RESULT_OK) data?.data?.toString() else null)
         pending = null
