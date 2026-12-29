@@ -14,6 +14,6 @@ The reader has full-screen text, chapter and volume selectors where available, a
 
 ## Book Flock for Android
 
-Build from `comics-flocks/doom_reader` with `flutter build apk --release --dart-define=BOOKS=true --build-name=1.0.0 --build-number=1`. The APK uses `dev.prahabrowser.bookflock` and the shared project's local debug signing key. Keep the same key and increase the build number for updates.
+Build from `comics-flocks/doom_reader` with `flutter build apk --release --dart-define=BOOKS=true --build-name=1.1.0 --build-number=2`. The APK uses `dev.prahabrowser.bookflock` and the shared project's local debug signing key. Keep the same key and increase the build number for updates.
 
-The Android edition loads the Book Flock Worker and applies the Sherlock Holmes theme from `assets/books.js`. Discover uses Book Flock's own search and reader. Sources sends the search term only to the chosen catalog when you open it. Six sites accept a query and four are browse-only. Third-party sites use a separate in-app browser and their own reading controls. Library shows recent reads, classics and new editions. Internet access is required.
+The Android edition loads the Book Flock Worker and applies the Sherlock Holmes theme from `assets/books.js`. Discover defaults to Book Flock's search and reader. Use Source to switch catalogs without losing the title, then press Search. OceanofPDF may require browser verification. The open-in-browser button keeps the current URL. Sources sends the search term only to the chosen catalog when you open it. Seven sites accept a query and four are browse-only. Third-party sites use a separate in-app browser and their own reading controls. Library shows recent reads, classics and new editions. Internet access is required.

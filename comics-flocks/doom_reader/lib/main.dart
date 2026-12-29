@@ -374,6 +374,7 @@ String? sourceName(Uri url) {
   }
   if (books) {
     return switch (url.host) {
+      'oceanofpdf.com' || 'www.oceanofpdf.com' => 'OceanofPDF',
       'en.wikisource.org' || 'en.m.wikisource.org' => 'Wikisource',
       'www.fadedpage.com' || 'fadedpage.com' => 'Faded Page',
       'classics.mit.edu' => 'MIT Classics',
@@ -495,6 +496,12 @@ class _SourceReaderState extends State<SourceReader> {
           style: const TextStyle(color: gold, fontSize: 17),
         ),
         actions: [
+          if (books)
+            IconButton(
+              tooltip: 'Open in browser',
+              onPressed: external,
+              icon: const Icon(Icons.open_in_new),
+            ),
           IconButton(
             tooltip: 'Reload',
             onPressed: browser.reload,

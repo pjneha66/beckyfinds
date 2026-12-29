@@ -20,6 +20,9 @@
     #feature img {width:88%;max-height:180px;object-fit:contain;transform:rotate(6deg);box-shadow:0 8px 15px #0008}
     main .primary {background:#123b31}
     .discover {margin-top:1.4rem}
+    .discover > label[hidden] {display:none}
+    .discover .source-choice {width:100%;font-weight:bold;color:#123b31}
+    #book-source {flex:1;min-width:0;padding:.65rem;background:#fffcf3;color:#123b31;border:1px solid var(--line);border-radius:8px;font:inherit}
     #sources input {width:100%;padding:.85rem;background:#fffcf3;border:1px solid var(--line);border-radius:8px;font:inherit}
     #sources a {display:block;padding:1rem .25rem;border-bottom:1px solid var(--line);font:bold 1.15rem Georgia,serif;text-decoration:none}
     #sources a:after {content:'›';float:right;color:#8c6025;font-size:1.45rem}
@@ -43,6 +46,7 @@
   note.textContent = 'Enter a title, then choose a source. Each opens its own site inside Book Flock.';
   sources.append(query, note);
   const catalogs = [
+    ['OceanofPDF', 'oceanofpdf.com/', 'oceanofpdf.com/?s='],
     ['Wikisource', 'en.wikisource.org/wiki/Main_Page', 'en.wikisource.org/wiki/Special:Search?search='],
     ['Faded Page', 'www.fadedpage.com/', 'www.fadedpage.com/csearch.php?title='],
     ['Standard Ebooks', 'standardebooks.org/ebooks', 'standardebooks.org/ebooks?query='],
@@ -54,6 +58,30 @@
     ['Gutenberg Australia', 'www.gutenberg.net.au/plusfifty.html'],
     ['Open Textbook Library', 'open.umn.edu/opentextbooks/textbooks']
   ];
+  const form = id('search-form');
+  const selector = document.createElement('label');
+  selector.className = 'source-choice';
+  selector.textContent = 'Source';
+  const choice = document.createElement('select');
+  choice.id = 'book-source';
+  choice.add(new Option('Book Flock', ''));
+  for (const [name, , search] of catalogs) {
+    if (search) choice.add(new Option(name, search));
+  }
+  selector.append(choice);
+  form.before(selector);
+  function switchSource() {
+    id('readable-only').closest('label').hidden = !!choice.value;
+    id('search-results').hidden = !!choice.value || !id('search-status').textContent;
+  }
+  choice.onchange = switchSource;
+  form.addEventListener('submit', event => {
+    if (!choice.value) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const title = id('query').value.trim();
+    if (title.length >= 2) location.assign('https://' + choice.value + encodeURIComponent(title));
+  }, true);
   const links = catalogs.map(([name, home, search]) => {
     if (name === 'MIT Classics') {
       const heading = document.createElement('h3');
