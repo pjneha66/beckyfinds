@@ -411,7 +411,7 @@ String? sourceName(Uri url) {
       'classics.mit.edu' => 'MIT Classics',
       'www.globalgreyebooks.com' => 'Global Grey',
       'gutenberg.net.au' || 'www.gutenberg.net.au' => 'Gutenberg Australia',
-      'open.umn.edu' => 'Open Textbook Library',
+      'open.umn.edu' || 'saylordotorg.github.io' => 'Open Textbook Library',
       'standardebooks.org' => 'Standard Ebooks',
       'www.gutenberg.org' || 'gutenberg.org' => 'Project Gutenberg',
       'openlibrary.org' => 'Open Library',

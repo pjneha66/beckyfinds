@@ -12,7 +12,7 @@ internal class BookLibrary(private val activity: Activity) {
     private val script = activity.assets.open("library.js").bufferedReader().use { it.readText() }
     private val main = Handler(Looper.getMainLooper())
     private val allowed = setOf("openlibrary.org","oceanofpdf.com","en.wikisource.org","en.m.wikisource.org","fadedpage.com",
-        "classics.mit.edu","globalgreyebooks.com","gutenberg.net.au","open.umn.edu","standardebooks.org","gutenberg.org")
+        "classics.mit.edu","globalgreyebooks.com","gutenberg.net.au","open.umn.edu","saylordotorg.github.io","standardebooks.org","gutenberg.org")
     private fun origin(raw: String): String? = runCatching {
         val uri = URI(raw)
         require(uri.scheme=="https" && uri.port in listOf(-1,443) && uri.userInfo==null)
@@ -54,8 +54,9 @@ internal class BookLibrary(private val activity: Activity) {
             result.success(data)
         }
         cancel={ finish("{}") }
-        main.postDelayed(timeout,35000)
+        main.postDelayed(timeout,180000)
         var attempts=0
+        var triedPdf=false
         fun inspect() {
             if(done || origin(view.url?:"")!=site) return
             view.evaluateJavascript("$script(\""+(if(list) "list" else "read")+"\")") { rawData ->
@@ -84,8 +85,23 @@ internal class BookLibrary(private val activity: Activity) {
                     val agent=view.settings.userAgentString
                     val referer=view.url?:url
                     Thread {
-                        val doc=runCatching { BookFile.load(activity, data, cookies, agent, referer) }.getOrNull()
+                        val files=mutableListOf(file)
+                        if(site=="open.umn.edu") data.optJSONArray("alternates")?.let { links ->
+                            for(i in 0 until links.length()) {
+                                val link=links.optString(i)
+                                if(origin(link)==site) files.add(link)
+                            }
+                        }
+                        val doc=files.firstNotNullOfOrNull { link ->
+                            runCatching { BookFile.load(activity, link, cookies, agent, referer) }.getOrNull()
+                        }
                         main.post {
+                            if(done && doc==null) return@post
+                            if(doc==null && oceanFile && data.optBoolean("hasPdf") && !triedPdf) {
+                                triedPdf=true
+                                view.evaluateJavascript("window.bookPdfOnly=true; window.bookDownload=null") { inspect() }
+                                return@post
+                            }
                             if(doc?.has("pdf")==true) {
                                 val name=doc.getString("pdf")
                                 if(done || activity.isDestroyed || runCatching { BookFile.showPdf(activity,name,url) }.isFailure) {

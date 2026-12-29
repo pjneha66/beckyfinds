@@ -63,7 +63,7 @@
         }
         break;
       case 'globalgreyebooks.com':
-        for(const a of all('.book-title a[href*="book-page"]')) add(a);
+        for(const a of all('.book-title a[href$="-ebook.html"]')) add(a);
         break;
       case 'gutenberg.net.au':
         for(const a of links) {
@@ -73,8 +73,15 @@
         break;
       case 'open.umn.edu':
         for(const a of all('a[href*="/opentextbooks/textbooks/"]')) if(label(a) && !a.pathname.endsWith("/submit")) add(a,label(a).replace(/^Read more about /i,''));
+        add(first('a[rel="next"][href*="textbooks?page="]'),'Next page','list');
         break;
     }
+    return {items};
+  }
+  if(site==='saylordotorg.github.io') {
+    const chapter=first('.chapter, .section');
+    if(chapter) return body(first('#book-content') || chapter);
+    for(const a of all('h3 a[href]')) if(/^Chapter \d+/i.test(label(a)) && a.origin===location.origin) add(a);
     return {items};
   }
   if(site.endsWith('.libretexts.org')) {
@@ -92,7 +99,8 @@
       if(window.bookDownload) return window.bookDownload;
       const author=document.body.innerText.match(/Author Name:\s*([^\n]+)/i)?.[1];
       const forms=all('form[method="post"]').filter(f=>f.action===location.origin+'/Fetching_Resource.php' && /\.(epub|pdf)$/i.test(f.elements.filename?.value));
-      const form=forms.find(f=>/\.epub$/i.test(f.elements.filename.value))||forms[0];
+      const pdf=forms.find(f=>/\.pdf$/i.test(f.elements.filename.value));
+      const form=window.bookPdfOnly ? pdf : forms.find(f=>/\.epub$/i.test(f.elements.filename.value))||pdf;
       if(!form) return {author};
       window.bookDownload={pending:true};
       fetch(form.action,{method:'POST',body:new URLSearchParams(new FormData(form)),redirect:'error'})
@@ -103,15 +111,23 @@
           if(!refresh) throw Error();
           const link=new URL(refresh[2].replaceAll('&amp;','&'));
           if(!/^fs\d+\.oceanofpdf\.com$/.test(link.hostname) || !/\.(epub|pdf)$/i.test(link.pathname)) throw Error();
-          setTimeout(()=>{window.bookDownload={file:link.href,author}},Number(refresh[1])*1000);
-        }).catch(()=>{window.bookDownload={author}});
+          setTimeout(()=>{window.bookDownload={file:link.href,author,hasPdf:!!pdf && form!==pdf}},Number(refresh[1])*1000);
+        }).catch(()=>{
+          if(pdf && form!==pdf) {
+            window.bookPdfOnly=true;
+            window.bookDownload=null;
+          } else window.bookDownload={author};
+        });
       return window.bookDownload;
     }
     case 'globalgreyebooks.com': case 'fadedpage.com':
       return file(links.find(a=>/\.epub$/i.test(a.href)),'epub');
     case 'open.umn.edu': {
       const epub=links.find(a=>label(a)==='EPUB');
-      return epub?file(epub,'epub'):file(links.find(a=>label(a)==='PDF'),'pdf');
+      const pdf=links.find(a=>label(a)==='PDF');
+      const online=links.find(a=>label(a)==='Online');
+      const formats=[epub,pdf,online].filter(a=>a && a.origin===location.origin && a.pathname.startsWith('/opentextbooks/formats/'));
+      return formats.length ? {file:formats[0].href,alternates:formats.slice(1).map(a=>a.href)} : {};
     }
     case 'standardebooks.org': return body(first('main')||document.body);
     case 'classics.mit.edu':

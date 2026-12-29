@@ -17,8 +17,8 @@ import javax.net.ssl.HttpsURLConnection
 import java.util.zip.ZipFile
 
 internal object BookFile {
-    fun load(activity: Activity, info: JSONObject, cookies:String?, agent:String, referer:String): JSONObject {
-        val original=URL(info.getString("file"))
+    fun load(activity: Activity, link: String, cookies:String?, agent:String, referer:String): JSONObject {
+        val original=URL(link)
         var url=original
         val file=File.createTempFile("edition", ".book", activity.cacheDir)
         var keep=false
@@ -27,7 +27,8 @@ internal object BookFile {
                 require(url.protocol=="https" && url.userInfo==null && url.port in listOf(-1,443))
                 val host=url.host
                 require(host==original.host || (original.host=="open.umn.edu" &&
-                    listOf("umn.edu","libretexts.org","openstax.org","pressbooks.pub","unizin.org").any { host==it || host.endsWith("."+it) }))
+                    (host in setOf("saylordotorg.github.io","math.dartmouth.edu","strapi-prd.redandyellow.co.za","2012books.lardbucket.org") ||
+                    listOf("umn.edu","libretexts.org","openstax.org","pressbooks.pub","unizin.org").any { host==it || host.endsWith("."+it) })))
                 val conn=url.openConnection() as HttpsURLConnection
                 conn.instanceFollowRedirects=false
                 conn.connectTimeout=8000
@@ -43,7 +44,7 @@ internal object BookFile {
                         continue
                     }
                     require(conn.responseCode==200)
-                    if(original.host=="open.umn.edu" && host.endsWith(".libretexts.org") &&
+                    if(original.host=="open.umn.edu" && (host.endsWith(".libretexts.org") || host=="saylordotorg.github.io") &&
                         conn.contentType?.startsWith("text/html")==true) {
                         return JSONObject().put("chapterUrl",url.toString())
                     }
@@ -55,7 +56,7 @@ internal object BookFile {
                                 val n=input.read(buffer)
                                 if(n<0) break
                                 count+=n
-                                require(count<=64*1024*1024)
+                                require(count<=256*1024*1024)
                                 out.write(buffer,0,n)
                             }
                         }

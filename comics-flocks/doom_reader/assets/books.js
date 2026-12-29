@@ -54,7 +54,7 @@
     ['Open Library', 'openlibrary.org/', 'openlibrary.org/search?q='],
     ['Internet Archive', 'archive.org/details/texts', 'archive.org/search?query=mediatype%3Atexts%20AND%20'],
     ['MIT Classics', 'classics.mit.edu/Browse/authors.html'],
-    ['Global Grey', 'www.globalgreyebooks.com/index.html'],
+    ['Global Grey', 'www.globalgreyebooks.com/recently-added.html'],
     ['Gutenberg Australia', 'www.gutenberg.net.au/plusfifty.html'],
     ['Open Textbook Library', 'open.umn.edu/opentextbooks/textbooks']
   ];
@@ -79,7 +79,7 @@
   function extract(url, mode) {
     const number = ++serial;
     return new Promise(resolve => {
-      const timer = setTimeout(() => window.bookResult(number, '{}'), 38000);
+      const timer = setTimeout(() => window.bookResult(number, '{}'), 183000);
       requests.set(number, result => { clearTimeout(timer); resolve(result); });
       window.BookLibrary.postMessage(JSON.stringify({id:number,url,mode}));
     });
@@ -124,10 +124,14 @@
       q:'mediatype:texts AND format:"DjVuTXT" AND NOT access-restricted-item:true AND '+filter,
       rows:40,output:'json'
     });
-    for(const field of ['identifier','title','creator']) params.append('fl[]',field);
+    if(!open) params.append('sort[]','downloads desc');
+    for(const field of ['identifier','title','creator','imagecount','year','language']) params.append('fl[]',field);
     const result=await network('https://archive.org/advancedsearch.php?'+params);
     const docs=(await result.json()).response.docs;
-    const rank=doc=>String(doc.title).toLowerCase()===query.toLowerCase()?0:1;
+    const rank=doc=>{
+      const title=editions.get(doc.identifier)?.title||doc.title;
+      return (String(title).trim().toLowerCase()===query.trim().toLowerCase()?0:2)+(Number(doc.imagecount)>=50?0:1);
+    };
     docs.sort((a,b)=>rank(a)-rank(b));
     return show(docs.flatMap(doc=>{
       const key=doc.identifier;
@@ -135,17 +139,25 @@
       const edition=editions.get(key);
       if(open && !edition) return [];
       const cover='https://archive.org/services/img/'+key;
-      return [{title:edition?.title||doc.title,author:edition?.author||[doc.creator].flat().join(', '),
+      const author=[edition?.author||[doc.creator].flat().join(', '),doc.year,doc.language,
+        doc.imagecount && doc.imagecount+' scans'].filter(Boolean).join(' · ');
+      return [{title:edition?.title||doc.title,author,
         url:open?'https://openlibrary.org/books/'+edition.key+'?scan='+key:'https://archive.org/details/'+key,cover}];
     }),name);
   }
+  async function scanRequest(url) {
+    // Retry transient failures only at the same edition URL.
+    const response=await network(url).catch(()=>null);
+    if(!response || response.status>=500) return network(url);
+    return response;
+  }
   async function readScan(key) {
     if(!/^[a-z0-9][a-z0-9_.-]{0,149}$/i.test(key)) throw Error();
-    const meta=await (await network('https://archive.org/metadata/'+key)).json();
+    const meta=await (await scanRequest('https://archive.org/metadata/'+key)).json();
     if(meta.metadata.identifier!==key || String(meta.metadata['access-restricted-item'])==='true') throw Error();
     const file=meta.files.find(f=>f.format==='DjVuTXT' && !f.private && /_djvu\.txt$/i.test(f.name));
     if(!file || Number(file.size)>8000000) throw Error();
-    const result=await network('https://archive.org/download/'+key+'/'+encodeURIComponent(file.name));
+    const result=await scanRequest('https://archive.org/download/'+key+'/'+encodeURIComponent(file.name));
     if(!result.ok || result.headers.get('Content-Type')?.includes('html')) throw Error();
     return {text:(await result.text()).trim()};
   }
