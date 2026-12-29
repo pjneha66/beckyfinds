@@ -1,8 +1,14 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val manga = providers.gradleProperty("dart-defines").orNull?.split(",")?.any {
+    String(Base64.getDecoder().decode(it)) == "MANGA=true"
+} == true
 
 android {
     namespace = "dev.prahabrowser.comicsflocks"
@@ -17,7 +23,9 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "dev.prahabrowser.comicsflocks"
+        applicationId = if (manga) "dev.prahabrowser.mangaflocks" else "dev.prahabrowser.comicsflocks"
+        manifestPlaceholders["readerName"] = if (manga) "Manga Flocks" else "Comic Flock"
+        manifestPlaceholders["readerIcon"] = if (manga) "@drawable/straw_hat" else "@drawable/crest"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

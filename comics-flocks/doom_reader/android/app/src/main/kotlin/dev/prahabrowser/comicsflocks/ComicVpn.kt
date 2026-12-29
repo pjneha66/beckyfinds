@@ -11,6 +11,7 @@ import com.wireguard.config.Config
 import java.util.concurrent.Executors
 
 internal class ComicVpn(private val activity: Activity) {
+    private val appName = activity.applicationInfo.loadLabel(activity.packageManager)
     private companion object {
         val worker = Executors.newSingleThreadExecutor()
         var backend: GoBackend? = null
@@ -18,7 +19,7 @@ internal class ComicVpn(private val activity: Activity) {
         @Volatile var busy = false
         @Volatile var active = false
         val tunnel = object : Tunnel {
-            override fun getName() = "ComicFlock"
+            override fun getName() = "FlockReader"
             override fun onStateChange(state: Tunnel.State) { active = state == Tunnel.State.UP }
         }
     }
@@ -26,13 +27,13 @@ internal class ComicVpn(private val activity: Activity) {
     fun show() {
         if (busy) return message("VPN operation in progress")
         val dialog = AlertDialog.Builder(activity)
-            .setTitle("Comic Flock VPN")
+            .setTitle("$appName VPN")
             .setNegativeButton("Close", null)
         if (active) {
-            dialog.setMessage("WireGuard is on for Comic Flock only. Other apps and external browsers are outside this tunnel.")
+            dialog.setMessage("WireGuard is on for $appName only. Other apps and external browsers are outside this tunnel.")
                 .setPositiveButton("Disconnect") { _, _ -> change(false) }
         } else {
-            dialog.setMessage("Only Comic Flock uses this VPN. Connecting replaces any current VPN in this Android profile. Use a trusted WireGuard .conf file. Its routes determine which destinations use the tunnel. The app keeps the profile in memory only.")
+            dialog.setMessage("Only $appName uses this VPN. Connecting replaces any current VPN in this Android profile. Use a trusted WireGuard .conf file. Its routes determine which destinations use the tunnel. The app keeps the profile in memory only.")
                 .setNeutralButton("Import .conf") { _, _ ->
                     activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
@@ -105,8 +106,8 @@ internal class ComicVpn(private val activity: Activity) {
             activity.runOnUiThread {
                 if (!activity.isDestroyed) message(when {
                     result.isFailure -> "VPN change failed. Check Android VPN settings and the profile."
-                    active -> "Comic Flock VPN enabled"
-                    else -> "Comic Flock VPN off"
+                    active -> "$appName VPN enabled"
+                    else -> "$appName VPN off"
                 })
             }
         }

@@ -3,11 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
-const ink = Color(0xff090b0b),
+const manga = bool.fromEnvironment('MANGA');
+const brand = manga ? 'Manga Flocks' : 'Comic Flock';
+const ink = manga ? Color(0xff071725) : Color(0xff090b0b),
     jade = Color(0xffccb387),
     gold = Color(0xffdbc594);
-const host = 'comics-flocks.prahabrowser.workers.dev';
-const tabs = ['', 'secret-wars', 'saved'];
+const host = manga
+    ? 'manga-flocks.prahabrowser.workers.dev'
+    : 'comics-flocks.prahabrowser.workers.dev';
+const tabs = ['', manga ? 'catalog' : 'secret-wars', 'saved'];
 void main() => runApp(
   MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -144,7 +148,7 @@ class _LibraryState extends State<Library> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Routes new Comic Flock web requests through Tor for this session. Other apps and external browsers are unaffected. Some sites block Tor. If connection fails, disconnect to resume normal browsing.',
+                'Routes new $brand web requests through Tor for this session. Other apps and external browsers are unaffected. Some sites block Tor. If connection fails, disconnect to resume normal browsing.',
               ),
               const SizedBox(height: 16),
               FilledButton(
@@ -156,7 +160,7 @@ class _LibraryState extends State<Library> {
               if (status == 'Off') ...[
                 const SizedBox(height: 16),
                 const Text(
-                  'Optional external VPN • In Orbot, select only Comic Flock and start the VPN.',
+                  'Optional external VPN • In Orbot, select only $brand and start the VPN.',
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, 'orbot'),
@@ -244,10 +248,14 @@ class _LibraryState extends State<Library> {
               titleSpacing: 18,
               title: const Row(
                 children: [
-                  Icon(Icons.auto_stories_rounded, color: gold, size: 25),
+                  Icon(
+                    manga ? Icons.sailing_rounded : Icons.auto_stories_rounded,
+                    color: gold,
+                    size: 25,
+                  ),
                   SizedBox(width: 10),
                   Text(
-                    'COMIC FLOCK',
+                    manga ? 'MANGA FLOCKS' : 'COMIC FLOCK',
                     style: TextStyle(
                       fontFamily: "serif",
                       fontSize: 17,
@@ -259,7 +267,7 @@ class _LibraryState extends State<Library> {
               ),
               actions: [
                 IconButton(
-                  tooltip: 'Comic Flock VPN',
+                  tooltip: '$brand VPN',
                   onPressed: showVpn,
                   icon: const Icon(Icons.vpn_key_outlined, color: gold),
                 ),
@@ -300,8 +308,10 @@ class _LibraryState extends State<Library> {
           ? null
           : NavigationBar(
               height: 61,
-              backgroundColor: const Color(0xff0d1010),
-              indicatorColor: const Color(0xff363128),
+              backgroundColor: manga ? ink : const Color(0xff0d1010),
+              indicatorColor: manga
+                  ? const Color(0xffa52c29)
+                  : const Color(0xff363128),
               selectedIndex: tab,
               onDestinationSelected: ready ? select : null,
               destinations: const [
@@ -310,8 +320,10 @@ class _LibraryState extends State<Library> {
                   label: 'Discover',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.shield_outlined),
-                  label: 'Secret Wars',
+                  icon: Icon(
+                    manga ? Icons.travel_explore : Icons.shield_outlined,
+                  ),
+                  label: manga ? 'Browse' : 'Secret Wars',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.bookmarks_outlined),

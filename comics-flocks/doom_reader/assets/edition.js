@@ -1,6 +1,7 @@
 (()=>{
 const by=id=>document.getElementById(id), reader=by('reader'), pages=by('reader-pages');
 if(!reader||by('latveria'))return;
+const manga=location.hostname.startsWith('manga-flocks.');
 const style=document.createElement('style');
 style.id='latveria';
 style.textContent=`
@@ -131,6 +132,53 @@ button.primary,button[aria-pressed=true],#next-page{background:#d7be90;color:#16
  #reader #tools .presets button{font-size:12px}
 }
 `;
+if(manga){
+ style.textContent+=`
+ :root{--accent:#ffcb58;--panel:#11273b;--bg:#071725;--border:#2c475b;--text:#fff5df;--subtle:#bdced9}
+ body{background:#071725}
+ body:has(#catalog:target) main>section:not(#catalog){display:none}
+ .hero{background:repeating-radial-gradient(circle at 40% 90%,transparent 0 24px,#ffffff09 25px 26px),linear-gradient(130deg,#173c55,#071725);border-bottom:2px solid #efb853}
+ .hero .crew{width:54px;height:54px;display:block;margin-bottom:4px}
+ .hero .kicker{display:none}
+ .hero #hero-heading{font-size:clamp(31px,9vw,55px);margin:0 0 12px}
+ #one-piece{display:flex;align-items:center;gap:7px;min-height:42px;border:1px solid #ffc96166;border-radius:22px;padding:0 14px;background:#9e2424;color:#ffebbd;font:700 12px system-ui;margin-top:14px}
+ body:has(:is(#saved,#catalog):target) #one-piece{display:none}
+ #one-piece svg{width:28px;height:28px;margin:0}
+ #reader .reader-heading:before{color:#ffca60}
+ #reader #next-page:not(:disabled){background:#bc342d;color:#fff4d3}
+ #reader .reader-footer{border-top-color:#efb85344}
+ .detail-head h2{color:#ffcf6d}
+ .chapter-list button:hover{background:#1a425c}
+ .hero .kicker:before{content:none}
+ .hero h1{font-family:Anton,sans-serif;color:#fff4d5;font-size:10vw;line-height:1.04;text-shadow:2px 3px #071725}
+ .hero-copy{padding:20px 12px}
+ #picks,main button.primary,main .tabs [aria-pressed=true]{background:#b32d26;color:white}
+ #search-form,button:not(.card),select,input,dialog{background:#10283c;border-color:#315067;color:#fff5df}
+ .card-title,.chapter-list li button{color:#fff5df}
+ #reader{--brass:#ffcd65}
+ #reader .reader-heading:before{content:'MANGA FLOCKS'}
+ #reader .reader-bar,#reader #tools{background:#0b2032}
+ #reader-pages.book .reader-sheet{direction:ltr}
+ #reader:has(.book) #prev-page{grid-column:4;grid-row:2}
+ #reader:has(.book) #next-page{grid-column:2;grid-row:2}
+ #reader:has(.book) :is(#prev-page,#next-page) svg{transform:rotate(180deg)}
+ @media(max-height:500px){#reader:has(.book) #prev-page{order:3}#reader:has(.book) .reader-page-label{order:2}#reader:has(.book) #next-page{order:1}#reader:has(.book) #enlarge{order:4}}
+ `;
+ const flag='<svg class="crew" viewBox="0 0 64 64" aria-hidden="true"><path d="M9 12L55 54M55 12L9 54" stroke="#fff6de" stroke-width="6" stroke-linecap="round"/><g stroke="#08131e" stroke-width="2"><rect x="20" y="34" width="24" height="21" rx="10" fill="#fff6de"/><circle cx="32" cy="28" r="18" fill="#fff6de"/><path d="M13 23Q15 4 32 4T51 23Z" fill="#ffcf55"/><path d="M14 18H50" stroke="#d3342a" stroke-width="5"/><rect x="5" y="21" width="54" height="4" rx="2" fill="#ffcf55"/><path d="M21 45Q32 52 43 45M28 46V54M36 46V54" fill="none"/></g><circle cx="24" cy="32" r="5"/><circle cx="40" cy="32" r="5"/><circle cx="32" cy="39" r="2"/></svg>';
+ by('hero-heading')?.insertAdjacentHTML('beforebegin',flag);
+ const shortcut=document.createElement('button');
+ shortcut.id='one-piece';shortcut.innerHTML=flag+'One Piece ↗';
+ shortcut.onclick=()=>{
+  by('source').value='weeb';
+  by('query').value='One Piece';
+  by('search-form').requestSubmit();
+  by('catalog').scrollIntoView();
+ };
+ document.querySelector('.hero')?.after(shortcut);
+ const picker=by('reader-page'),quality=by('reader-quality');
+ picker.parentElement.replaceChildren(picker);
+ quality.parentElement.replaceChildren('Image quality',quality);
+}
 document.head.append(style);
 const gallery=by('wars-gallery');
 if(gallery){
@@ -316,7 +364,7 @@ for(const [name,levels] of Object.entries(presets)){
  button.append(name);tools.querySelector('.presets').append(button);
 }
 setLevels();
-quality.parentElement.querySelector('span').className='';
+if(!manga)quality.parentElement.querySelector('span').className='';
 tools.append(quality.parentElement);
 tools.insertAdjacentHTML('beforeend','<p>Tap the center to hide controls. Hold to inspect a panel, or double-tap to zoom and drag. Pinch to adjust.</p>');
 sync();
@@ -438,7 +486,7 @@ pages.addEventListener('click',e=>{
  tap=setTimeout(()=>{
   tap=null;
   if(mode.value==='scroll'||(x>=.28&&x<=.72))reader.classList.toggle('chrome-hidden');
-  else by(x<.28?'prev-page':'next-page').click();
+  else by((x<.28)!==(manga&&mode.value==='book')?'prev-page':'next-page').click();
  },255);
 },true);
 reader.addEventListener('close',()=>{tools.close();releaseZoom()});

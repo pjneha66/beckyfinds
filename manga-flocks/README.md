@@ -17,3 +17,14 @@ cd manga-flocks
 npx wrangler dev
 npx wrangler deploy
 ```
+
+## Android
+
+Manga Flocks shares the Flutter reader in `comics-flocks/doom_reader`. From that directory run:
+
+```sh
+flutter pub get
+flutter build apk --release --dart-define=MANGA=true --build-name=1.0.0 --build-number=1
+```
+
+The APK is at `build/app/outputs/flutter-apk/app-release.apk`. The Manga build uses `dev.prahabrowser.mangaflocks`, separate storage, and the Manga Flocks website. Without the define, the project builds Comic Flock. The current release configuration uses the local Android debug key. Preserve the signing key for updates and increment the build number.
